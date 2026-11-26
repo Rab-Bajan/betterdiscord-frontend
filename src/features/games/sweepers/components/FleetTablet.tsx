@@ -1,7 +1,7 @@
-// Géppark tablet (115): robotonként állapot, energia, tartály, GPS és dokkoló, a parancsgombok, és a
-// kerületi térkép (a radar hexrajza) a robotokkal és a zónákkal. Rómeó zónáját a térképen kell kihúzni.
+// A PDA Géppark füle (115/145): robotonként állapot, energia, tartály, GPS és dokkoló, a parancsgombok, a
+// kerületi térkép (a radar hexrajza) a robotokkal és a zónákkal, és a járművek sorai. Rómeó zónáját a térképen kell kihúzni.
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { SWEEPERS_THEME as T } from '../theme';
 import { paintRadar } from './GpsRadar';
 import { projectToRadar, type RadarView } from '../lib/hud/radar';
@@ -15,7 +15,8 @@ interface FleetTabletProps {
   fleet: SweepersFleetHud | null;
   radar: SweepersRadar | null;
   onCommand: (cmd: RobotCommandPayload) => void;
-  onClose: () => void;
+  /** Phase I: guests may not command robots (`guestRobots` off): the buttons are disabled. */
+  locked?: boolean;
 }
 
 const MAP_PX = 260;
@@ -28,21 +29,11 @@ const view = (): RadarView => ({ cx: 0, cz: 0, yaw: 0, rangeM: MAP_RANGE_M, radi
 /** Canvas pixel (from its top-left) → world metres on the north-up map. */
 const toWorld = (px: number, py: number): Pt => ({ x: ((px - MAP_PX / 2) * MAP_RANGE_M) / (MAP_PX / 2), z: ((py - MAP_PX / 2) * MAP_RANGE_M) / (MAP_PX / 2) });
 
-export default function FleetTablet({ fleet, radar, onCommand, onClose }: FleetTabletProps) {
+export default function FleetTablet({ fleet, radar, onCommand, locked = false }: FleetTabletProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   /** Rómeó armed for a zone drag, and the drag in progress. */
   const [armed, setArmed] = useState<number | null>(null);
   const [drag, setDrag] = useState<{ press: Pt; at: Pt } | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.code !== 'Tab' && e.code !== 'Escape') return;
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -102,18 +93,9 @@ export default function FleetTablet({ fleet, radar, onCommand, onClose }: FleetT
   };
 
   const rows = fleet?.rows ?? [];
+  const vehicles = fleet?.vehicles ?? [];
   return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center p-4" style={{ background: 'rgba(9, 10, 24, 0.6)' }}>
-      <div className="rounded-xl w-full max-w-3xl max-h-[85vh] overflow-y-auto" style={{ background: T.bg1, border: `1px solid ${T.border}`, color: T.text }} role="dialog" aria-label="Tablet">
-        <div className="flex items-center justify-between px-4 py-3 sticky top-0" style={{ background: T.bg1, borderBottom: `1px solid ${T.border}` }}>
-          <div className="flex items-center gap-2">
-            <div className="font-black">Tablet</div>
-            <div className="px-2.5 py-0.5 rounded text-[11px] font-bold" role="tab" aria-selected="true" style={{ background: T.violet }}>Géppark</div>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Bezárás" className="p-1 rounded" style={{ background: T.bg3 }}>
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+    <div>
         <div className="flex flex-col md:flex-row gap-3 p-4">
           <div className="flex flex-col items-center gap-1 shrink-0">
             <canvas
@@ -133,7 +115,7 @@ export default function FleetTablet({ fleet, radar, onCommand, onClose }: FleetT
               onPointerUp={finish}
             />
             <div className="text-[11px] text-center max-w-[260px]" style={{ color: armed === null ? T.muted : T.orange }}>
-              {armed === null ? 'Tab / Esc: bezárás' : `Húzd ki Rómeó zónáját a térképen (${ROBOT.zoneMinM}–${ROBOT.zoneMaxM} m)`}
+              {armed === null ? (locked ? 'A robotokat most csak a gazda irányíthatja.' : 'Tab / Esc: bezárás') : `Húzd ki Rómeó zónáját a térképen (${ROBOT.zoneMinM}–${ROBOT.zoneMaxM} m)`}
             </div>
           </div>
           <div className="flex-1 min-w-0 space-y-1.5">
@@ -149,20 +131,32 @@ export default function FleetTablet({ fleet, radar, onCommand, onClose }: FleetT
                 </div>
                 <div className="flex gap-1">
                   {r.dispatch && (
-                    <button type="button" onClick={() => (r.zone ? setArmed(armed === r.id ? null : r.id) : onCommand({ id: r.id, cmd: 'dispatch' }))} className="px-2 py-1 rounded-md text-[11px] font-bold" style={{ background: armed === r.id ? T.orange : T.violet, color: '#fff' }} aria-pressed={r.zone ? armed === r.id : undefined}>
+                    <button type="button" onClick={() => (r.zone ? setArmed(armed === r.id ? null : r.id) : onCommand({ id: r.id, cmd: 'dispatch' }))} disabled={locked} className="px-2 py-1 rounded-md text-[11px] font-bold disabled:opacity-40" style={{ background: armed === r.id ? T.orange : T.violet, color: '#fff' }} aria-pressed={r.zone ? armed === r.id : undefined}>
                       Kiküldés
                     </button>
                   )}
                   {r.follow && (
-                    <button type="button" onClick={() => onCommand({ id: r.id, cmd: 'follow' })} className="px-2 py-1 rounded-md text-[11px] font-bold" style={{ background: T.violet, color: '#fff' }}>Követés</button>
+                    <button type="button" disabled={locked} onClick={() => onCommand({ id: r.id, cmd: 'follow' })} className="px-2 py-1 rounded-md text-[11px] font-bold disabled:opacity-40" style={{ background: T.violet, color: '#fff' }}>Követés</button>
                   )}
-                  <button type="button" onClick={() => onCommand({ id: r.id, cmd: 'recall' })} className="px-2 py-1 rounded-md text-[11px] font-bold" style={{ background: T.bg3, color: '#fff' }}>Hazahívás</button>
+                  <button type="button" disabled={locked} onClick={() => onCommand({ id: r.id, cmd: 'recall' })} className="px-2 py-1 rounded-md text-[11px] font-bold disabled:opacity-40" style={{ background: T.bg3, color: '#fff' }}>Hazahívás</button>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+        <div className="px-4 pb-4 space-y-1.5" aria-label="Járművek">
+          <div className="text-[11px] font-bold tracking-wider" style={{ color: T.muted }}>JÁRMŰVEK</div>
+          {vehicles.length === 0 && <div className="text-xs" style={{ color: T.muted }}>Nincs járműve a csapatnak – a MÉH irodában vehettek (Járműkulcsok).</div>}
+          {vehicles.map((v) => (
+            <div key={v.id} className="rounded-lg px-3 py-2 flex items-center gap-3 text-[11px]" style={{ background: T.bg2 }}>
+              <div className="text-sm font-semibold flex-1 min-w-0 truncate flex items-center gap-1">
+                {v.locked && <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: T.orange }} aria-label="Gyújtászár" />}
+                {v.name}
+              </div>
+              <div className="tabular-nums" style={{ color: T.muted }}>Üzemanyag: {v.fuel} · {v.state} · Sofőr: {v.driver ?? '–'} · Tulajdonos: {v.owner ?? 'nincs'}</div>
+            </div>
+          ))}
+        </div>
     </div>
   );
 }

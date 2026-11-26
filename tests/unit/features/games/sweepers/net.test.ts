@@ -49,7 +49,9 @@ const recorder = () => {
     onInspection: (e) => calls.push(`inspection:${e.fine}`),
     onVehicles: (u) => calls.push(`vehicles:${u.t}:${u.rows.length}`),
     onRobots: (u) => calls.push(`robots:${u.t}:${u.rows.length}`),
-    onShout: (s) => calls.push(`shout:${s.id}:${s.line}`)
+    onShout: (s) => calls.push(`shout:${s.id}:${s.line}`),
+    onSecurity: (s) => calls.push(`security:${s.hostId}:${s.guestBuild}`),
+    onDistrictCleared: (e) => calls.push(`cleared:${e.district}:${e.bonus}`)
   };
   return { calls, handlers };
 };
@@ -306,7 +308,7 @@ describe('SweepersNet', () => {
     const socket = new FakeSocket();
     const net = new SweepersNet(socket, 'ch-1', recorder().handlers);
     net.start();
-    expect(socket.count()).toBe(21); // 7 Phase A + district_unlocked, clock, weather + debris_chunk_update, personal_update + structure_spawned, logistics_update, logistics_telemetry + economy, scale_weighed, inspection + vehicle_update + robot_update + voice_shout
+    expect(socket.count()).toBe(23); // 7 Phase A + district_unlocked, clock, weather + debris_chunk_update, personal_update + structure_spawned, logistics_update, logistics_telemetry + economy, scale_weighed, inspection + vehicle_update + robot_update + voice_shout + security_update, district_cleared
     net.stop();
     net.stop();
     expect(socket.count()).toBe(0);

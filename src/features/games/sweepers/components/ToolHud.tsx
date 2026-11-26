@@ -11,6 +11,10 @@ const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.bor
 export const ACTIVE_SLOT_COLOR = '#7655F5';
 /** Stamina bar colour (142). */
 export const STAMINA_COLOR = '#28C997';
+/** Hotbar fill gauge (142), hunger / thirst bars (I.7 DEFAULT colours). */
+export const FILL_COLOR = '#7655F5';
+export const FOOD_COLOR = '#E0A030';
+export const DRINK_COLOR = '#3FA9F5';
 
 function iconOf(tool: number | null): LucideIcon {
   if (tool === null) return ShoppingBag;
@@ -110,11 +114,22 @@ export default function ToolHud({ hud }: { hud: SweepersPlayerHud }) {
           <strong className="tabular-nums" style={{ color: STAMINA_COLOR }}>{Math.round(hud.stamina)}</strong>
         </div>
         <Bar value={hud.stamina / 100} color={STAMINA_COLOR} height={6} />
+        <div className="flex justify-between">
+          <span style={{ color: T.muted }}>Éhség</span>
+          <strong className="tabular-nums" style={{ color: FOOD_COLOR }}>{Math.round(p.food / 10)}</strong>
+        </div>
+        <Bar value={p.food / 1000} color={FOOD_COLOR} height={4} />
+        <div className="flex justify-between">
+          <span style={{ color: T.muted }}>Szomjúság</span>
+          <strong className="tabular-nums" style={{ color: DRINK_COLOR }}>{Math.round(p.drink / 10)}</strong>
+        </div>
+        <Bar value={p.drink / 1000} color={DRINK_COLOR} height={4} />
         <div className="flex justify-between pt-0.5">
           <span style={{ color: T.muted }}>Hátizsák</span>
           <span className="tabular-nums">{p.pack.kg.toFixed(1)} / {p.caps.packKg} kg · {p.pack.l.toFixed(1)} / {p.caps.packL} L</span>
         </div>
         <Bar value={Math.max(p.caps.packKg > 0 ? p.pack.kg / p.caps.packKg : 0, p.caps.packL > 0 ? p.pack.l / p.caps.packL : 0)} color={T.blue} height={4} />
+        {hud.sprinting && <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-black tracking-wider" style={{ background: STAMINA_COLOR, color: '#0b1020' }}>SPRINT</span>}
         {chips.length > 0 && (
           <div className="flex gap-1 pt-0.5">
             {chips.map((c) => (
@@ -139,7 +154,7 @@ export default function ToolHud({ hud }: { hud: SweepersPlayerHud }) {
               <Icon className="w-5 h-5" style={{ color: s.active ? '#fff' : T.text }} />
               <span className="text-[8px] leading-none truncate max-w-full" style={{ color: T.muted }}>{s.label.replace('Seprű: ', '')}</span>
               {s.durability !== null && <Bar value={s.durability} color={s.durability < 0.2 ? T.red : T.orange} height={2} />}
-              {s.fill !== null && <Bar value={s.fill} color={T.blue} height={2} />}
+              {s.fill !== null && <Bar value={s.fill} color={FILL_COLOR} height={2} />}
               {s.fuel !== null && <Bar value={s.fuel} color="#E0B23A" height={2} />}
               {s.count !== null && <span className="absolute top-0.5 right-1 text-[9px] font-bold tabular-nums">×{s.count}</span>}
               {s.tie !== null && <Bar value={s.tie} color={T.green} height={2} />}

@@ -98,7 +98,10 @@ export const SFX_IDS = [
   'step_metal',
   'step_mud',
   'step_plastic',
-  'radio_static'
+  'radio_static',
+  // Phase I (141): the district fanfare and the firework burst
+  'sfx_district_fanfare',
+  'sfx_firework_pop'
 ] as const;
 export type SfxId = (typeof SFX_IDS)[number];
 
@@ -234,7 +237,15 @@ const SFX: Readonly<Record<SfxId, readonly SfxLayer[]>> = {
   step_metal: [{ src: 'sine', freq: 420, gain: 0.12, attack: 0.002, decay: 0.15 }, { src: 'sine', freq: 1130, gain: 0.05, attack: 0.002, decay: 0.1 }, { src: 'noise', filter: { type: 'bandpass', freq: 2500, q: 2 }, gain: 0.08, attack: 0.002, decay: 0.04 }],
   step_mud: [{ src: 'noise', filter: { type: 'lowpass', freq: 800, freqEnd: 300 }, gain: 0.25, attack: 0.005, decay: 0.18 }, { src: 'noise', filter: { type: 'bandpass', freq: 1500, q: 1.5 }, gain: 0.08, attack: 0.01, decay: 0.1, delay: 0.03 }],
   step_plastic: [{ src: 'noise', filter: { type: 'highpass', freq: 3000 }, gain: 0.14, attack: 0.01, decay: 0.15, tremolo: 35 }],
-  radio_static: [{ src: 'noise', filter: { type: 'bandpass', freq: 2000, q: 0.7 }, gain: 0.15, attack: 0.01, decay: 0.6, tremolo: 23 }]
+  radio_static: [{ src: 'noise', filter: { type: 'bandpass', freq: 2000, q: 0.7 }, gain: 0.15, attack: 0.01, decay: 0.6, tremolo: 23 }],
+  // synthesised brass (I.7): detuned saw pairs through a low-pass, a 2.5 s C-major motif C4 E4 G4 – C5
+  sfx_district_fanfare: ([[261.63, 0, 0.3], [329.63, 0.3, 0.3], [392, 0.6, 0.3], [523.25, 0.95, 1.5]] as const).flatMap(([freq, delay, decay]) =>
+    [1, 1.006].map((detune) => ({ src: 'sawtooth' as const, freq: freq * detune, filter: { type: 'lowpass' as const, freq: 1800, q: 0.7 }, gain: 0.07, attack: 0.04, decay, delay }))),
+  sfx_firework_pop: [
+    { src: 'noise', filter: { type: 'lowpass', freq: 1800 }, gain: 0.45, attack: 0.001, decay: 0.25 },
+    { src: 'sine', freq: 90, freqEnd: 45, gain: 0.3, attack: 0.001, decay: 0.3 },
+    { src: 'noise', filter: { type: 'highpass', freq: 4500 }, gain: 0.08, attack: 0.05, decay: 0.9, tremolo: 25, delay: 0.1 }
+  ]
 };
 
 /** Running engine per vehicle family (F.7): oscillator type, idle / top pitch (Hz), level. */
@@ -614,7 +625,7 @@ export class SweepersAudio {
     this.#lastStart.set(id, now);
     this.played.push(id);
     if (this.played.length > 64) this.played.shift();
-    if (id === 'sfx_scale_ding' || id === 'sfx_digital_scale_beep') this.#duckFor(ALERT_DUCK_MS);
+    if (id === 'sfx_scale_ding' || id === 'sfx_digital_scale_beep' || id === 'sfx_district_fanfare') this.#duckFor(ALERT_DUCK_MS);
     const bus = opts.bus ?? busOf(id);
     const out = this.#buses.get(bus);
     if (!ctx || !running || !out) return true;

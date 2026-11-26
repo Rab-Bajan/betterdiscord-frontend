@@ -18,7 +18,10 @@ import type { PlayerActionPayload, SweepHitPayload } from '../../../../../src/fe
 import { chunkIdAt } from '../../../../../src/features/games/sweepers/lib/debris/tables';
 import { loadEntry, uniformCells } from './debrisHelpers';
 import type { VehicleActionPayload, VehicleDrivePayload } from '../../../../../src/features/games/sweepers/lib/net/SweepersNet';
-import type { SweepersFleetHud, SweepersVehicleHud } from '../../../../../src/features/games/sweepers/lib/engine/SweepersGame';
+import type { SweepersFleetHud, SweepersSecurityHud, SweepersVehicleHud } from '../../../../../src/features/games/sweepers/lib/engine/SweepersGame';
+import { DEFAULT_SECURITY, type RoomSecurityPayload } from '../../../../../src/features/games/sweepers/coopTypes';
+import { SWEEPERS_ERRORS } from '../../../../../src/features/games/sweepers/errors';
+import { IGNITION_PROMPT } from '../../../../../src/features/games/sweepers/lib/vehicles/dash';
 import { parseRobotInit, parseRobotUpdate, type RobotAck } from '../../../../../src/features/games/sweepers/robotTypes';
 import { parseVehicleList, parseVehicleUpdate, type EnterAck } from '../../../../../src/features/games/sweepers/vehicleTypes';
 
@@ -40,6 +43,10 @@ interface Harness {
   readonly panels: string[];
   readonly shouts: number[];
   readonly wheels: (number | null)[];
+  readonly securities: SweepersSecurityHud[];
+  readonly celebrations: number[];
+  readonly floats: Array<{ target: string; delta: number }>;
+  readonly securityReqs: RoomSecurityPayload[];
   canSend: boolean;
 }
 
@@ -49,7 +56,7 @@ let harness: Harness | null = null;
 const start = (): Harness => {
   const mount = document.createElement('div');
   document.body.appendChild(mount);
-  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], frees: [], fleets: [], subtitles: [], panels: [], shouts: [], wheels: [], canSend: true };
+  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], frees: [], fleets: [], subtitles: [], panels: [], shouts: [], wheels: [], securities: [], celebrations: [], floats: [], securityReqs: [], canSend: true };
   const callbacks: SweepersGameCallbacks = {
     onReady: () => undefined,
     onHud: (hud) => h.huds.push(hud),
@@ -98,7 +105,14 @@ const start = (): Harness => {
       h.shouts.push(line);
       return true;
     },
-    onWheel: (state) => h.wheels.push(state === null ? null : state.sector)
+    onWheel: (state) => h.wheels.push(state === null ? null : state.sector),
+    roomSecurity: (req) => {
+      h.securityReqs.push(req);
+      return true;
+    },
+    onSecurity: (s) => h.securities.push(s),
+    onCelebration: (ev) => h.celebrations.push(ev.district),
+    onFloat: (target, delta) => h.floats.push({ target, delta })
   };
   const game = new SweepersGame(mount, callbacks);
   const out: Harness = Object.assign(h, { game });
@@ -502,7 +516,7 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     expect(fleet?.counts).toEqual([1, 0, 1]);
     expect(h.debug.at(-1)?.robots).toBe(2);
     key('Tab');
-    expect(h.panels).toEqual(['fleet']);
+    expect(h.panels).toEqual(['pda']);
     key('KeyE');
     const free = h.frees.at(-1);
     expect(free?.id).toBe(1);
@@ -554,5 +568,69 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     expect(h.game.audio.played.some((id) => id.startsWith('step_'))).toBe(true);
     expect(Math.hypot(h.game.audio.listenerX - 4, h.game.audio.listenerZ + 8)).toBeGreaterThan(0.5);
     expect(h.debug.at(-1)?.audio).toEqual({ live: 0, cap: 24 });
+  });
+  it('Phase I: M / Tab open the map / PDA; guest build gating, security toasts, one celebration with float, fanfare and fireworks', () => {
+    const h = start();
+    const init = nightInit(4, -8);
+    const security = { ...DEFAULT_SECURITY, hostId: 99, hostName: 'Béla', guestBuild: false };
+    h.game.applyInit({ ...init, security, cleared: 0 });
+    lockPointer();
+    dom.frame(20);
+    expect(h.securities.at(-1)).toMatchObject({ host: false, buildLocked: true, robotsLocked: false });
+    key('KeyM');
+    key('Tab');
+    expect(h.panels).toEqual(['map', 'pda']);
+    key('KeyB');
+    expect(h.toasts).toContain(SWEEPERS_ERRORS.noBuildAccess);
+    h.game.applySecurity({ ...security, hostName: 'Józsi', guestRobots: false });
+    expect(h.toasts).toContain('Új gazda: Józsi');
+    expect(h.toasts.some((t) => t.startsWith('Biztonsági beállítás módosítva: Vendégek irányíthatják a robotokat'))).toBe(true);
+    expect(h.securities.at(-1)?.robotsLocked).toBe(true);
+    const funds = h.huds.at(-1)?.teamFunds ?? 0;
+    const ev = { district: 1, bonus: 150_000, teamFunds: funds + 150_000, lifetimeEarned: 150_000, cleared: 2 };
+    h.game.applyDistrictCleared(ev);
+    h.game.applyDistrictCleared(ev); // a repeat never pays or celebrates again
+    expect(h.celebrations).toEqual([1]);
+    expect(h.floats).toEqual([{ target: 'team', delta: 150_000 }]);
+    expect(h.huds.at(-1)?.teamFunds).toBe(funds + 150_000);
+    expect(h.game.audio.played).toContain('sfx_district_fanfare');
+    dom.frame(20);
+    expect(h.game.fireworksActive).toBe(true);
+    expect(h.debug.at(-1)?.plannedDrawCalls ?? 0).toBeLessThanOrEqual(DRAW_CALL_LIMIT);
+  });
+  it('Phase I: E tries the locked driver seat, falls back to a passenger seat on the refusal; M opens nothing while the pointer is free', () => {
+    const h = start();
+    const lada = [1, 3, 400, -1000, 49152, 0, 200, 0, 0, 0, 0, 0, 0];
+    const init = nightInit(4, -8);
+    h.game.applyInit({ ...init, vehicles: parseVehicleList([lada]), security: { ...DEFAULT_SECURITY, hostId: 99, hostName: 'Béla', ignitionLock: true, owners: new Map([[1, 'Béla']]) } });
+    key('KeyM');
+    expect(h.panels).toEqual([]);
+    lockPointer();
+    for (let i = 0; i < 3; i++) dom.frame(120);
+    expect(h.vehicleHuds.at(-1)?.prompt).toBe(IGNITION_PROMPT);
+    key('KeyE');
+    expect(h.enters.map((e) => e.seat)).toEqual([0]);
+    h.enters[0]?.onAck({ ok: false, error: SWEEPERS_ERRORS.ignitionLocked, code: 'SWEEPERS_REFUSED' });
+    expect(h.enters.map((e) => e.seat)).toEqual([0, 1]);
+    expect(h.toasts).not.toContain(SWEEPERS_ERRORS.ignitionLocked);
+    h.enters[1]?.onAck({ ok: false, error: SWEEPERS_ERRORS.seatTaken, code: 'SWEEPERS_REFUSED' });
+    expect(h.toasts).toContain(SWEEPERS_ERRORS.seatTaken);
+  });
+
+  it('Phase I: a district bonus floats once when the economy event with the same funds follows (the wire order)', () => {
+    const h = start();
+    const economy = {
+      funds: 1000, bp: 0,
+      grid: { st: 0 as const, pf: 1, solarW: 0, genW: 0, demandW: 0, battWh: 0, dieselL: 0, genOn: false },
+      lme: { epoch: 0, pct: [0, 0, 0] as const, until: 0, msg: '' },
+      insp: { at: 1e15, kg: [0, 0, 0, 0, 0, 0], quota: [0, 0, 0, 0, 0, 0] }
+    };
+    const init = nightInit(4, -8);
+    h.game.applyInit({ ...init, economy });
+    h.game.applyDistrictCleared({ district: 1, bonus: 150_000, teamFunds: 151_000, lifetimeEarned: 150_000, cleared: 2 });
+    h.game.applyEconomy({ t: init.serverTime + 1, funds: 151_000, coins: [] });
+    expect(h.floats).toEqual([{ target: 'team', delta: 150_000 }]);
+    h.game.applyEconomy({ t: init.serverTime + 2, funds: 151_500, coins: [] });
+    expect(h.floats).toEqual([{ target: 'team', delta: 150_000 }, { target: 'team', delta: 500 }]);
   });
 });

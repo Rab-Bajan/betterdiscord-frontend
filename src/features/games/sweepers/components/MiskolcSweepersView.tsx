@@ -1,17 +1,23 @@
 // MiskolcSweepers: kooperatív, belső nézetes takarítós játék a hangszobán belül (lazy chunk).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { EMPTY_HUD, SweepersGame, type SweepersBuildHud, type SweepersDebugStats, type SweepersHud, type SweepersPanel, type SweepersPlayerHud, type SweepersRadar, type SweepersVehicleHud, type SweepersFleetHud } from '../lib/engine/SweepersGame';
+import { EMPTY_HUD, SweepersGame, type SweepersBuildHud, type SweepersDebugStats, type SweepersHud, type SweepersPanel, type SweepersPlayerHud, type SweepersRadar, type SweepersVehicleHud, type SweepersFleetHud, type SweepersSecurityHud } from '../lib/engine/SweepersGame';
 import { DISTRICT_HUD_NAMES } from '../types';
 import { SweepersNet } from '../lib/net/SweepersNet';
 import { useCallSettings } from '../../../call/lib/callSettings';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
-import HUDOverlay from './HUDOverlay';
+import HUDOverlay, { CELEBRATION_MS, FLOAT_MS, type TickerFloat } from './HUDOverlay';
 import DebugOverlay from './DebugOverlay';
 import LoadingScreen from './LoadingScreen';
 import VoicePill, { type SweepersVoiceControls } from './VoicePill';
 import ToolHud from './ToolHud';
-import ShopPanel, { type ShopOffer } from './ShopPanel';
+import ShopPanel, { type ShopOffer, type TeamShop } from './ShopPanel';
+import Pda from './Pda';
+import UpgradeTree from './UpgradeTree';
+import StatsTab from './StatsTab';
+import RoomSecurity from './RoomSecurity';
+import DistrictMap from './DistrictMap';
+import type { RoomSecurityPayload } from '../coopTypes';
 import { isToastable } from '../debrisTypes';
 import BuildPalette from './BuildPalette';
 import CranePanel from './CranePanel';
@@ -99,6 +105,12 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
   /** The weigher's receipt strip (E.7), null when none is printing. */
   const [receipt, setReceipt] = useState<readonly string[] | null>(null);
   const [vehicleHud, setVehicleHud] = useState<SweepersVehicleHud | null>(null);
+  /** Phase I: permissions, the celebration banner and the ticker floats. */
+  const [securityHud, setSecurityHud] = useState<SweepersSecurityHud | null>(null);
+  const [celebration, setCelebration] = useState<{ readonly district: number; readonly bonus: number; readonly at: number } | null>(null);
+  const [floats, setFloats] = useState<readonly TickerFloat[]>([]);
+  const floatId = useRef(0);
+  const floatTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const netRef = useRef<SweepersNet | null>(null);
   const toastId = useRef(0);
 
@@ -146,6 +158,9 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     setSubtitle(null);
     setWheel(null);
     setAudioOpen(false);
+    setSecurityHud(null);
+    setCelebration(null);
+    setFloats([]);
     if (!channelId) {
       setError(NO_ROOM_MESSAGE);
       return undefined;
@@ -181,7 +196,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           }
         },
         onPanel: (next) => {
-          if (panelRef.current !== null) return;
+          if (panelRef.current !== null || audioOpenRef.current) return; // never over another panel (closing would re-lock under it)
           setPanel(next);
           gameRef.current?.unlock();
         },
@@ -194,6 +209,19 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
         onFleet: setFleetHud,
         onSubtitle: (text, speaker) => setSubtitle({ text, speaker: speaker ?? null, at: Date.now() }),
         onWheel: setWheel,
+        roomSecurity: (req, onAck) => net?.roomSecurity(req, onAck) ?? false,
+        onSecurity: setSecurityHud,
+        onCelebration: (ev) => setCelebration({ ...ev, at: Date.now() }),
+        onFloat: (target, delta) => {
+          floatId.current += 1;
+          const id = floatId.current;
+          setFloats((prev) => [...prev, { id, target, delta }].slice(-6));
+          const timer = setTimeout(() => {
+            floatTimers.current.delete(timer);
+            setFloats((prev) => prev.filter((f) => f.id !== id));
+          }, FLOAT_MS);
+          floatTimers.current.add(timer);
+        },
         sendShout: (line, onAck) => net?.voiceShout(line, onAck) ?? false,
         robotCommand: (cmd, onAck) => net?.robotCommand(cmd, onAck) ?? false,
         robotFree: (id, onAck) => net?.robotFree(id, onAck) ?? false,
@@ -249,6 +277,8 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
       onVehicles: (update) => game.applyVehicles(update),
       onRobots: (update) => game.applyRobots(update),
       onShout: (shout) => game.applyShout(shout),
+      onSecurity: (security) => game.applySecurity(security),
+      onDistrictCleared: (event) => game.applyDistrictCleared(event),
       onKicked: (reason) => {
         game.unlock();
         setKickedReason(reason); // re-runs this effect: the cleanup stops the net (no leave_room) and disposes the game
@@ -257,7 +287,10 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     net.start();
     netRef.current = net;
 
+    const timers = floatTimers.current;
     return () => {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
       net?.stop();
       net = null;
       netRef.current = null;
@@ -329,6 +362,24 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     gameRef.current?.robotCommand(cmd);
   }, []);
 
+  const sendSecurity = useCallback((req: RoomSecurityPayload) => {
+    gameRef.current?.roomSecurity(req);
+  }, []);
+
+  const mapData = useCallback(() => gameRef.current?.mapData() ?? null, []);
+
+  const pdaAudio = useCallback(() => {
+    setPanel(null);
+    setTelemetry(null);
+    setAudioOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (celebration === null) return undefined;
+    const timer = setTimeout(() => setCelebration(null), Math.max(0, celebration.at + CELEBRATION_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [celebration]);
+
   const requestFleetStats = useCallback((onAck: (ack: FleetStatsAck) => void) => gameRef.current?.fleetStats(onAck) ?? false, []);
 
   useEffect(() => {
@@ -355,11 +406,17 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     gameRef.current?.audio.setMuted(voice.isDeafened);
   }, [voice.isDeafened, ready]);
 
+  const teamShop: TeamShop | undefined = hud.economy && playerHud ? {
+    funds: hud.teamFunds, bp: hud.economy.bp, dieselL: hud.economy.grid.dieselL, unlocked: hud.economy.unlocked, vehicles: vehicleHud?.owned ?? [], jerry: playerHud.personal.jerry,
+    robots: fleetHud ? { counts: fleetHud.counts, freeDocks: fleetHud.freeDocks, upg: fleetHud.upg } : undefined,
+    owners: new Map((fleetHud?.vehicles ?? []).flatMap((v) => (v.owner === null ? [] : [[v.type, v.owner] as const])))
+  } : undefined;
+
   return (
     <div ref={containerRef} className="flex-1 relative min-h-0 min-w-0 overflow-hidden select-none" style={{ background: T.bg0, fontFamily: T.font }}>
       <div ref={mountRef} className="absolute inset-0" />
 
-      {ready && <HUDOverlay hud={hud} radar={radar} unlockToast={unlockToast ? unlockToast.join(', ') : null} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} subtitle={subtitle} />}
+      {ready && <HUDOverlay hud={hud} radar={radar} unlockToast={unlockToast ? unlockToast.join(', ') : null} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} subtitle={subtitle} floats={floats} celebration={celebration} />}
       {ready && wheel && !error && <VoiceWheel sector={wheel.sector} />}
       {ready && audioOpen && !error && <AudioSettings settings={audioSettings} onChange={changeAudio} onClose={closeAudio} />}
       {ready && debugVisible && debugStats && <DebugOverlay stats={debugStats} />}
@@ -378,14 +435,23 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           onBuy={buy}
           onClose={closeShop}
           logistics={panel === 'office' && logiGen > 0 ? <LogisticsPanel key={logiGen} telemetry={telemetry} onSubscribe={subscribeTelemetry} grid={hud.economy?.grid ?? null} /> : undefined}
-          team={panel === 'office' && hud.economy ? {
-            funds: hud.teamFunds, bp: hud.economy.bp, dieselL: hud.economy.grid.dieselL, unlocked: hud.economy.unlocked, vehicles: vehicleHud?.owned ?? [], jerry: playerHud.personal.jerry,
-            robots: fleetHud ? { counts: fleetHud.counts, freeDocks: fleetHud.freeDocks, upg: fleetHud.upg } : undefined
-          } : undefined}
+          team={panel === 'office' ? teamShop : undefined}
           fleet={panel === 'office' && fleetHud ? <FleetStats request={requestFleetStats} /> : undefined}
         />
       )}
-      {ready && panel === 'fleet' && !error && <FleetTablet fleet={fleetHud} radar={radar} onCommand={robotCommand} onClose={closeShop} />}
+      {ready && panel === 'pda' && playerHud && !error && (
+        <Pda
+          onClose={closeShop}
+          tabs={{
+            upgrades: <UpgradeTree personal={playerHud.personal} team={teamShop} workbench={playerHud.shop.workbench} onBuy={buy} />,
+            logistics: logiGen > 0 ? <LogisticsPanel key={logiGen} telemetry={telemetry} onSubscribe={subscribeTelemetry} grid={hud.economy?.grid ?? null} /> : undefined,
+            fleet: <FleetTablet fleet={fleetHud} radar={radar} onCommand={robotCommand} locked={securityHud?.robotsLocked ?? false} />,
+            stats: <StatsTab request={requestFleetStats} totalKg={playerHud.personal.totalKg} />,
+            room: securityHud ? <RoomSecurity hud={securityHud} roster={gameRef.current?.roster() ?? []} onSend={sendSecurity} onAudio={pdaAudio} /> : undefined
+          }}
+        />
+      )}
+      {ready && panel === 'map' && !error && <DistrictMap radar={radar} data={mapData} onClose={closeShop} />}
       {ready && panel === 'crane' && !error && <CranePanel bags={craneBags} busy={craneBusy} onSend={sendCrane} onClose={closeShop} />}
       {ready && buildHud && !error && <BuildPalette hud={buildHud} bp={hud.economy?.bp ?? 0} />}
       {ready && receipt && !error && <ReceiptPrinter lines={receipt} onDone={closeReceipt} />}
@@ -396,7 +462,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           <div className="rounded-xl px-6 py-5 max-w-sm text-center space-y-3" style={{ background: T.bg1, border: `1px solid ${T.border}`, color: T.text }}>
             <div className="text-lg font-black">MiskolcSweepers</div>
             <p className="text-xs" style={{ color: T.muted }}>
-              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás / robot kiszabadítása · Tab tablet (Géppark) · Járműben: Space billentés, L lámpa, K villogó, H duda, N rádió · R kerékcsere · V (nyomva) kiáltás · O hangbeállítások · F3 diagnosztika · F11 teljes képernyő · Esc szünet
+              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás / robot kiszabadítása · Tab PDA · M térkép · Járműben: Space billentés, L lámpa, K villogó, H duda, N rádió · R kerékcsere · V (nyomva) kiáltás · O hangbeállítások · F3 diagnosztika · F11 teljes képernyő · Esc szünet
             </p>
             <button
               type="button"

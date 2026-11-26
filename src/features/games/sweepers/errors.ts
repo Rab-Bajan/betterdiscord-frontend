@@ -83,7 +83,16 @@ export const SWEEPERS_ERRORS = {
   nothingToFree: 'Ennek a robotnak nincs baja.',
   fleetFull: 'Ebből a robotból nem lehet több a szobában.',
   noFreeDock: 'Nincs szabad robotdokkoló – építs egyet.',
-  dockInUse: 'Ezt a dokkolót egy robot használja.'
+  dockInUse: 'Ezt a dokkolót egy robot használja.',
+  // Phase I (I.8)
+  roomFull: 'Megtelt a szoba – legfeljebb 8 játékos lehet bent.',
+  notHost: 'Ezt csak a szoba gazdája állíthatja.',
+  hostNeedsAccount: 'Csak bejelentkezett játékos lehet a szoba gazdája.',
+  unknownPlayer: 'Nincs ilyen játékos a szobában.',
+  noBuildAccess: 'A szoba gazdája letiltotta a vendégeknek az építést és a bontást.',
+  beltProtected: 'Ezt a szalagot csak az építője vagy a szoba gazdája bonthatja le.',
+  ignitionLocked: 'Gyújtászár: ezt a járművet csak a tulajdonosa vagy a gazda vezetheti.',
+  robotsLocked: 'A robotokat most csak a szoba gazdája irányíthatja.'
 } as const;
 
 export type SweepersErrorKey = keyof typeof SWEEPERS_ERRORS;

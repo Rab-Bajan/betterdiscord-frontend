@@ -65,7 +65,7 @@ import { VehicleStore } from '../vehicles/VehicleStore';
 import { VEHICLE_DRAW_CALLS, VehicleRenderer, type VehiclePose } from '../vehicles/VehicleRenderer';
 import { newVehicleBody, stepVehicle, vehicleTop, type VehicleBody, type VehicleWorld } from '../vehicles/VehicleModel';
 import { HORN_RANGE_M, JERRYCAN, GARAGE, VEHICLE, VEHICLE_TYPES, endCircles, vehicleToWorld, type VehicleType } from '../vehicles/tables';
-import { CURB_TOAST, PUNCTURE_TOAST, REPAIR_PROMPT, STALL_TOAST, dashValues, fuelToast, hornToast, nearestBed, nearestEnterable, nearestFiller, nearestRepairable, tipToast, type DashValues } from '../vehicles/dash';
+import { CURB_TOAST, PUNCTURE_TOAST, REPAIR_PROMPT, ignitionPrompt, STALL_TOAST, dashValues, fuelToast, hornToast, nearestBed, nearestEnterable, nearestFiller, nearestRepairable, tipToast, type DashValues } from '../vehicles/dash';
 import { parseBedAck, parseExitAck, parseRefuelAck, parseRepairAck, parseTipAck, type EnterAck, type Vehicle, type VehicleUpdate } from '../../vehicleTypes';
 import type { VehicleActionPayload, VehicleDrivePayload } from '../net/SweepersNet';
 import { ledKgDg } from '../economy/format';
@@ -86,6 +86,9 @@ import { nearestFreeable, robotName, tabletRows, type TabletRow } from '../robot
 import { DISTRICT_NAMES } from '../../types';
 import type { FleetStatsAck, Robot, RobotAck, RobotUpdate } from '../../robotTypes';
 import type { RobotCommandPayload } from '../net/SweepersNet';
+import { DEFAULT_SECURITY, TOGGLE_LABELS, buildLocked, driverLocked, isHost, robotsLocked, type DistrictCleared, type RoomSecurity, type RoomSecurityAck, type RoomSecurityPayload } from '../../coopTypes';
+import { FIREWORK_DRAW_CALLS, Fireworks, launchSites } from '../world/Fireworks';
+import type { PlayerSnapshot as RosterPlayer } from '../../types';
 
 export interface SweepersHud {
   readonly district: number | null;
@@ -162,6 +165,8 @@ export interface SweepersPlayerHud {
   readonly carrying: boolean;
   readonly bagTier: number | null;
   readonly tie: number;
+  /** Phase I (142): the SPRINT chip. */
+  readonly sprinting: boolean;
 }
 
 /** Build mode (65): the selected type, rotation, level and why the ghost is red (null: green). */
@@ -179,8 +184,37 @@ export interface SweepersVehicleHud {
   readonly owned: readonly number[];
 }
 
-/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé; Tab the fleet tablet (G.7). */
-export type SweepersPanel = 'crane' | 'office' | 'kiosk' | 'fleet';
+/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé; Tab the PDA, M the map (I.7). */
+export type SweepersPanel = 'crane' | 'office' | 'kiosk' | 'pda' | 'map';
+
+/** Phase I (I.7): the room's permissions as the viewer sees them. */
+export interface SweepersSecurityHud {
+  readonly security: RoomSecurity;
+  readonly host: boolean;
+  readonly selfId: number | null;
+  readonly buildLocked: boolean;
+  readonly robotsLocked: boolean;
+}
+
+/** One Géppark row (145). */
+export interface PdaVehicleRow {
+  readonly id: number;
+  readonly type: number;
+  readonly name: string;
+  readonly fuel: string;
+  readonly state: string;
+  readonly driver: string | null;
+  readonly owner: string | null;
+  readonly locked: boolean;
+}
+
+/** The M map's live layers (144), polled at 4 Hz. */
+export interface SweepersMapData {
+  readonly vehicles: readonly { readonly x: number; readonly z: number; readonly type: number }[];
+  readonly robots: readonly { readonly x: number; readonly z: number; readonly type: number }[];
+  readonly belts: readonly { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number }[];
+  readonly powered: boolean;
+}
 
 /** Phase G (G.7): the tablet rows, the robots for its map, the room's upgrade bits and shop counts. */
 export interface SweepersFleetHud {
@@ -190,6 +224,8 @@ export interface SweepersFleetHud {
   /** Robots per type, docks without a robot. */
   readonly counts: readonly number[];
   readonly freeDocks: number;
+  /** Phase I: the Géppark vehicle rows. */
+  readonly vehicles: readonly PdaVehicleRow[];
 }
 
 /** Main-pass draws Phase C adds on top of the city plan and the figures (≤ 16, C.7). */
@@ -202,6 +238,8 @@ export const PHASE_E_DRAW_CALLS = ECONOMY_DRAW_CALLS;
 export const PHASE_F_DRAW_CALLS = VEHICLE_DRAW_CALLS;
 /** Main-pass draws of the Phase G robots (bodies 3, parts 1); the dock rides the logistics families. */
 export const PHASE_G_DRAW_CALLS = ROBOT_DRAW_CALLS;
+/** Phase I: the fireworks layer (only while a show runs; budgeted as the worst case). */
+export const PHASE_I_DRAW_CALLS = FIREWORK_DRAW_CALLS;
 
 /** Radar snapshot (spec 30), ~10 Hz. */
 export interface SweepersRadar {
@@ -257,6 +295,11 @@ export interface SweepersGameCallbacks {
   /** Phase H: the shout (false: nothing was sent) and the V wheel (null: closed, else the selected sector or null). */
   sendShout(line: number, onAck: (ack: OkAck) => void): boolean;
   onWheel(state: { readonly sector: number | null } | null): void;
+  /** Phase I: host toggles (false: nothing sent), the permissions HUD, the celebration banner and the ticker float. */
+  roomSecurity(req: RoomSecurityPayload, onAck: (ack: RoomSecurityAck) => void): boolean;
+  onSecurity(hud: SweepersSecurityHud): void;
+  onCelebration(event: { readonly district: number; readonly bonus: number }): void;
+  onFloat(target: 'team' | 'cash', delta: number): void;
 }
 
 const KEEPALIVE_MS = 1000;
@@ -323,6 +366,29 @@ const IFA_TYPE = 5;
 const LADA_TYPE = 3;
 /** A footstep on a deck this far above the terrain clanks (a bed, a walkway). */
 const RAISED_DECK_M = 0.2;
+/** Phase I texts (I.8). */
+const HUNGRY_TOAST = 'Éhes vagy – egyél valamit a büfében.';
+const THIRSTY_TOAST = 'Szomjas vagy – igyál valamit.';
+
+/** Géppark rows (145): name, fuel, wheel state, driver, owner and the lock icon. */
+export function pdaVehicleRows(rows: readonly Vehicle[], names: ReadonlyMap<number, string>, security: RoomSecurity): PdaVehicleRow[] {
+  return rows.map((r) => {
+    const t = VEHICLE_TYPES[r.type];
+    const tank = t?.tankL ?? 0;
+    const driver = r.seats[0] ?? 0;
+    return {
+      id: r.id,
+      type: r.type,
+      name: t?.name ?? `#${r.id}`,
+      fuel: t?.fuel === null || tank === 0 ? 'kézi' : `${Math.round(r.fuelL)} / ${tank} L`,
+      state: r.punct ? 'Defekt' : r.align > 0 ? `Futómű elállítva (${r.align}/4)` : 'Rendben',
+      driver: driver === 0 ? null : names.get(driver) ?? 'Játékos',
+      owner: security.owners.get(r.id) ?? null,
+      locked: security.ignitionLock
+    };
+  });
+}
+
 const START_SFX: readonly (SfxId | null)[] = [null, null, 'sfx_simson_2t', 'sfx_lada_engine', 'sfx_ifa_diesel', 'sfx_ifa_diesel'];
 
 export const EMPTY_HUD: SweepersHud = {
@@ -463,6 +529,11 @@ export class SweepersGame {
   #lastMotor = -Infinity;
   #fleetKey = '';
   #lastFleet = 0;
+  #security: RoomSecurity = DEFAULT_SECURITY;
+  #cleared = 0;
+  readonly #fireworks = new Fireworks();
+  /** Remote short ids in a vehicle seat, refilled every frame. */
+  readonly #seated = new Set<number>();
   readonly #euler = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly #ray = new THREE.Raycaster();
   readonly #rayNdc = new THREE.Vector2();
@@ -498,7 +569,7 @@ export class SweepersGame {
       this.#rain = new WeatherFx();
       this.#debris = new DebrisWorld((x, z) => this.#world.groundAt(x, z));
       controls.camera.add(this.#rig.root);
-      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root);
+      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root, this.#fireworks.root);
       resetWorldUniforms();
 
       this.input.attach(window, canvas);
@@ -579,6 +650,8 @@ export class SweepersGame {
     this.#vehicles.applyInit(state.vehicles, state.serverTime);
     this.#robots.applyInit(state.robots, state.serverTime);
     this.#fleetKey = '';
+    this.#cleared = state.cleared;
+    this.#applySecurity(state.security, false);
     this.#tipStart.clear();
     this.#odo.clear();
     this.#seat = null;
@@ -666,6 +739,7 @@ export class SweepersGame {
     const e = this.#economy;
     if (!e) return;
     if (u.funds !== undefined) {
+      if (u.funds > e.funds) this.#cb.onFloat('team', u.funds - e.funds);
       e.funds = u.funds;
       this.#hud = { ...this.#hud, teamFunds: u.funds };
     }
@@ -880,6 +954,10 @@ export class SweepersGame {
     const stench = personal.fx.stench ?? 0;
     if (stench > serverNow && this.#stenchUntil <= serverNow) this.#cb.onToast('Bűz! 10 mp-ig lassabban söpörsz.');
     this.#stenchUntil = stench;
+    const prev = this.#tools.personal;
+    if (personal.food === 0 && prev.food > 0) this.#cb.onToast(HUNGRY_TOAST);
+    if (personal.drink === 0 && prev.drink > 0) this.#cb.onToast(THIRSTY_TOAST);
+    if (personal.cash > this.#hud.cash && this.#ready) this.#cb.onFloat('cash', personal.cash - this.#hud.cash);
     this.#tools.setPersonal(personal, now);
     if (!this.#tools.switching) this.#rig.setTool(personal.toolTier);
     if (personal.cash !== this.#hud.cash) {
@@ -920,6 +998,82 @@ export class SweepersGame {
     if (text === undefined || !shoutAudible(shout, this.#body, this.#selfId)) return;
     const own = shout.id === this.#selfId;
     this.#voice.say(text, this.#names.get(shout.id) ?? 'Játékos', own ? 2 : 1, speakerVoice('player', shout.id));
+  }
+
+  /** `miskolc:security_update` (I.5). */
+  applySecurity(security: RoomSecurity): void {
+    this.#applySecurity(security, true);
+  }
+
+  #applySecurity(next: RoomSecurity, announce: boolean): void {
+    const prev = this.#security;
+    this.#security = next;
+    if (announce) {
+      if (next.hostName !== null && next.hostName !== prev.hostName) this.#cb.onToast(`Új gazda: ${next.hostName}`);
+      for (const key of ['guestBuild', 'ignitionLock', 'protectBelts', 'guestRobots'] as const) {
+        if (next[key] !== prev[key]) this.#cb.onToast(`Biztonsági beállítás módosítva: ${TOGGLE_LABELS[key]} – ${next[key] ? 'be' : 'ki'}`);
+      }
+    }
+    if (this.#build && buildLocked(next, this.#selfId)) this.#setBuild(null);
+    this.#lastFleet = -Infinity; // Géppark owners / locks follow
+    this.#cb.onSecurity({ security: next, host: isHost(next, this.#selfId), selfId: this.#selfId, buildLocked: buildLocked(next, this.#selfId), robotsLocked: robotsLocked(next, this.#selfId) });
+  }
+
+  /** Szoba tab (I.4): a toggle or the transfer; a refusal is toasted, the ack's payload applies at once. */
+  roomSecurity(req: RoomSecurityPayload): void {
+    const sent = this.#cb.roomSecurity(req, (ack) => {
+      if (ack.ok) this.#applySecurity(ack.security, false);
+      else if (isToastable(ack, false)) this.#cb.onToast(ack.error);
+    });
+    if (!sent) this.#cb.onToast('Nincs kapcsolat a szerverrel.');
+  }
+
+  /** `miskolc:district_cleared` (141): funds, banner, fanfare and the fireworks over the district. */
+  applyDistrictCleared(ev: DistrictCleared): void {
+    if (((this.#cleared >> ev.district) & 1) === 1) return; // once per district per room
+    this.#cleared = ev.cleared;
+    const before = this.#economy?.funds ?? this.#hud.teamFunds;
+    if (ev.teamFunds > before) this.#cb.onFloat('team', ev.teamFunds - before);
+    if (this.#economy) this.#economy.funds = ev.teamFunds;
+    this.#hud = { ...this.#hud, teamFunds: ev.teamFunds };
+    this.#updateHud(true);
+    this.audio.sfx('sfx_district_fanfare');
+    const layout = this.#world.layout;
+    const centres = this.#world.hexes.filter((h) => h.district === ev.district).map((h) => hexToWorld(h.q, h.r));
+    const now = performance.now();
+    this.#fireworks.start(launchSites(layout?.buildings ?? [], centres, ev.district, (x, z) => this.#world.groundAt(x, z)), now, ev.district + 1);
+    this.#cb.onCelebration({ district: ev.district, bonus: ev.bonus });
+  }
+
+  /** The M map's layers (144). */
+  mapData(): SweepersMapData {
+    const serverNow = this.#clock.now(performance.now());
+    const vehicles = [...this.#vehicles.rows.values()].map((r) => ({ x: r.x, z: r.z, type: r.type }));
+    const robots = [...this.#robots.rows.values()].map((r) => {
+      const p = this.#robots.pose(r.id, serverNow);
+      return { x: p?.x ?? r.x, z: p?.z ?? r.z, type: r.type };
+    });
+    const belts = [...this.#logistics.structures.values()].filter((r) => isBeltLike(r.type)).map((r) => {
+      const f = footprint(r.type, r.x, r.z, r.rot);
+      const cx = (f.x0 + f.x1) / 2;
+      const cz = (f.z0 + f.z1) / 2;
+      return f.x1 - f.x0 >= f.z1 - f.z0 ? { x0: f.x0, z0: cz, x1: f.x1, z1: cz } : { x0: cx, z0: f.z0, x1: cx, z1: f.z1 };
+    });
+    return { vehicles, robots, belts, powered: (this.#economy?.grid.st ?? 0) !== 2 };
+  }
+
+  /** Connected players other than the viewer (Gazda átadása). */
+  roster(): RosterPlayer[] {
+    return this.#remotes.snapshots();
+  }
+
+  /** Fireworks run (tests). */
+  get fireworksActive(): boolean {
+    return this.#fireworks.active;
+  }
+
+  #driverLocked(id: number): boolean {
+    return driverLocked(this.#security, id, this.#selfId, this.#selfId === null ? null : this.#names.get(this.#selfId) ?? null);
   }
 
   /** The radio runs (tests / HUD). */
@@ -1055,6 +1209,7 @@ export class SweepersGame {
     this.#econ.dispose();
     this.#vehRender.dispose();
     this.#robotRender.dispose();
+    this.#fireworks.dispose();
     this.#rig.dispose();
     this.#world.dispose();
     this.#env.dispose();
@@ -1092,7 +1247,10 @@ export class SweepersGame {
     this.#listenerPose();
     const serverNow = this.#clock.now(now);
     const night = this.#environment(serverNow, dt, now);
-    this.#remotes.update(serverNow, dt);
+    const seated = this.#seated;
+    seated.clear();
+    for (const r of this.#vehicles.rows.values()) for (const id of r.seats) if (id !== 0) seated.add(id);
+    this.#remotes.update(serverNow, dt, seated);
     if (this.#ready) {
       this.#phaseC(now, serverNow, dt, yaw, prevX, prevZ);
       this.#phaseD(now, serverNow, yaw);
@@ -1100,6 +1258,7 @@ export class SweepersGame {
       this.#phaseF(now, serverNow, dt);
       this.#phaseG(now, serverNow);
       this.#phaseH(now, night);
+      this.#fireworks.update(now, (at) => this.audio.sfx('sfx_firework_pop', at));
       this.#maybeSend(now, yaw);
       this.#updateHud(false);
       this.#radarTick(now, yaw);
@@ -1283,8 +1442,10 @@ export class SweepersGame {
   /** Hotbar keys (60), G (dump) and the Phase D keys (Q, E, B, R, PgUp/PgDn, wheel, Esc, LMB/RMB in build mode). */
   #toolAction(action: InputAction): void {
     if (!this.#ready) return;
-    if (action === 'togglePda') {
-      this.#cb.onPanel('fleet'); // the tablet closes itself (Tab / Esc)
+    if (action === 'togglePda' || action === 'toggleMap') {
+      // the panels close themselves (Tab / M / Esc); build mode keeps the pointer and the keys
+      // M is an "always" key: it opens nothing while the pointer is free (pause screen, another panel)
+      if (!this.#build && this.#controls.isLocked) this.#cb.onPanel(action === 'togglePda' ? 'pda' : 'map');
       return;
     }
     if (action === 'radio') {
@@ -1584,7 +1745,10 @@ export class SweepersGame {
     if (now - this.#lastVehicleHud < VEHICLE_HUD_INTERVAL_MS) return;
     this.#lastVehicleHud = now;
     const dash = row && own ? dashValues(row, speed, now - this.#engineSince, own.seat === 0) : null;
-    const prompt = !own && nearestRepairable(this.#vehicles.rows.values(), this.#body.x, this.#body.z) !== null ? REPAIR_PROMPT : null;
+    // the same target E picks (#interact): seat 0 first, the server decides the lock
+    const near = own ? null : nearestEnterable(this.#vehicles.rows.values(), this.#body.x, this.#body.z);
+    const prompt = own ? null : nearestRepairable(this.#vehicles.rows.values(), this.#body.x, this.#body.z) !== null ? REPAIR_PROMPT
+      : near ? ignitionPrompt(this.#vehicles.rows.get(near.id), near.seat, this.#driverLocked(near.id)) : null;
     const hud: SweepersVehicleHud = { dash, prompt, owned: this.#vehicles.ownedTypes };
     const key = JSON.stringify(hud);
     if (key === this.#vehicleHudKey) return;
@@ -1656,9 +1820,10 @@ export class SweepersGame {
       robots: rows,
       upg: this.#robots.upg,
       counts: ROBOT_TYPES.map((_, type) => this.#robots.countOf(type)),
-      freeDocks: docks.filter((s) => !used.has(s.id)).length
+      freeDocks: docks.filter((s) => !used.has(s.id)).length,
+      vehicles: pdaVehicleRows([...this.#vehicles.rows.values()], this.#names, this.#security)
     };
-    const key = JSON.stringify(hud.rows) + hud.upg + hud.counts.join() + hud.freeDocks + rows.map((r) => `${r.x},${r.z},${r.zone?.r ?? 0}`).join();
+    const key = JSON.stringify(hud.rows) + JSON.stringify(hud.vehicles) + hud.upg + hud.counts.join() + hud.freeDocks + rows.map((r) => `${r.x},${r.z},${r.zone?.r ?? 0}`).join();
     if (key === this.#fleetKey) return;
     this.#fleetKey = key;
     this.#cb.onFleet(hud);
@@ -1856,10 +2021,18 @@ export class SweepersGame {
       });
     } else if (choice.kind === 'enter') {
       const { id } = choice;
-      this.#cb.vehicleEnter(id, choice.seat, (ack) => {
-        if (!ack.ok) toastRefusal(ack);
-        else this.#board(id, ack.seat, performance.now());
-      });
+      const onEnter = (ack: EnterAck): void => {
+        if (ack.ok) {
+          this.#board(id, ack.seat, performance.now());
+          return;
+        }
+        // the ignition lock refused the driver seat: take a free passenger seat instead (I.7)
+        const row = this.#vehicles.rows.get(id);
+        const fallback = ack.error === SWEEPERS_ERRORS.ignitionLocked && row ? nearestEnterable([row], this.#body.x, this.#body.z, () => true) : null;
+        if (fallback) this.#cb.vehicleEnter(id, fallback.seat, onEnter);
+        else toastRefusal(ack);
+      };
+      this.#cb.vehicleEnter(id, choice.seat, onEnter);
     } else this.#cb.onPanel(choice.kind);
   }
 
@@ -1877,7 +2050,8 @@ export class SweepersGame {
         }
         return true;
       case 'toggleBuild':
-        if (this.#logisticsOn && this.#world.layout) this.#setBuild(build ? null : { type: 2, rot: 0, lvl: 0 });
+        if (!build && buildLocked(this.#security, this.#selfId)) this.#cb.onToast(SWEEPERS_ERRORS.noBuildAccess); // nothing is sent (I.7)
+        else if (this.#logisticsOn && this.#world.layout) this.#setBuild(build ? null : { type: 2, rot: 0, lvl: 0 });
         return true;
       case 'exitBuild':
         if (build) this.#setBuild(null);
@@ -2028,11 +2202,12 @@ export class SweepersGame {
       debris: this.#debrisOn,
       carrying: this.#carry !== 0,
       bagTier: shownBagTier(p.bags, this.#bagTier),
-      tie: Math.round(this.#tie.progress(now) * 20) / 20
+      tie: Math.round(this.#tie.progress(now) * 20) / 20,
+      sprinting: this.#mode === 'SPRINT' && this.#seat === null
     };
     const h = this.#playerHud;
     if (!force && h && h.personal === hud.personal && h.tool === hud.tool && h.stamina === hud.stamina && h.debris === hud.debris
-      && h.carrying === hud.carrying && h.bagTier === hud.bagTier && h.tie === hud.tie
+      && h.carrying === hud.carrying && h.bagTier === hud.bagTier && h.tie === hud.tie && h.sprinting === hud.sprinting
       && h.fx.stench === fx.stench && h.fx.beer === fx.beer && h.fx.kofola === fx.kofola
       && h.shop.workbench === hud.shop.workbench && h.shop.kiosk === hud.shop.kiosk) return;
     this.#playerHud = hud;
@@ -2170,7 +2345,7 @@ export class SweepersGame {
     const info = this.#renderer.renderer.info;
     const plan = this.#world.plan;
     const players = this.#remotes.count;
-    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
+    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
     const lod = this.#world.lodStats;
     this.#cb.onDebug({
       fps: this.#fps,

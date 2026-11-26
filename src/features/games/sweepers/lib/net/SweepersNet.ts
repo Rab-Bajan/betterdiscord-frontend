@@ -61,6 +61,7 @@ import {
 } from '../../economyTypes';
 import { parseEnterAck, parseVehicleUpdate, type EnterAck, type VehicleUpdate } from '../../vehicleTypes';
 import { parseFleetStatsAck, parseRobotAck, parseRobotUpdate, type FleetStatsAck, type RobotAck, type RobotUpdate } from '../../robotTypes';
+import { parseDistrictCleared, parseRoomSecurityAck, parseSecurity, type DistrictCleared, type RoomSecurity, type RoomSecurityAck, type RoomSecurityPayload } from '../../coopTypes';
 
 export interface PlayerInputPayload {
   readonly seq: number;
@@ -178,6 +179,10 @@ export interface SweepersNetHandlers {
   onRobots(update: RobotUpdate): void;
   /** `miskolc:voice_shout` (H.8b). */
   onShout(shout: VoiceShout): void;
+  /** `miskolc:security_update` (I.5). */
+  onSecurity(security: RoomSecurity): void;
+  /** `miskolc:district_cleared` (I.5). */
+  onDistrictCleared(event: DistrictCleared): void;
 }
 
 /** One RTT probe rides on a player_input ack this often. */
@@ -307,6 +312,14 @@ export class SweepersNet {
       ['miskolc:voice_shout', route((v) => {
         const shout = parseVoiceShout(v);
         if (shout && this.#worldEventsOpen) handlers.onShout(shout);
+      })],
+      ['miskolc:security_update', route((v) => {
+        const security = parseSecurity(v);
+        if (security && this.#worldEventsOpen) handlers.onSecurity(security);
+      })],
+      ['miskolc:district_cleared', route((v) => {
+        const event = parseDistrictCleared(v);
+        if (event && this.#worldEventsOpen) handlers.onDistrictCleared(event);
       })]
     ];
   }
@@ -464,6 +477,11 @@ export class SweepersNet {
   /** `miskolc:voice_shout` (H.8b): one of the 8 wheel lines. */
   voiceShout(line: number, onAck: (ack: OkAck) => void): boolean {
     return this.#emit('miskolc:voice_shout', { line }, parseOkAck, onAck);
+  }
+
+  /** `miskolc:room_security` (I.4): host toggles / transfer. */
+  roomSecurity(req: RoomSecurityPayload, onAck: (ack: RoomSecurityAck) => void): boolean {
+    return this.#emit('miskolc:room_security', req, parseRoomSecurityAck, onAck);
   }
 
   #emit<T>(event: string, body: object, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {

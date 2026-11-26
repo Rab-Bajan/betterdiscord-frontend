@@ -14,6 +14,7 @@ import {
   parsePlayerSnapshot,
   parseTickSync
 } from '../../../../../src/features/games/sweepers/types';
+import { DEFAULT_SECURITY } from '../../../../../src/features/games/sweepers/coopTypes';
 import { DEFAULT_PERSONAL } from '../../../../../src/features/games/sweepers/debrisTypes';
 
 const player = { id: 3, accountId: 'acc-1', username: 'Béla', avatarColor: '#ff0000', x: 1.5, y: 0, z: -2, rotY: 0.5, state: 'WALK' };
@@ -84,7 +85,9 @@ describe('sweepers init_state guard', () => {
       unlockedDistricts: [0],
       lifetimeEarned: 0,
       clock: { dayMs: 2_160_000, daylightMs: 1_440_000, timeMs: 0, day: 1, serverTime: init.serverTime },
-      weather: { kind: 'clear', untilServerTime: null }
+      weather: { kind: 'clear', untilServerTime: null },
+      security: DEFAULT_SECURITY,
+      cleared: 0
     });
   });
   it('drops malformed list entries and defaults optional numbers', () => {

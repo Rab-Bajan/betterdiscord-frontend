@@ -375,7 +375,7 @@ describe('E priority, keymap, slot 6 and the tie (D.7)', () => {
     expect(nextBagTier([4, 0, 1], 2)).toBe(0);
     expect(shownBagTier([0, 2, 0], 0)).toBe(1);
     const personal = { ...DEFAULT_PERSONAL, bags: [10, 2, 1] as const };
-    const hud = { personal, tool: 0, stamina: 100, fx: { stench: false, beer: false, kofola: false }, shop: { workbench: false, kiosk: false }, debris: true, carrying: false, bagTier: 1, tie: 0.5 };
+    const hud = { personal, tool: 0, stamina: 100, fx: { stench: false, beer: false, kofola: false }, shop: { workbench: false, kiosk: false }, debris: true, carrying: false, bagTier: 1, tie: 0.5, sprinting: false };
     expect(hotbarSlots(hud)[5]).toMatchObject({ label: 'Zsák: Fekete', count: 2, disabled: false, tie: 0.5, active: false });
     expect(hotbarSlots({ ...hud, personal: DEFAULT_PERSONAL, bagTier: null, tie: 0 })[5]).toMatchObject({ label: 'Zsák', disabled: true, count: null });
     expect(hotbarSlots({ ...hud, carrying: true }).map((s) => s.active)).toEqual([false, false, false, false, false, true]);

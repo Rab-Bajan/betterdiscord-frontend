@@ -1,14 +1,12 @@
-// Távoli játékosok: narancs láthatósági mellényes kapszulafigurák névtáblával, interpolált pózzal.
+// Távoli játékosok: csontvázas munkásfigurák (137/138) névtáblával, interpolált pózzal.
 import * as THREE from 'three';
-import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder } from './geometryKit';
-import { litMaterial } from './materials';
+import { AvatarRig, animPair } from './avatarRig';
 import { InterpolationBuffer, type PoseSample } from '../net/interpolation';
 import { RemoteToolProps, type PropHolder } from '../tools/RemoteToolProps';
 import type { PlayerAnimState, PlayerSnapshot } from '../../types';
 
 /**
- * Draw calls of one figure: one merged vertex-coloured mesh + the name tag sprite (one shadow caster).
+ * Draw calls of one figure: one skinned vertex-coloured mesh + the name tag sprite (one shadow caster).
  * Held tools are drawn for all figures together (REMOTE_PROP_DRAW_CALLS).
  */
 export const FIGURE_DRAW_CALLS = 2;
@@ -22,9 +20,6 @@ export interface RadarPin {
   readonly color: string;
 }
 
-const BODY_RADIUS = 0.32;
-const BODY_LENGTH = 1.05;
-
 function avatarHex(avatarColor: string): number {
   const color = new THREE.Color(0xff7a1a);
   try {
@@ -33,23 +28,6 @@ function avatarHex(avatarColor: string): number {
     color.setHex(0xff7a1a);
   }
   return color.getHex();
-}
-
-/**
- * Body, vest, reflective stripes, head and the avatar-coloured cap merged into one vertex-coloured
- * geometry (one draw call and one shadow caster per figure), cached per cap colour.
- */
-function figureGeometry(capHex: number): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`fig.merged.${capHex.toString(16)}`, () => {
-    const b = new PartsBuilder()
-      .add(new THREE.CapsuleGeometry(BODY_RADIUS, BODY_LENGTH, 6, 14), 0x22305a, { y: BODY_RADIUS + BODY_LENGTH / 2 })
-      .add(new THREE.CylinderGeometry(BODY_RADIUS + 0.03, BODY_RADIUS + 0.03, 0.62, 16, 1), 0xff7a1a, { y: 1.12 });
-    for (const y of [1.0, 1.24]) b.add(new THREE.CylinderGeometry(BODY_RADIUS + 0.035, BODY_RADIUS + 0.035, 0.06, 16, 1, true), 0xdfe6ee, { y });
-    return b
-      .add(new THREE.SphereGeometry(0.17, 16, 12), 0xe0b48f, { y: 1.66 })
-      .add(new THREE.SphereGeometry(0.18, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.7 })
-      .build();
-  });
 }
 
 /** Name tag sprite; the canvas texture and sprite material are owned per player. */
@@ -80,16 +58,17 @@ function createNameTag(name: string): THREE.Sprite {
 class RemoteFigure {
   readonly group = new THREE.Group();
   readonly buffer = new InterpolationBuffer();
+  readonly rig: AvatarRig;
   readonly #tag: THREE.Sprite;
   state: PlayerAnimState;
   tool: number;
-  #phase = 0;
+  /** Smoothed interpolated ground speed (m/s): it picks the legs' clip (138). */
+  speed = 0;
 
   constructor(readonly snapshot: PlayerSnapshot, serverTime: number) {
-    const body = new THREE.Mesh(figureGeometry(avatarHex(snapshot.avatarColor)), litMaterial());
-    body.castShadow = true; // into the sun map and both lamp maps
+    this.rig = new AvatarRig(avatarHex(snapshot.avatarColor));
     this.#tag = createNameTag(snapshot.username);
-    this.group.add(body, this.#tag);
+    this.group.add(this.rig.mesh, this.#tag);
     this.group.name = `player-${snapshot.id}`;
     this.state = snapshot.state;
     this.tool = snapshot.tool;
@@ -104,21 +83,31 @@ class RemoteFigure {
     this.tool = tool;
   }
 
-  update(serverNow: number, dt: number): void {
+  update(serverNow: number, dt: number, seated: boolean): void {
     const pose = this.buffer.sample(serverNow);
-    if (!pose) return;
-    const moving = this.state === 'WALK' || this.state === 'SPRINT';
-    this.#phase = moving ? this.#phase + dt * (this.state === 'SPRINT' ? 13 : 9) : 0;
-    this.group.position.set(pose.x, pose.y + (moving ? Math.abs(Math.sin(this.#phase)) * 0.05 : 0), pose.z);
-    this.group.rotation.y = pose.rotY;
+    if (pose) {
+      const moved = Math.hypot(pose.x - this.group.position.x, pose.z - this.group.position.z);
+      // a first sample / teleport (join, vehicle exit) is no stride
+      if (dt > 0 && moved <= TELEPORT_M) this.speed += (Math.min(20, moved / dt) - this.speed) * Math.min(1, dt * 8);
+      this.group.position.set(pose.x, pose.y, pose.z);
+      this.group.rotation.y = pose.rotY;
+    }
+    const next = animPair(this.state, this.speed, seated);
+    if (this.rig.pair !== next) this.rig.play(next);
+    this.rig.update(dt);
   }
 
   dispose(): void {
+    this.rig.dispose();
     this.group.removeFromParent();
     this.#tag.material.map?.dispose();
     this.#tag.material.dispose();
   }
 }
+
+const NO_IDS: ReadonlySet<number> = new Set();
+/** A pose jump this long between frames is not walking. */
+const TELEPORT_M = 3;
 
 export class RemotePlayers {
   readonly root = new THREE.Group();
@@ -157,11 +146,12 @@ export class RemotePlayers {
     this.#figures.get(id)?.push(sample, state, tool);
   }
 
-  update(serverNow: number, dt: number): void {
+  /** `seated`: short ids in a vehicle seat (a passenger sits too, F sends it as IDLE). */
+  update(serverNow: number, dt: number, seated: ReadonlySet<number> = NO_IDS): void {
     this.#time += dt;
     const holders: PropHolder[] = [];
     for (const figure of this.#figures.values()) {
-      figure.update(serverNow, dt);
+      figure.update(serverNow, dt, seated.has(figure.snapshot.id));
       const g = figure.group;
       holders.push({ x: g.position.x, y: g.position.y, z: g.position.z, rotY: g.rotation.y, tool: figure.tool, state: figure.state });
     }
@@ -170,6 +160,11 @@ export class RemotePlayers {
 
   get count(): number {
     return this.#figures.size;
+  }
+
+  /** The join snapshots (name, account) of everyone shown. */
+  snapshots(): PlayerSnapshot[] {
+    return [...this.#figures.values()].map((f) => f.snapshot);
   }
 
   /** Current interpolated poses for the radar. */

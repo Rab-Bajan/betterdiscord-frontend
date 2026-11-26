@@ -35,7 +35,13 @@ export interface ShopOffer {
   readonly repair: boolean;
   /** A full toast text instead of `Megvetted: {toastName}` (E.8 blueprint). */
   readonly toast?: string;
+  /** Csapatkassza group (146), team offers only. */
+  readonly group?: TeamGroup;
 }
+
+/** Csapatkassza groups in display order (146). */
+export const TEAM_GROUPS = ['Fogyóeszközök', 'Gépek tervrajzai', 'Járműkulcsok', 'Robotok', 'Kerületi engedélyek'] as const;
+export type TeamGroup = (typeof TEAM_GROUPS)[number];
 
 /** What the team tab needs (E.1 shop, paid from the team funds). */
 export interface TeamShop {
@@ -48,6 +54,8 @@ export interface TeamShop {
   readonly jerry?: number;
   /** Phase G: robots per type, docks without a robot, the room's upgrade bits. */
   readonly robots?: { readonly counts: readonly number[]; readonly freeDocks: number; readonly upg: number };
+  /** Phase I: vehicle type → owner name (the ignition key, 146). */
+  readonly owners?: ReadonlyMap<number, string>;
 }
 
 /** Blueprints, diesel and district licences (85), as far as the client can tell. */
@@ -59,20 +67,20 @@ export function teamOffers(t: TeamShop): ShopOffer[] {
     return {
       key: `blueprint.${tier}`, section: 'team', name: `Tervrajz: ${name}`, detail: owned ? 'Megépíthető' : 'Egyszer kell megvenni a csapatnak',
       price: owned ? null : price, blocked: owned ? 'Megvan' : afford(price), buy: owned ? null : { item: 'blueprint', tier },
-      toastName: name, repair: false, toast: `Megvetted a tervrajzot: ${name}`
+      toastName: name, repair: false, toast: `Megvetted a tervrajzot: ${name}`, group: 'Gépek tervrajzai'
     };
   });
   const full = t.dieselL >= DIESEL_CAN.fullL;
   out.push({
     key: 'diesel', section: 'team', name: `Gázolajkanna ${DIESEL_CAN.litres} L`, detail: `Tartály: ${Math.round(t.dieselL)} / ${POWER.tankL} L`,
-    price: full ? null : DIESEL_CAN.cost, blocked: full ? 'Tele' : afford(DIESEL_CAN.cost), buy: full ? null : { item: 'diesel' }, toastName: 'Gázolajkanna', repair: false
+    price: full ? null : DIESEL_CAN.cost, blocked: full ? 'Tele' : afford(DIESEL_CAN.cost), buy: full ? null : { item: 'diesel' }, toastName: 'Gázolajkanna', repair: false, group: 'Fogyóeszközök'
   });
   for (let d = 1; d < LICENSE_COST.length; d++) {
     const open = t.unlocked.includes(d);
     const price = LICENSE_COST[d] ?? 0;
     out.push({
       key: `license.${d}`, section: 'team', name: `Kerületi engedély: ${DISTRICT_NAMES[d] ?? ''}`, detail: open ? 'Nyitva' : 'Azonnal megnyitja a kerületet',
-      price: open ? null : price, blocked: open ? 'Nyitva' : afford(price), buy: open ? null : { item: 'license', tier: d }, toastName: `Kerületi engedély: ${DISTRICT_NAMES[d] ?? ''}`, repair: false
+      price: open ? null : price, blocked: open ? 'Nyitva' : afford(price), buy: open ? null : { item: 'license', tier: d }, toastName: `Kerületi engedély: ${DISTRICT_NAMES[d] ?? ''}`, repair: false, group: 'Kerületi engedélyek'
     });
   }
   // Phase F (F.1): vehicles once per room, spawned at their slot; jerry cans with free hands
@@ -80,16 +88,18 @@ export function teamOffers(t: TeamShop): ShopOffer[] {
     const owned = t.vehicles;
     VEHICLE_TYPES.forEach((v, type) => {
       const have = owned.includes(type);
+      const owner = t.owners?.get(type);
       out.push({
-        key: `vehicle.${type}`, section: 'team', name: v.name, detail: `${v.capKg} kg · ${v.topKmh} km/h${v.fuel === null ? ' · kézi' : ` · ${FUEL_NAMES[v.fuel] ?? ''}`}`,
-        price: have ? null : v.cost, blocked: have ? 'Megvan' : afford(v.cost), buy: have ? null : { item: 'vehicle', tier: type }, toastName: v.name, repair: false
+        key: `vehicle.${type}`, section: 'team', name: v.name,
+        detail: `${v.capKg} kg · ${v.topKmh} km/h${v.fuel === null ? ' · kézi' : ` · ${FUEL_NAMES[v.fuel] ?? ''}`}${have && owner ? ` · Tulajdonos: ${owner}` : ''}`,
+        price: have ? null : v.cost, blocked: have ? 'Megvan' : afford(v.cost), buy: have ? null : { item: 'vehicle', tier: type }, toastName: v.name, repair: false, group: 'Járműkulcsok'
       });
     });
     FUEL_NAMES.forEach((fuel, tier) => {
       const held = (t.jerry ?? 0) !== 0;
       out.push({
         key: `jerrycan.${tier}`, section: 'team', name: `${JERRYCAN.name} (${fuel})`, detail: 'Kézben viszed a jármű tanksapkájához (E)',
-        price: JERRYCAN.cost, blocked: held ? 'Tele a kezed' : afford(JERRYCAN.cost), buy: { item: 'jerrycan', tier }, toastName: `${JERRYCAN.name} (${fuel})`, repair: false
+        price: JERRYCAN.cost, blocked: held ? 'Tele a kezed' : afford(JERRYCAN.cost), buy: { item: 'jerrycan', tier }, toastName: `${JERRYCAN.name} (${fuel})`, repair: false, group: 'Fogyóeszközök'
       });
     });
   }
@@ -100,14 +110,14 @@ export function teamOffers(t: TeamShop): ShopOffer[] {
       const full = (counts[type] ?? 0) >= r.cap;
       out.push({
         key: `robot.${type}`, section: 'team', name: r.name, detail: `${counts[type] ?? 0} / ${r.cap} a szobában · ${r.binKg} kg tartály`,
-        price: r.cost, blocked: full ? 'Megtelt' : freeDocks === 0 ? 'Nincs szabad dokkoló' : afford(r.cost), buy: { item: 'robot', tier: type }, toastName: r.name, repair: false
+        price: r.cost, blocked: full ? 'Megtelt' : freeDocks === 0 ? 'Nincs szabad dokkoló' : afford(r.cost), buy: { item: 'robot', tier: type }, toastName: r.name, repair: false, group: 'Robotok'
       });
     });
     ROBOT_UPGRADES.forEach((u, tier) => {
       const owned = ((upg >> tier) & 1) === 1;
       out.push({
         key: `robotUpg.${tier}`, section: 'team', name: u.name, detail: u.rule,
-        price: owned ? null : u.cost, blocked: owned ? 'Megvan' : afford(u.cost), buy: owned ? null : { item: 'robotUpg', tier }, toastName: u.name, repair: false
+        price: owned ? null : u.cost, blocked: owned ? 'Megvan' : afford(u.cost), buy: owned ? null : { item: 'robotUpg', tier }, toastName: u.name, repair: false, group: 'Robotok'
       });
     });
   }
@@ -289,7 +299,15 @@ export default function ShopPanel({ personal, access, onBuy, onClose, logistics,
         {teamTab && tab === 'team' && (
           <div className="px-4 py-3 space-y-1.5" aria-label="Csapatkassza">
             <div className="text-sm">Csapatkassza: <strong className="tabular-nums" style={{ color: teamTab.funds < 0 ? T.red : T.green }}>{formatFt(teamTab.funds)}</strong></div>
-            {teamOffers(teamTab).map(offerRow)}
+            {TEAM_GROUPS.map((group) => {
+              const rows = teamOffers(teamTab).filter((o) => o.group === group);
+              return rows.length === 0 ? null : (
+                <div key={group} className="space-y-1.5 pt-1">
+                  <div className="text-[11px] font-bold tracking-wider" style={{ color: T.muted }}>{group.toUpperCase()}</div>
+                  {rows.map(offerRow)}
+                </div>
+              );
+            })}
           </div>
         )}
         {(tabs.length === 1 || tab === 'shop') && sections.filter(([key]) => allowed(key)).map(([key, title]) => (

@@ -1,6 +1,7 @@
 // A műszerfal értékei (98), a gyalogos jármű-célpontok (E / R sorrend, F.7) és a kliens toastjai (F.8). Tiszta kód.
 import { formatFt } from '../../theme';
 import { VEHICLE, VEHICLE_TYPES, bedPoint, fillerNeck } from './tables';
+import { SWEEPERS_ERRORS } from '../../errors';
 import type { Vehicle } from '../../vehicleTypes';
 
 export interface DashValues {
@@ -60,12 +61,25 @@ export function dashValues(row: Vehicle, speed: number, runningMs: number, drive
 const stopped = (r: Vehicle): boolean => r.v < VEHICLE.stoppedMps;
 const reach = (r: Vehicle): number => (VEHICLE_TYPES[r.type]?.r ?? 0) + VEHICLE.reachPadM;
 
-/** Nearest stopped vehicle with a free seat within `r + 1.5` m; seat 0 first (98). */
-export function nearestEnterable(rows: Iterable<Vehicle>, x: number, z: number): { readonly id: number; readonly seat: number } | null {
+/** First free passenger seat (index ≥ 1), null when none. */
+export function passengerSeat(r: Vehicle): number | null {
+  const seat = r.seats.findIndex((id, i) => i > 0 && id === 0);
+  return seat < 0 ? null : seat;
+}
+
+/** I.7: the prompt when E would try a driver seat the ignition lock may refuse (the server decides; E falls back to a passenger seat after its refusal). */
+export const IGNITION_PROMPT = 'Gyújtászár – ha nem a tiéd, utasként szállsz be (E)';
+export function ignitionPrompt(row: Vehicle | undefined, seat: number, maybeLocked: boolean): string | null {
+  if (!row || seat !== 0 || !maybeLocked) return null;
+  return passengerSeat(row) !== null ? IGNITION_PROMPT : SWEEPERS_ERRORS.ignitionLocked;
+}
+
+/** Nearest stopped vehicle with a free seat within `r + 1.5` m; seat 0 first (98), passenger seats only when `driverLocked` (I.7). */
+export function nearestEnterable(rows: Iterable<Vehicle>, x: number, z: number, driverLocked: (r: Vehicle) => boolean = () => false): { readonly id: number; readonly seat: number } | null {
   let best: { id: number; seat: number; d: number } | null = null;
   for (const r of rows) {
     const d = Math.hypot(r.x - x, r.z - z);
-    const seat = r.seats.indexOf(0);
+    const seat = driverLocked(r) ? (passengerSeat(r) ?? -1) : r.seats.indexOf(0);
     if (seat < 0 || !stopped(r) || d > reach(r) || (best && best.d <= d)) continue;
     best = { id: r.id, seat, d };
   }

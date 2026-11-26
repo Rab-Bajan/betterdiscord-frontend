@@ -3,6 +3,7 @@
 import { isRecord, isString } from '../../../shared/lib/guards';
 import { ALERTS, ROBOT_FLAGS, ROBOT_STATES, ROBOT_TYPES, type AlertKind } from './lib/robots/tables';
 import type { Refusal } from './debrisTypes';
+import { parseSold, type SoldKg } from './coopTypes';
 
 const isInt = (value: unknown): value is number => Number.isInteger(value);
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -125,7 +126,8 @@ export interface FleetDay {
 }
 
 export type RobotAck = { readonly ok: true; readonly state: number } | Refusal;
-export type FleetStatsAck = { readonly ok: true; readonly days: readonly FleetDay[] } | Refusal;
+/** Phase I adds the team's kg sold per class (null from an older server). */
+export type FleetStatsAck = { readonly ok: true; readonly days: readonly FleetDay[]; readonly sold: SoldKg | null } | Refusal;
 
 function decodeDay(value: unknown): FleetDay | null {
   if (!Array.isArray(value) || value.length < 3) return null;
@@ -135,4 +137,4 @@ function decodeDay(value: unknown): FleetDay | null {
 
 export const parseRobotAck = (value: unknown): RobotAck => ack(value, (v) => (intIn(v.state, 0, ROBOT_STATES.length - 1) ? { ok: true, state: v.state } : null));
 export const parseFleetStatsAck = (value: unknown): FleetStatsAck =>
-  ack(value, (v) => (Array.isArray(v.days) ? { ok: true, days: listOf(v.days, decodeDay).slice(-10) } : null));
+  ack(value, (v) => (Array.isArray(v.days) ? { ok: true, days: listOf(v.days, decodeDay).slice(-10), sold: parseSold(v.sold) } : null));

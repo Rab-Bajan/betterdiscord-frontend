@@ -15,6 +15,39 @@ interface HUDOverlayProps {
   onToggleFullscreen: () => void;
   /** The voice subtitle (G.7 / H.8, 4 s): the full line and its speaker (shown bold), null when none. */
   subtitle?: { readonly text: string; readonly speaker: string | null } | null;
+  /** Phase I ticker (143): `+Δ` floats over the team / pocket counter for FLOAT_MS. */
+  floats?: readonly TickerFloat[];
+  /** Phase I celebration banner (141), 6 s. */
+  celebration?: { readonly district: number; readonly bonus: number } | null;
+}
+
+export interface TickerFloat {
+  readonly id: number;
+  readonly target: 'team' | 'cash';
+  readonly delta: number;
+}
+
+/** A float lives this long (143). */
+export const FLOAT_MS = 2500;
+export const CELEBRATION_MS = 6000;
+
+/** `KERÜLET MEGTISZTÍTVA!` / `{név} – 95% TISZTA` / `+{bonus} a csapatkasszába` (I.7). */
+export function celebrationLines(ev: { readonly district: number; readonly bonus: number }): readonly [string, string, string] {
+  return ['KERÜLET MEGTISZTÍTVA!', `${DISTRICT_HUD_NAMES[ev.district] ?? 'KERÜLET'} – 95% TISZTA`, `+${formatFt(ev.bonus)} a csapatkasszába`];
+}
+
+const FLOAT_KEYFRAMES = '@keyframes sweepersFloat { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-28px); } }';
+
+function Floats({ floats, target }: { floats: readonly TickerFloat[]; target: 'team' | 'cash' }) {
+  return (
+    <>
+      {floats.filter((f) => f.target === target).map((f) => (
+        <strong key={f.id} className="absolute right-0 -top-1 tabular-nums text-xs" style={{ color: T.green, textShadow: `0 0 8px ${T.green}`, animation: `sweepersFloat ${FLOAT_MS}ms ease-out forwards` }}>
+          +{formatFt(f.delta)}
+        </strong>
+      ))}
+    </>
+  );
 }
 
 const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' } as const;
@@ -36,19 +69,22 @@ export function districtBanner(hud: Pick<SweepersHud, 'district' | 'cleanliness'
 }
 
 /** HUD: funds top-left, district banner + clock/weather top-centre, GPS radar top-right. */
-export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onToggleFullscreen, subtitle = null }: HUDOverlayProps) {
+export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onToggleFullscreen, subtitle = null, floats = [], celebration = null }: HUDOverlayProps) {
   const tone = hud.districtLocked ? T.muted : hud.cleanliness === null ? T.text : cleanlinessTone(hud.cleanliness);
   return (
     <div className="absolute inset-0 pointer-events-none z-20" style={{ fontFamily: T.font, color: T.text }}>
       <div className="absolute top-3 left-3 flex flex-col items-start gap-1">
         <div className="rounded-lg px-3 py-2 text-xs space-y-0.5" style={panel}>
-          <div>
+          <style>{FLOAT_KEYFRAMES}</style>
+          <div className="relative pr-1">
             <span style={{ color: T.muted }}>{hud.economy ? 'Csapat: ' : 'Csapatkassza: '}</span>
             <strong className="tabular-nums" style={hud.teamFunds < 0 ? { color: T.red } : undefined}>{formatFt(hud.teamFunds)}</strong>
+            <Floats floats={floats} target="team" />
           </div>
-          <div>
+          <div className="relative pr-1">
             <span style={{ color: T.muted }}>{hud.economy ? 'Pénztárca: ' : 'Saját pénz: '}</span>
             <strong className="tabular-nums" style={{ color: T.green }}>{formatFt(hud.cash)}</strong>
+            <Floats floats={floats} target="cash" />
           </div>
         </div>
         {hud.economy && (
@@ -73,6 +109,13 @@ export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onTo
             <span style={{ color: T.muted }}>{WEATHER_LABEL[hud.weather]}</span>
           </span>
         </div>
+        {celebration && (
+          <div className="mt-2 rounded-xl px-6 py-3 text-center" style={{ ...panel, border: `1px solid ${T.green}`, boxShadow: `0 0 32px ${T.green}88` }} role="status">
+            {celebrationLines(celebration).map((line, i) => (
+              <div key={line} className={i === 0 ? 'text-lg font-black tracking-[0.15em]' : i === 1 ? 'text-sm font-bold' : 'text-sm font-black tabular-nums'} style={{ color: i === 1 ? T.text : T.green }}>{line}</div>
+            ))}
+          </div>
+        )}
         {unlockToast && (
           <div className="mt-2 rounded-xl px-5 py-2.5 text-center" style={{ ...panel, border: `1px solid ${T.green}`, boxShadow: `0 0 24px ${T.green}55` }}>
             <div className="text-[10px] font-bold tracking-[0.2em]" style={{ color: T.green }}>ÚJ KERÜLET MEGNYÍLT</div>

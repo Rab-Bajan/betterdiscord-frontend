@@ -4,7 +4,8 @@ import { VEHICLE, VEHICLE_TYPES, bedPoint, fillerNeck, topMps, type VehicleType 
 import { decodeVehicleRow, parseBedAck, parseEnterAck, parseExitAck, parseTipAck, parseVehicleList, parseVehicleUpdate, type Vehicle } from '../../../../../src/features/games/sweepers/vehicleTypes';
 import { massFactor, newVehicleBody, stepVehicle, vehicleTop, type VehicleBody } from '../../../../../src/features/games/sweepers/lib/vehicles/VehicleModel';
 import { VehicleStore } from '../../../../../src/features/games/sweepers/lib/vehicles/VehicleStore';
-import { REPAIR_PROMPT, dashValues, nearestBed, nearestEnterable, nearestFiller, nearestRepairable } from '../../../../../src/features/games/sweepers/lib/vehicles/dash';
+import { IGNITION_PROMPT, REPAIR_PROMPT, dashValues, ignitionPrompt, nearestBed, nearestEnterable, nearestFiller, nearestRepairable, passengerSeat } from '../../../../../src/features/games/sweepers/lib/vehicles/dash';
+import { SWEEPERS_ERRORS } from '../../../../../src/features/games/sweepers/errors';
 import { chooseInteraction } from '../../../../../src/features/games/sweepers/lib/logistics/interact';
 import { checkPlacement, type PlacementWorld } from '../../../../../src/features/games/sweepers/lib/logistics/placement';
 import { WorldCollision } from '../../../../../src/features/games/sweepers/lib/movement/WorldCollision';
@@ -181,6 +182,20 @@ describe('dash and on-foot targets (98, F.7)', () => {
     expect(nearestEnterable([{ ...r, seats: [5, 0] }], 4, -8)).toEqual({ id: 1, seat: 1 });
     expect(nearestEnterable([{ ...r, seats: [5, 6] }], 4, -8)).toBeNull();
     expect(nearestEnterable([{ ...r, v: 1 }], 4, -8)).toBeNull();
+  });
+  it('Phase I: a driver-locked enter takes a passenger seat (none on a 1-seat vehicle); the prompt matches what E can do', () => {
+    const r = vehicle(); // Lada: seats [0, 0]
+    expect(nearestEnterable([r], 4, -8, () => true)).toEqual({ id: 1, seat: 1 });
+    expect(nearestEnterable([{ ...r, seats: [0] }], 4, -8, () => true)).toBeNull();
+    expect(nearestEnterable([{ ...r, seats: [0, 7] }], 4, -8, () => true)).toBeNull();
+    expect(nearestEnterable([r], 4, -8, () => false)).toEqual({ id: 1, seat: 0 });
+    expect(passengerSeat({ ...r, seats: [0, 0] })).toBe(1);
+    expect(passengerSeat({ ...r, seats: [0] })).toBeNull();
+    expect(ignitionPrompt(r, 0, true)).toBe(IGNITION_PROMPT);
+    expect(ignitionPrompt({ ...r, seats: [0] }, 0, true)).toBe(SWEEPERS_ERRORS.ignitionLocked);
+    expect(ignitionPrompt(r, 0, false)).toBeNull();
+    expect(ignitionPrompt(r, 1, true)).toBeNull();
+    expect(ignitionPrompt(undefined, 0, true)).toBeNull();
   });
   it('bed point, filler neck and repair targets', () => {
     const r = vehicle();

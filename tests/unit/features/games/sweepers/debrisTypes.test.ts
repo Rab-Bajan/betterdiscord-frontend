@@ -37,7 +37,9 @@ const personal = {
   fx: { stench: 123_000, kofola: 99_000 },
   bags: [3, 0, 1],
   greaseGun: false,
-  jerry: 0
+  jerry: 0,
+  food: 640,
+  drink: 1000
 };
 
 describe('Phase C PersonalState guard (C.5)', () => {
