@@ -1,6 +1,7 @@
 // E sorrendje (D.7, E.7) és a zsákkötés 1,2 s-os animációja (Q). Tiszta kód.
 
 export type Interaction =
+  | { readonly kind: 'free'; readonly id: number }
   | { readonly kind: 'clearJam'; readonly id: number }
   | { readonly kind: 'grease'; readonly id: number; readonly point: number }
   | { readonly kind: 'pickup'; readonly id: number }
@@ -20,6 +21,8 @@ export const OFFICE_REACH_M = 8;
 export const GENERATOR_REACH_M = 3;
 
 export interface InteractCandidates {
+  /** Phase G (G.7): a jammed / stuck / dead robot within reach; first in the E order. */
+  readonly free?: number | null;
   /** Nearest jammed junction (distance to its footprint). */
   readonly jam: { readonly id: number; readonly d: number } | null;
   /** A broom (tools 0–3) is in hand. */
@@ -41,8 +44,9 @@ export interface InteractCandidates {
   readonly kiosk: boolean;
 }
 
-/** E.7 + F.7: jam (with a broom) → grease point → bag → bed load → refuel → enter → crane console → generator → office → kiosk. */
+/** G.7 + E.7 + F.7: free a robot → jam (with a broom) → grease point → bag → bed load → refuel → enter → crane console → generator → office → kiosk. */
 export function chooseInteraction(c: InteractCandidates): Interaction {
+  if (typeof c.free === 'number') return { kind: 'free', id: c.free };
   if (c.jam && c.broom && c.jam.d <= JAM_REACH_M) return { kind: 'clearJam', id: c.jam.id };
   if (c.grease) return { kind: 'grease', id: c.grease.id, point: c.grease.point };
   if (c.bag && c.bag.d <= BAG_REACH_M && !c.can) return { kind: 'pickup', id: c.bag.id };

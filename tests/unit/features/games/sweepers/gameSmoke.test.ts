@@ -18,7 +18,8 @@ import type { PlayerActionPayload, SweepHitPayload } from '../../../../../src/fe
 import { chunkIdAt } from '../../../../../src/features/games/sweepers/lib/debris/tables';
 import { loadEntry, uniformCells } from './debrisHelpers';
 import type { VehicleActionPayload, VehicleDrivePayload } from '../../../../../src/features/games/sweepers/lib/net/SweepersNet';
-import type { SweepersVehicleHud } from '../../../../../src/features/games/sweepers/lib/engine/SweepersGame';
+import type { SweepersFleetHud, SweepersVehicleHud } from '../../../../../src/features/games/sweepers/lib/engine/SweepersGame';
+import { parseRobotInit, parseRobotUpdate, type RobotAck } from '../../../../../src/features/games/sweepers/robotTypes';
 import { parseVehicleList, parseVehicleUpdate, type EnterAck } from '../../../../../src/features/games/sweepers/vehicleTypes';
 
 interface Harness {
@@ -33,6 +34,10 @@ interface Harness {
   readonly enters: Array<{ id: number; seat: number; onAck: (ack: EnterAck) => void }>;
   readonly vehicleActions: Array<{ action: VehicleActionPayload; onAck: (ack: unknown) => void }>;
   readonly vehicleHuds: SweepersVehicleHud[];
+  readonly frees: Array<{ id: number; onAck: (ack: RobotAck) => void }>;
+  readonly fleets: SweepersFleetHud[];
+  readonly subtitles: string[];
+  readonly panels: string[];
   canSend: boolean;
 }
 
@@ -42,7 +47,7 @@ let harness: Harness | null = null;
 const start = (): Harness => {
   const mount = document.createElement('div');
   document.body.appendChild(mount);
-  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], canSend: true };
+  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], frees: [], fleets: [], subtitles: [], panels: [], canSend: true };
   const callbacks: SweepersGameCallbacks = {
     onReady: () => undefined,
     onHud: (hud) => h.huds.push(hud),
@@ -66,7 +71,7 @@ const start = (): Harness => {
     placeStructure: () => false,
     deleteStructure: () => false,
     logisticsAction: () => false,
-    onPanel: () => undefined,
+    onPanel: (p) => h.panels.push(p),
     onBuild: () => undefined,
     onReceipt: () => undefined,
     sendDrive: (drive) => h.drives.push(drive),
@@ -78,7 +83,15 @@ const start = (): Harness => {
       h.vehicleActions.push({ action, onAck: (raw) => onAck(parse(raw)) });
       return true;
     },
-    onVehicle: (hud) => h.vehicleHuds.push(hud)
+    onVehicle: (hud) => h.vehicleHuds.push(hud),
+    robotCommand: () => true,
+    robotFree: (id, onAck) => {
+      h.frees.push({ id, onAck });
+      return true;
+    },
+    fleetStats: () => true,
+    onFleet: (hud) => h.fleets.push(hud),
+    onSubtitle: (text) => h.subtitles.push(text)
   };
   const game = new SweepersGame(mount, callbacks);
   const out: Harness = Object.assign(h, { game });
@@ -456,5 +469,35 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     for (let i = 0; i < 30; i++) dom.frame(40);
     expect(h.sent.length).toBeGreaterThan(inputs); // on foot again
     expect(h.sent.at(-1)?.z).toBeCloseTo(-11.4, 1);
+  });
+
+  it('Phase G: robots render, Tab opens the tablet, E frees a jammed robot first, an alert shows its subtitle', () => {
+    const h = start();
+    // a jammed Béla 1 m from the player, a parked Rómeó with a zone
+    const bela = [1, 0, 400, -900, 0, 6, 500, 300, 1 | 4, 7, 0, 0, 0, 0];
+    const romeo = [2, 2, 1000, -900, 0, 0, 1000, 0, 128, 8, 0, 20, -30, 40];
+    const init = nightInit(4, -8);
+    h.game.applyInit({ ...init, robots: parseRobotInit({ rows: [bela, romeo], upg: 2 }) });
+    lockPointer();
+    dom.frame(20);
+    dom.frame(300);
+    const fleet = h.fleets.at(-1);
+    expect(fleet?.rows.map((r) => [r.id, r.state, r.alarm])).toEqual([[1, 'Beragadt!', true], [2, 'Parkol', false]]);
+    expect(fleet?.upg).toBe(2);
+    expect(fleet?.counts).toEqual([1, 0, 1]);
+    expect(h.debug.at(-1)?.robots).toBe(2);
+    key('Tab');
+    expect(h.panels).toEqual(['fleet']);
+    key('KeyE');
+    const free = h.frees.at(-1);
+    expect(free?.id).toBe(1);
+    free?.onAck({ ok: true, state: 2 });
+    expect(h.toasts).toContain('Kiszabadítva: Robotseprű Béla #1');
+    const u = parseRobotUpdate({ t: init.serverTime + 100, r: [[1, 0, 400, -900, 0, 3, 500, 1200, 0, 7, 0, 0, 0, 0]], alert: [[1, 0, 0]] });
+    if (!u) throw new Error('robot_update');
+    h.game.applyRobots(u);
+    expect(h.subtitles).toEqual(['Figyelem! Tartály nyolcvan százalékon. Visszatérek a bázisra, főnök!']);
+    for (let i = 0; i < 5; i++) dom.frame(40);
+    expect(h.fleets.at(-1)?.rows[0]?.state).toBe('Tele – hazafelé');
   });
 });

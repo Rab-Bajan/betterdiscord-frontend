@@ -19,6 +19,7 @@ import { BLUEPRINT_COST, DIESEL_CAN, GREASE_GUN_COST, LICENSE_COST, POWER } from
 import { DISTRICT_NAMES } from '../types';
 import { FUEL_NAMES, JERRYCAN, VEHICLE_TYPES } from '../lib/vehicles/tables';
 import type { PersonalState } from '../debrisTypes';
+import { ROBOT_TYPES, ROBOT_UPGRADES } from '../lib/robots/tables';
 
 /** One row of the shop: what it sells, its price, and why it cannot be bought (null: it can). */
 export interface ShopOffer {
@@ -45,6 +46,8 @@ export interface TeamShop {
   /** Phase F: vehicle types the room owns, the jerry can in hand (0 none). */
   readonly vehicles?: readonly number[];
   readonly jerry?: number;
+  /** Phase G: robots per type, docks without a robot, the room's upgrade bits. */
+  readonly robots?: { readonly counts: readonly number[]; readonly freeDocks: number; readonly upg: number };
 }
 
 /** Blueprints, diesel and district licences (85), as far as the client can tell. */
@@ -87,6 +90,24 @@ export function teamOffers(t: TeamShop): ShopOffer[] {
       out.push({
         key: `jerrycan.${tier}`, section: 'team', name: `${JERRYCAN.name} (${fuel})`, detail: 'Kézben viszed a jármű tanksapkájához (E)',
         price: JERRYCAN.cost, blocked: held ? 'Tele a kezed' : afford(JERRYCAN.cost), buy: { item: 'jerrycan', tier }, toastName: `${JERRYCAN.name} (${fuel})`, repair: false
+      });
+    });
+  }
+  // Phase G (G.1): robots spawn on the lowest free dock; upgrades are room-wide, once each
+  if (t.robots) {
+    const { counts, freeDocks, upg } = t.robots;
+    ROBOT_TYPES.forEach((r, type) => {
+      const full = (counts[type] ?? 0) >= r.cap;
+      out.push({
+        key: `robot.${type}`, section: 'team', name: r.name, detail: `${counts[type] ?? 0} / ${r.cap} a szobában · ${r.binKg} kg tartály`,
+        price: r.cost, blocked: full ? 'Megtelt' : freeDocks === 0 ? 'Nincs szabad dokkoló' : afford(r.cost), buy: { item: 'robot', tier: type }, toastName: r.name, repair: false
+      });
+    });
+    ROBOT_UPGRADES.forEach((u, tier) => {
+      const owned = ((upg >> tier) & 1) === 1;
+      out.push({
+        key: `robotUpg.${tier}`, section: 'team', name: u.name, detail: u.rule,
+        price: owned ? null : u.cost, blocked: owned ? 'Megvan' : afford(u.cost), buy: owned ? null : { item: 'robotUpg', tier }, toastName: u.name, repair: false
       });
     });
   }
@@ -212,16 +233,18 @@ interface ShopPanelProps {
   logistics?: React.ReactNode;
   /** The `Csapatkassza` tab (E.7), at the workbench with the economy. */
   team?: TeamShop;
+  /** The `Flotta` tab (G.7, 120). */
+  fleet?: React.ReactNode;
 }
 
-type ShopTab = 'shop' | 'team' | 'logistics';
+type ShopTab = 'shop' | 'team' | 'logistics' | 'fleet';
 
 /** "Béla Bá MÉH Telep" (E at the office) and "Büfé" (E at a kiosk or the office), C.7 "Shop". */
-export default function ShopPanel({ personal, access, onBuy, onClose, logistics, team }: ShopPanelProps) {
+export default function ShopPanel({ personal, access, onBuy, onClose, logistics, team, fleet }: ShopPanelProps) {
   const [tab, setTab] = useState<ShopTab>('shop');
   const offers = shopOffers(personal, team !== undefined);
   const teamTab = team !== undefined && access.workbench ? team : undefined;
-  const tabs: ReadonlyArray<readonly [ShopTab, string]> = [['shop', 'MÉH műhely'], ...(teamTab ? [['team', 'Csapatkassza'] as const] : []), ...(logistics !== undefined ? [['logistics', 'Logisztika'] as const] : [])];
+  const tabs: ReadonlyArray<readonly [ShopTab, string]> = [['shop', 'MÉH műhely'], ...(teamTab ? [['team', 'Csapatkassza'] as const] : []), ...(logistics !== undefined ? [['logistics', 'Logisztika'] as const] : []), ...(fleet !== undefined ? [['fleet', 'Flotta'] as const] : [])];
   const offerRow = (o: ShopOffer): React.ReactNode => (
     <div key={o.key} className="flex items-center gap-3 rounded-lg px-3 py-2" style={{ background: T.bg2 }}>
       <div className="flex-1 min-w-0">
@@ -262,6 +285,7 @@ export default function ShopPanel({ personal, access, onBuy, onClose, logistics,
           </div>
         )}
         {logistics !== undefined && tab === 'logistics' && logistics}
+        {fleet !== undefined && tab === 'fleet' && fleet}
         {teamTab && tab === 'team' && (
           <div className="px-4 py-3 space-y-1.5" aria-label="Csapatkassza">
             <div className="text-sm">Csapatkassza: <strong className="tabular-nums" style={{ color: teamTab.funds < 0 ? T.red : T.green }}>{formatFt(teamTab.funds)}</strong></div>

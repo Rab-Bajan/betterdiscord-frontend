@@ -13,6 +13,8 @@ interface HUDOverlayProps {
   unlockToast: string | null;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
+  /** Robot voice subtitle (G.7, 4 s), null when none. */
+  subtitle?: string | null;
 }
 
 const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' } as const;
@@ -34,7 +36,7 @@ export function districtBanner(hud: Pick<SweepersHud, 'district' | 'cleanliness'
 }
 
 /** HUD: funds top-left, district banner + clock/weather top-centre, GPS radar top-right. */
-export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onToggleFullscreen }: HUDOverlayProps) {
+export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onToggleFullscreen, subtitle = null }: HUDOverlayProps) {
   const tone = hud.districtLocked ? T.muted : hud.cleanliness === null ? T.text : cleanlinessTone(hud.cleanliness);
   return (
     <div className="absolute inset-0 pointer-events-none z-20" style={{ fontFamily: T.font, color: T.text }}>
@@ -100,6 +102,11 @@ export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onTo
           <circle cx="28" cy="28" r="24" fill="none" stroke="rgba(226, 232, 240, 0.25)" strokeWidth="4" />
           <circle cx="28" cy="28" r="24" fill="none" stroke={T.green} strokeWidth="4" strokeDasharray={`${2 * Math.PI * 24}`} strokeDashoffset={`${2 * Math.PI * 24 * (1 - hud.economy.scale)}`} transform="rotate(-90 28 28)" />
         </svg>
+      )}
+      {subtitle !== null && (
+        <div className="absolute left-1/2 bottom-36 -translate-x-1/2 max-w-[70vw] rounded-md px-3 py-1.5 text-sm font-semibold text-center" style={{ ...panel, color: '#FFE4B5' }} role="status" aria-live="polite">
+          {subtitle}
+        </div>
       )}
       {hud.economy?.prompt && (
         <div className="absolute left-1/2 top-[58%] -translate-x-1/2 rounded-md px-3 py-1 text-xs font-bold" style={panel}>{hud.economy.prompt}</div>

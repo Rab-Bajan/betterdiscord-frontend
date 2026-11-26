@@ -79,6 +79,7 @@ describe('sweepers init_state guard', () => {
       logistics: null,
       economy: null,
       vehicles: [],
+      robots: { rows: [], upg: 0 },
       layout: null,
       unlockedDistricts: [0],
       lifetimeEarned: 0,

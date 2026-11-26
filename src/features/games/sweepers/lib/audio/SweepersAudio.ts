@@ -64,7 +64,12 @@ export const SFX_IDS = [
   'sfx_tire_pop',
   'sfx_fuel_pour',
   'sfx_engine_stall',
-  'sfx_brush_whirr'
+  'sfx_brush_whirr',
+  // Phase G (G.7)
+  'sfx_robot_beep',
+  'sfx_robot_distress',
+  'sfx_dock_suction',
+  'sfx_robot_motor'
 ] as const;
 export type SfxId = (typeof SFX_IDS)[number];
 
@@ -149,7 +154,11 @@ const SFX: Readonly<Record<SfxId, readonly SfxLayer[]>> = {
   sfx_tire_pop: [{ src: 'noise', filter: { type: 'highpass', freq: 1500 }, gain: 0.4, attack: 0.001, decay: 0.08 }, { src: 'noise', filter: { type: 'bandpass', freq: 500, q: 0.7 }, gain: 0.15, attack: 0.05, decay: 1.2, delay: 0.05 }],
   sfx_fuel_pour: [{ src: 'noise', filter: { type: 'bandpass', freq: 700, freqEnd: 1100, q: 3 }, gain: 0.14, attack: 0.1, decay: 1.6, tremolo: 11 }],
   sfx_engine_stall: [0, 0.2, 0.45].map((delay, i) => ({ src: 'sawtooth' as const, freq: 70 - i * 15, freqEnd: 40 - i * 8, gain: 0.14 - i * 0.03, attack: 0.01, decay: 0.18, delay })),
-  sfx_brush_whirr: [{ src: 'noise', filter: { type: 'bandpass', freq: 1800, q: 1.5 }, gain: 0.09, attack: 0.05, decay: 1.1, tremolo: 30 }]
+  sfx_brush_whirr: [{ src: 'noise', filter: { type: 'bandpass', freq: 1800, q: 1.5 }, gain: 0.09, attack: 0.05, decay: 1.1, tremolo: 30 }],
+  sfx_robot_beep: [{ src: 'square', freq: 1400, gain: 0.08, attack: 0.002, decay: 0.09 }, { src: 'square', freq: 1400, gain: 0.08, attack: 0.002, decay: 0.09, delay: 0.16 }],
+  sfx_robot_distress: [0, 0.22, 0.44].map((delay, i) => ({ src: 'sine' as const, freq: [988, 784, 659][i] ?? 659, gain: 0.14, attack: 0.005, decay: 0.2, delay })),
+  sfx_dock_suction: [{ src: 'noise', filter: { type: 'bandpass', freq: 300, freqEnd: 1600, q: 2 }, gain: 0.22, attack: 0.15, decay: 2.6 }],
+  sfx_robot_motor: [{ src: 'sawtooth', freq: 140, freqEnd: 150, gain: 0.04, attack: 0.08, decay: 0.85, tremolo: 20 }]
 };
 
 /** Running engine per vehicle family (F.7): oscillator type, idle / top pitch (Hz), level. */

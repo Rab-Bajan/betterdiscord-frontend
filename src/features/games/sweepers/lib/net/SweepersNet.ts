@@ -58,6 +58,7 @@ import {
   type ScaleWeighed
 } from '../../economyTypes';
 import { parseEnterAck, parseVehicleUpdate, type EnterAck, type VehicleUpdate } from '../../vehicleTypes';
+import { parseFleetStatsAck, parseRobotAck, parseRobotUpdate, type FleetStatsAck, type RobotAck, type RobotUpdate } from '../../robotTypes';
 
 export interface PlayerInputPayload {
   readonly seq: number;
@@ -86,7 +87,7 @@ export type PlayerActionPayload =
 
 /** `miskolc:buy_upgrade` without the channel (C.4; D.4 adds `bag` with `tier` and `qty`; E.4 the team items). */
 export interface BuyUpgradePayload {
-  readonly item: UpgradeItem | 'bag' | 'grease' | 'blueprint' | 'diesel' | 'license' | 'vehicle' | 'jerrycan';
+  readonly item: UpgradeItem | 'bag' | 'grease' | 'blueprint' | 'diesel' | 'license' | 'vehicle' | 'jerrycan' | 'robot' | 'robotUpg';
   readonly tier?: number;
   readonly level?: number;
   readonly qty?: 1 | 5 | 10;
@@ -131,6 +132,13 @@ export type VehicleActionPayload =
   | { readonly kind: 'refuel'; readonly id: number }
   | { readonly kind: 'repair'; readonly id: number };
 
+/** `miskolc:robot_command` without the channel (G.4). */
+export interface RobotCommandPayload {
+  readonly id: number;
+  readonly cmd: 'dispatch' | 'follow' | 'recall';
+  readonly zone?: { readonly x: number; readonly z: number; readonly r: number };
+}
+
 /** Sweep payloads go out with at most 3 decimals (C intro: floats ≤ 3 decimals). */
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
@@ -164,6 +172,8 @@ export interface SweepersNetHandlers {
   onInspection(event: Inspection): void;
   /** `miskolc:vehicle_update` (F.5). */
   onVehicles(update: VehicleUpdate): void;
+  /** `miskolc:robot_update` (G.5). */
+  onRobots(update: RobotUpdate): void;
 }
 
 /** One RTT probe rides on a player_input ack this often. */
@@ -285,6 +295,10 @@ export class SweepersNet {
       ['miskolc:vehicle_update', route((v) => {
         const update = parseVehicleUpdate(v);
         if (update && this.#worldEventsOpen) handlers.onVehicles(update);
+      })],
+      ['miskolc:robot_update', route((v) => {
+        const update = parseRobotUpdate(v);
+        if (update && this.#worldEventsOpen) handlers.onRobots(update);
       })]
     ];
   }
@@ -424,6 +438,19 @@ export class SweepersNet {
   /** `miskolc:vehicle_action`; `parse` is the ack guard of that kind. */
   vehicleAction<T>(action: VehicleActionPayload, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {
     return this.#emit('miskolc:vehicle_action', action, parse, onAck);
+  }
+
+  robotCommand(cmd: RobotCommandPayload, onAck: (ack: RobotAck) => void): boolean {
+    return this.#emit('miskolc:robot_command', cmd, parseRobotAck, onAck);
+  }
+
+  robotFree(id: number, onAck: (ack: RobotAck) => void): boolean {
+    return this.#emit('miskolc:robot_action', { id, kind: 'free' }, parseRobotAck, onAck);
+  }
+
+  /** `miskolc:fleet_stats` (the office's Flotta tab). */
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean {
+    return this.#emit('miskolc:fleet_stats', {}, parseFleetStatsAck, onAck);
   }
 
   #emit<T>(event: string, body: object, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {

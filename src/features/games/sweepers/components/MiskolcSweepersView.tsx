@@ -1,7 +1,7 @@
 // MiskolcSweepers: kooperatív, belső nézetes takarítós játék a hangszobán belül (lazy chunk).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { EMPTY_HUD, SweepersGame, type SweepersBuildHud, type SweepersDebugStats, type SweepersHud, type SweepersPanel, type SweepersPlayerHud, type SweepersRadar, type SweepersVehicleHud } from '../lib/engine/SweepersGame';
+import { EMPTY_HUD, SweepersGame, type SweepersBuildHud, type SweepersDebugStats, type SweepersHud, type SweepersPanel, type SweepersPlayerHud, type SweepersRadar, type SweepersVehicleHud, type SweepersFleetHud } from '../lib/engine/SweepersGame';
 import { DISTRICT_HUD_NAMES } from '../types';
 import { SweepersNet } from '../lib/net/SweepersNet';
 import { useCallSettings } from '../../../call/lib/callSettings';
@@ -18,6 +18,11 @@ import CranePanel from './CranePanel';
 import LogisticsPanel from './LogisticsPanel';
 import ReceiptPrinter from './ReceiptPrinter';
 import VehicleDash from './VehicleDash';
+import FleetTablet from './FleetTablet';
+import FleetStats from './FleetStats';
+import { SUBTITLE_MS } from '../lib/robots/voice';
+import type { FleetStatsAck } from '../robotTypes';
+import type { RobotCommandPayload } from '../lib/net/SweepersNet';
 import type { BagRow, Telemetry } from '../logisticsTypes';
 import { SWEEPERS_THEME as T } from '../theme';
 
@@ -71,6 +76,8 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
   const panelRef = useRef<SweepersPanel | null>(null);
   panelRef.current = panel;
   const shopOpen = panel !== null;
+  const [fleetHud, setFleetHud] = useState<SweepersFleetHud | null>(null);
+  const [subtitle, setSubtitle] = useState<{ readonly text: string; readonly at: number } | null>(null);
   const [buildHud, setBuildHud] = useState<SweepersBuildHud | null>(null);
   const [telemetry, setTelemetry] = useState<Telemetry | null>(null);
   /** Join generation with logistics (0: the server has none); keys the Logisztika tab so a re-join re-subscribes. */
@@ -122,6 +129,8 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     setBuildHud(null);
     setReceipt(null);
     setVehicleHud(null);
+    setFleetHud(null);
+    setSubtitle(null);
     if (!channelId) {
       setError(NO_ROOM_MESSAGE);
       return undefined;
@@ -161,6 +170,11 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
         onBuild: setBuildHud,
         onReceipt: setReceipt,
         onVehicle: setVehicleHud,
+        onFleet: setFleetHud,
+        onSubtitle: (text) => setSubtitle({ text, at: Date.now() }),
+        robotCommand: (cmd, onAck) => net?.robotCommand(cmd, onAck) ?? false,
+        robotFree: (id, onAck) => net?.robotFree(id, onAck) ?? false,
+        fleetStats: (onAck) => net?.fleetStats(onAck) ?? false,
         sendDrive: (drive) => net?.sendDrive(drive),
         vehicleEnter: (id, seat, onAck) => net?.vehicleEnter(id, seat, onAck) ?? false,
         vehicleAction: (action, parse, onAck) => net?.vehicleAction(action, parse, onAck) ?? false,
@@ -209,6 +223,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
       onScaleWeighed: (event) => game.applyScaleWeighed(event),
       onInspection: (event) => game.applyInspection(event),
       onVehicles: (update) => game.applyVehicles(update),
+      onRobots: (update) => game.applyRobots(update),
       onKicked: (reason) => {
         game.unlock();
         setKickedReason(reason); // re-runs this effect: the cleanup stops the net (no leave_room) and disposes the game
@@ -268,6 +283,18 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     return () => clearInterval(timer);
   }, [panel]);
 
+  const robotCommand = useCallback((cmd: RobotCommandPayload) => {
+    gameRef.current?.robotCommand(cmd);
+  }, []);
+
+  const requestFleetStats = useCallback((onAck: (ack: FleetStatsAck) => void) => gameRef.current?.fleetStats(onAck) ?? false, []);
+
+  useEffect(() => {
+    if (subtitle === null) return undefined;
+    const timer = setTimeout(() => setSubtitle(null), Math.max(0, subtitle.at + SUBTITLE_MS - Date.now()));
+    return () => clearTimeout(timer);
+  }, [subtitle]);
+
   const sendCrane = useCallback((bag: number, to: number) => {
     gameRef.current?.sendCrane(bag, to);
   }, []);
@@ -290,7 +317,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     <div ref={containerRef} className="flex-1 relative min-h-0 min-w-0 overflow-hidden select-none" style={{ background: T.bg0, fontFamily: T.font }}>
       <div ref={mountRef} className="absolute inset-0" />
 
-      {ready && <HUDOverlay hud={hud} radar={radar} unlockToast={unlockToast ? unlockToast.join(', ') : null} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} />}
+      {ready && <HUDOverlay hud={hud} radar={radar} unlockToast={unlockToast ? unlockToast.join(', ') : null} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} subtitle={subtitle?.text ?? null} />}
       {ready && debugVisible && debugStats && <DebugOverlay stats={debugStats} />}
       {ready && playerHud?.debris && <ToolHud hud={playerHud} />}
       {ready && toasts.length > 0 && (
@@ -307,9 +334,14 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           onBuy={buy}
           onClose={closeShop}
           logistics={panel === 'office' && logiGen > 0 ? <LogisticsPanel key={logiGen} telemetry={telemetry} onSubscribe={subscribeTelemetry} grid={hud.economy?.grid ?? null} /> : undefined}
-          team={panel === 'office' && hud.economy ? { funds: hud.teamFunds, bp: hud.economy.bp, dieselL: hud.economy.grid.dieselL, unlocked: hud.economy.unlocked, vehicles: vehicleHud?.owned ?? [], jerry: playerHud.personal.jerry } : undefined}
+          team={panel === 'office' && hud.economy ? {
+            funds: hud.teamFunds, bp: hud.economy.bp, dieselL: hud.economy.grid.dieselL, unlocked: hud.economy.unlocked, vehicles: vehicleHud?.owned ?? [], jerry: playerHud.personal.jerry,
+            robots: fleetHud ? { counts: fleetHud.counts, freeDocks: fleetHud.freeDocks, upg: fleetHud.upg } : undefined
+          } : undefined}
+          fleet={panel === 'office' && fleetHud ? <FleetStats request={requestFleetStats} /> : undefined}
         />
       )}
+      {ready && panel === 'fleet' && !error && <FleetTablet fleet={fleetHud} radar={radar} onCommand={robotCommand} onClose={closeShop} />}
       {ready && panel === 'crane' && !error && <CranePanel bags={craneBags} busy={craneBusy} onSend={sendCrane} onClose={closeShop} />}
       {ready && buildHud && !error && <BuildPalette hud={buildHud} bp={hud.economy?.bp ?? 0} />}
       {ready && receipt && !error && <ReceiptPrinter lines={receipt} onDone={closeReceipt} />}
@@ -320,7 +352,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           <div className="rounded-xl px-6 py-5 max-w-sm text-center space-y-3" style={{ background: T.bg1, border: `1px solid ${T.border}`, color: T.text }}>
             <div className="text-lg font-black">MiskolcSweepers</div>
             <p className="text-xs" style={{ color: T.muted }}>
-              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás · Járműben: Space billentés, L lámpa, K villogó, H duda · R kerékcsere · F3 diagnosztika · F11 teljes képernyő · Esc szünet
+              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás / robot kiszabadítása · Tab tablet (Géppark) · Járműben: Space billentés, L lámpa, K villogó, H duda · R kerékcsere · F3 diagnosztika · F11 teljes képernyő · Esc szünet
             </p>
             <button
               type="button"

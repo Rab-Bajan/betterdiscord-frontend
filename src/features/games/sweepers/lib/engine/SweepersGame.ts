@@ -45,7 +45,7 @@ import {
 import { SWEEPERS_ERRORS } from '../../errors';
 import { LogisticsStore } from '../logistics/LogisticsStore';
 import { LOGISTICS_DRAW_CALLS, LogisticsRenderer, type CarriedBag } from '../logistics/LogisticsRenderer';
-import { BAG_TIERS, CRANE, STRUCT_TYPES, isBeltLike } from '../logistics/tables';
+import { BAG_TIERS, CRANE, STRUCT_TYPES, T_DOCK, isBeltLike } from '../logistics/tables';
 import { inPorts, landmarkOutPort, pathPoint } from '../logistics/network';
 import { checkPlacement, footprint, freeOutPorts, ghostAt, refusalText, structureColliders, type PlaceCheck } from '../logistics/placement';
 import { craneBags, nearestJam, nearestPickableBag, structName, throwWorld } from '../logistics/queries';
@@ -70,6 +70,14 @@ import { parseBedAck, parseExitAck, parseRefuelAck, parseRepairAck, parseTipAck,
 import type { VehicleActionPayload, VehicleDrivePayload } from '../net/SweepersNet';
 import { ledKgDg } from '../economy/format';
 import type { EngineKind, SfxId } from '../audio/SweepersAudio';
+import { RobotStore } from '../robots/RobotStore';
+import { ROBOT_DRAW_CALLS, RobotRenderer, type RobotPose } from '../robots/RobotRenderer';
+import { RobotVoice, browserSpeak, type Speak } from '../robots/voice';
+import { NO_HOPPER_TOAST, ROBOT_TYPES, TETHER_TOAST, freedToast, isActiveState } from '../robots/tables';
+import { nearestFreeable, robotName, tabletRows, type TabletRow } from '../robots/fleet';
+import { DISTRICT_NAMES } from '../../types';
+import type { FleetStatsAck, Robot, RobotAck, RobotUpdate } from '../../robotTypes';
+import type { RobotCommandPayload } from '../net/SweepersNet';
 
 export interface SweepersHud {
   readonly district: number | null;
@@ -118,6 +126,8 @@ export interface SweepersDebugStats {
   readonly conveyors: number;
   /** Vehicles in the room (Phase F). */
   readonly vehicles: number;
+  /** Robots in the room (Phase G). */
+  readonly robots: number;
   /** Grid state 0 ok / 1 brownout / 2 blackout and demand kW (Phase E), null without the economy. */
   readonly grid: { readonly st: number; readonly kW: number } | null;
   readonly rttMs: number | null;
@@ -159,8 +169,18 @@ export interface SweepersVehicleHud {
   readonly owned: readonly number[];
 }
 
-/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé. */
-export type SweepersPanel = 'crane' | 'office' | 'kiosk';
+/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé; Tab the fleet tablet (G.7). */
+export type SweepersPanel = 'crane' | 'office' | 'kiosk' | 'fleet';
+
+/** Phase G (G.7): the tablet rows, the robots for its map, the room's upgrade bits and shop counts. */
+export interface SweepersFleetHud {
+  readonly rows: readonly TabletRow[];
+  readonly robots: readonly Robot[];
+  readonly upg: number;
+  /** Robots per type, docks without a robot. */
+  readonly counts: readonly number[];
+  readonly freeDocks: number;
+}
 
 /** Main-pass draws Phase C adds on top of the city plan and the figures (≤ 16, C.7). */
 export const PHASE_C_DRAW_CALLS = DEBRIS_DRAW_CALLS + RIG_DRAW_CALLS + REMOTE_PROP_DRAW_CALLS + PARTICLE_DRAW_CALLS;
@@ -170,6 +190,8 @@ export const PHASE_D_DRAW_CALLS = LOGISTICS_DRAW_CALLS;
 export const PHASE_E_DRAW_CALLS = ECONOMY_DRAW_CALLS;
 /** Main-pass draws of the Phase F vehicles (bodies 6, beds, wheels, glows); the garage rides the logistics families. */
 export const PHASE_F_DRAW_CALLS = VEHICLE_DRAW_CALLS;
+/** Main-pass draws of the Phase G robots (bodies 3, parts 1); the dock rides the logistics families. */
+export const PHASE_G_DRAW_CALLS = ROBOT_DRAW_CALLS;
 
 /** Radar snapshot (spec 30), ~10 Hz. */
 export interface SweepersRadar {
@@ -215,6 +237,12 @@ export interface SweepersGameCallbacks {
   vehicleEnter(id: number, seat: number, onAck: (ack: EnterAck) => void): boolean;
   vehicleAction<T>(action: VehicleActionPayload, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean;
   onVehicle(hud: SweepersVehicleHud): void;
+  /** Phase G sends (false: nothing was sent), the fleet HUD and the robot voice subtitle (4 s). */
+  robotCommand(cmd: RobotCommandPayload, onAck: (ack: RobotAck) => void): boolean;
+  robotFree(id: number, onAck: (ack: RobotAck) => void): boolean;
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean;
+  onFleet(hud: SweepersFleetHud): void;
+  onSubtitle(text: string): void;
 }
 
 const KEEPALIVE_MS = 1000;
@@ -260,6 +288,14 @@ const SMOKE_EVERY_MS = 150;
 const BRUSH_EVERY_MS = 1100;
 /** The garage toast once no litre arrived for this long. */
 const GARAGE_TOAST_MS = 1500;
+/** Robot audio (G.7): the jam chime every 4 s within 30 m, the motor of the nearest active robot within 20 m. */
+const DISTRESS_MS = 4000;
+const DISTRESS_RANGE_M = 30;
+const MOTOR_RANGE_M = 20;
+const MOTOR_EVERY_MS = 900;
+/** Robot toasts (noHopper) only this close. */
+const ROBOT_TOAST_RANGE_M = 60;
+const FLEET_HUD_INTERVAL_MS = 250;
 const engineOf = (type: number): EngineKind | null => (type === 2 ? 'simson' : type === 3 ? 'lada' : type >= 4 ? 'ifa' : null);
 const START_SFX: readonly (SfxId | null)[] = [null, null, 'sfx_simson_2t', 'sfx_lada_engine', 'sfx_ifa_diesel', 'sfx_ifa_diesel'];
 
@@ -378,11 +414,19 @@ export class SweepersGame {
   #garageAt = 0;
   #vehicleHudKey = '';
   #lastVehicleHud = 0;
+  readonly #robots = new RobotStore();
+  readonly #robotRender = new RobotRenderer();
+  readonly #voice: RobotVoice;
+  #lastDistress = -Infinity;
+  #lastMotor = -Infinity;
+  #fleetKey = '';
+  #lastFleet = 0;
   readonly #euler = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly #ray = new THREE.Raycaster();
   readonly #rayNdc = new THREE.Vector2();
-  constructor(mount: HTMLElement, callbacks: SweepersGameCallbacks) {
+  constructor(mount: HTMLElement, callbacks: SweepersGameCallbacks, speak: Speak | null = browserSpeak()) {
     this.#cb = callbacks;
+    this.#voice = new RobotVoice((text) => callbacks.onSubtitle(text), speak);
     this.#renderer = new SweepersRenderer(mount);
     const canvas = this.#renderer.canvas;
     this.#onCanvasClick = () => {
@@ -408,7 +452,7 @@ export class SweepersGame {
       this.#rain = new WeatherFx();
       this.#debris = new DebrisWorld((x, z) => this.#world.groundAt(x, z));
       controls.camera.add(this.#rig.root);
-      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root);
+      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root);
       resetWorldUniforms();
 
       this.input.attach(window, canvas);
@@ -484,6 +528,8 @@ export class SweepersGame {
     }
     this.#remotes.reset(state.players.filter((p) => p.id !== state.selfId), state.serverTime);
     this.#vehicles.applyInit(state.vehicles, state.serverTime);
+    this.#robots.applyInit(state.robots, state.serverTime);
+    this.#fleetKey = '';
     this.#tipStart.clear();
     this.#odo.clear();
     this.#seat = null;
@@ -656,6 +702,38 @@ export class SweepersGame {
     this.#syncSeat(now);
   }
 
+  /** `miskolc:robot_update` (G.5): rows, upgrade bits, voice alerts, beeps, suction and the robot toasts. */
+  applyRobots(u: RobotUpdate): void {
+    const events = this.#robots.applyUpdate(u);
+    const self = this.#selfId;
+    const near = (r: Robot, m: number): boolean => Math.hypot(r.x - this.#body.x, r.z - this.#body.z) <= m;
+    for (const a of events.alerts) {
+      this.#voice.alert({ kind: a.kind, x: a.row.x, z: a.row.z, cmdBy: a.cmdBy }, this.#body, self);
+      if (a.kind === 'jammed') {
+        this.audio.sfx('sfx_robot_distress', a.row);
+        this.#lastDistress = performance.now();
+      }
+    }
+    for (const r of events.blocked) this.audio.sfx('sfx_robot_beep', r);
+    for (const r of events.unloading) this.audio.sfx('sfx_dock_suction', r);
+    for (const r of events.noHopper) if (near(r, ROBOT_TOAST_RANGE_M)) this.#cb.onToast(NO_HOPPER_TOAST);
+    for (const r of events.tether) if (self !== null && r.follow === self) this.#cb.onToast(TETHER_TOAST);
+    this.#lastFleet = -Infinity; // the tablet follows at once
+  }
+
+  /** Tablet buttons (G.4); a refusal is toasted. */
+  robotCommand(cmd: RobotCommandPayload): void {
+    const sent = this.#cb.robotCommand(cmd, (ack) => {
+      if (!ack.ok && isToastable(ack, false)) this.#cb.onToast(ack.error);
+    });
+    if (!sent) this.#cb.onToast('Nincs kapcsolat a szerverrel.');
+  }
+
+  /** The office's Flotta tab (120). */
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean {
+    return this.#cb.fleetStats(onAck);
+  }
+
   /** Telemetry subscription for the Logisztika tab (D.7: on while it is open). */
   setTelemetry(on: boolean): boolean {
     return this.#cb.logisticsAction({ kind: 'telemetry', on }, parseOkAck, (ack) => {
@@ -796,6 +874,7 @@ export class SweepersGame {
     this.#logi.dispose();
     this.#econ.dispose();
     this.#vehRender.dispose();
+    this.#robotRender.dispose();
     this.#rig.dispose();
     this.#world.dispose();
     this.#env.dispose();
@@ -838,6 +917,7 @@ export class SweepersGame {
       this.#phaseD(now, serverNow, yaw);
       this.#phaseE(now, dt);
       this.#phaseF(now, serverNow);
+      this.#phaseG(now, serverNow);
       this.#maybeSend(now, yaw);
       this.#updateHud(false);
       this.#radarTick(now, yaw);
@@ -1019,6 +1099,10 @@ export class SweepersGame {
   /** Hotbar keys (60), G (dump) and the Phase D keys (Q, E, B, R, PgUp/PgDn, wheel, Esc, LMB/RMB in build mode). */
   #toolAction(action: InputAction): void {
     if (!this.#ready) return;
+    if (action === 'togglePda') {
+      this.#cb.onPanel('fleet'); // the tablet closes itself (Tab / Esc)
+      return;
+    }
     if (this.#seat && this.#vehicleKey(action, this.#seat.id)) return;
     if (action === 'interact') {
       this.#interact();
@@ -1305,6 +1389,53 @@ export class SweepersGame {
     this.#cb.onVehicle(hud);
   }
 
+  /** Robot visuals, distress chime, motor and the tablet HUD, once per frame (Phase G). */
+  #phaseG(now: number, serverNow: number): void {
+    const poses: RobotPose[] = [];
+    let hazardNear = false;
+    let motor: Robot | null = null;
+    let motorD = MOTOR_RANGE_M;
+    for (const row of this.#robots.rows.values()) {
+      const p = this.#robots.pose(row.id, serverNow);
+      if (!p) continue;
+      poses.push({ row, x: p.x, y: this.#world.collision.terrain(p.x, p.z), z: p.z, rotY: p.rotY });
+      const d = Math.hypot(p.x - this.#body.x, p.z - this.#body.z);
+      if (row.hazard && d <= DISTRESS_RANGE_M) hazardNear = true;
+      if (isActiveState(row.state) && !row.blocked && d <= motorD) {
+        motor = row;
+        motorD = d;
+      }
+    }
+    this.#robotRender.update(poses, this.#elapsed);
+    if (hazardNear && now - this.#lastDistress >= DISTRESS_MS) {
+      this.#lastDistress = now;
+      this.audio.sfx('sfx_robot_distress');
+    }
+    if (motor && now - this.#lastMotor >= MOTOR_EVERY_MS) {
+      this.#lastMotor = now;
+      this.audio.sfx('sfx_robot_motor', motor);
+    }
+    if (now - this.#lastFleet < FLEET_HUD_INTERVAL_MS) return;
+    this.#lastFleet = now;
+    const rows = [...this.#robots.rows.values()];
+    const used = this.#robots.usedDocks;
+    const docks = [...this.#logistics.structures.values()].filter((s) => s.type === T_DOCK);
+    const hud: SweepersFleetHud = {
+      rows: tabletRows(rows, (x, z) => {
+        const hex = this.#world.hexAt(x, z);
+        return hex ? DISTRICT_NAMES[hex.district] ?? null : null;
+      }),
+      robots: rows,
+      upg: this.#robots.upg,
+      counts: ROBOT_TYPES.map((_, type) => this.#robots.countOf(type)),
+      freeDocks: docks.filter((s) => !used.has(s.id)).length
+    };
+    const key = JSON.stringify(hud.rows) + hud.upg + hud.counts.join() + hud.freeDocks + rows.map((r) => `${r.x},${r.z},${r.zone?.r ?? 0}`).join();
+    if (key === this.#fleetKey) return;
+    this.#fleetKey = key;
+    this.#cb.onFleet(hud);
+  }
+
   #applyLogisticsInit(init: LogisticsInit | null, serverTime: number): void {
     this.#logisticsOn = init !== null;
     this.#logistics.applyInit(init, this.#world.layout?.landmarks.hopper ?? null, serverTime);
@@ -1441,6 +1572,7 @@ export class SweepersGame {
     const rows = [...this.#vehicles.rows.values()];
     const jerry = this.#tools.personal.jerry;
     const choice = chooseInteraction({
+      free: nearestFreeable(this.#robots.rows.values(), x, z),
       jam: on ? nearestJam(store, x, z) : null,
       broom: isBroom(this.#tools.tool),
       grease: econ ? nearestGreasePoint(store.structures.values(), x, z) : null,
@@ -1458,7 +1590,13 @@ export class SweepersGame {
     const toastRefusal = (ack: OkAck): void => {
       if (!ack.ok && isToastable(ack, false)) this.#cb.onToast(ack.error);
     };
-    if (choice.kind === 'clearJam') this.#cb.logisticsAction({ kind: 'clearJam', id: choice.id }, parseOkAck, toastRefusal);
+    if (choice.kind === 'free') {
+      const name = robotName(this.#robots.rows.get(choice.id) ?? { id: choice.id, type: 0 });
+      this.#cb.robotFree(choice.id, (ack) => {
+        if (!ack.ok) toastRefusal(ack);
+        else this.#cb.onToast(freedToast(name));
+      });
+    } else if (choice.kind === 'clearJam') this.#cb.logisticsAction({ kind: 'clearJam', id: choice.id }, parseOkAck, toastRefusal);
     else if (choice.kind === 'pickup') this.#cb.logisticsAction({ kind: 'pickup', id: choice.id }, parseOkAck, toastRefusal);
     else if (choice.kind === 'grease') {
       this.#cb.logisticsAction({ kind: 'grease', id: choice.id, point: choice.point }, parseGreaseAck, (ack) => {
@@ -1776,7 +1914,7 @@ export class SweepersGame {
     const info = this.#renderer.renderer.info;
     const plan = this.#world.plan;
     const players = this.#remotes.count;
-    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
+    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
     const lod = this.#world.lodStats;
     this.#cb.onDebug({
       fps: this.#fps,
@@ -1790,6 +1928,7 @@ export class SweepersGame {
       debris: this.#debris.renderer.stats.rendered,
       conveyors: this.#logi.stats.conveyors,
       vehicles: this.#vehicles.rows.size,
+      robots: this.#robots.rows.size,
       grid: this.#economy ? { st: this.#economy.grid.st, kW: this.#economy.grid.demandW / 1000 } : null,
       rttMs: this.#rttMs,
       x: this.#body.x,

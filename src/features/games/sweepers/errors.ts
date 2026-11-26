@@ -73,7 +73,17 @@ export const SWEEPERS_ERRORS = {
   nothingToRepair: 'Ezen nincs mit javítani.',
   // Phase F review fixes (backend)
   exitBlocked: 'Itt nem tudsz kiszállni – állj odébb a járművel.',
-  slotBlocked: 'A jármű helyét elfoglalja egy épületelem – előbb bontsd le.'
+  slotBlocked: 'A jármű helyét elfoglalja egy épületelem – előbb bontsd le.',
+  // Phase G (G.8)
+  unknownRobot: 'Nincs ilyen robot.',
+  wrongCommand: 'Ez a robot ezt nem tudja.',
+  robotJammed: 'A robot beragadt – előbb szabadítsd ki (E).',
+  robotLowEnergy: 'Túl alacsony az energiája – várd meg, míg feltölt.',
+  noRoute: 'Oda nem vezet út.',
+  nothingToFree: 'Ennek a robotnak nincs baja.',
+  fleetFull: 'Ebből a robotból nem lehet több a szobában.',
+  noFreeDock: 'Nincs szabad robotdokkoló – építs egyet.',
+  dockInUse: 'Ezt a dokkolót egy robot használja.'
 } as const;
 
 export type SweepersErrorKey = keyof typeof SWEEPERS_ERRORS;
@@ -88,5 +98,6 @@ export const BUILD_LIMIT_WHAT = {
   packagers: 'zsákoló',
   fences: 'kerítés',
   machines: 'gép',
-  garages: 'garázs'
+  garages: 'garázs',
+  docks: 'dokkoló'
 } as const;
