@@ -1,11 +1,10 @@
 // Phase G client: row / update / ack guards, flags and state labels, the store, tablet rows, zone drag,
-// the voice (subtitle always, speech in range / for the commander, no-API fallback), the E order, the
+// the E order (the robot voice tests moved to voice.test.ts with the shared queue), the
 // Flotta bars, the shop offers and the renderer's draws.
 import { describe, it, expect, vi } from 'vitest';
 import { decodeRobotFlags, decodeRobotRow, parseFleetStatsAck, parseRobotAck, parseRobotInit, parseRobotUpdate, type Robot } from '../../../../../src/features/games/sweepers/robotTypes';
 import { RobotStore } from '../../../../../src/features/games/sweepers/lib/robots/RobotStore';
 import { dragZone, energyLabel, nearestFreeable, statBars, tabletRows, zoneCommand } from '../../../../../src/features/games/sweepers/lib/robots/fleet';
-import { RobotVoice, VOICE_RANGE_M, type Speak } from '../../../../../src/features/games/sweepers/lib/robots/voice';
 import { ROBOT_TYPES, ROBOT_UPGRADES, STATE_LABELS, VOICE_LINES, clampZoneR } from '../../../../../src/features/games/sweepers/lib/robots/tables';
 import { RobotRenderer, ROBOT_DRAW_CALLS } from '../../../../../src/features/games/sweepers/lib/robots/RobotRenderer';
 import { chooseInteraction } from '../../../../../src/features/games/sweepers/lib/logistics/interact';
@@ -118,54 +117,6 @@ describe('Géppark tablet (115)', () => {
     expect(dragZone({ x: 0, z: 0 }, { x: 300, z: 400 }).r).toBe(100);
     expect(zoneCommand(3, { x: 0, z: 0 }, { x: 30, z: 40 })).toEqual({ id: 3, cmd: 'dispatch', zone: { x: 0, z: 0, r: 50 } });
     expect([clampZoneR(4.4), clampZoneR(57.6), clampZoneR(101)]).toEqual([5, 58, 100]);
-  });
-});
-
-describe('robot voice (116)', () => {
-  const setup = (speak: boolean) => {
-    const subs: string[] = [];
-    const said: Array<{ text: string; done: () => void }> = [];
-    const fn: Speak = (text, done) => said.push({ text, done });
-    return { subs, said, voice: new RobotVoice((t) => subs.push(t), speak ? fn : null) };
-  };
-  const at = (kind: 'binFull' | 'jammed' | 'lowEnergy' | 'zoneClean', x: number, cmdBy = 0) => ({ kind, x, z: 0, cmdBy });
-  it('subtitle always; speech only within 60 m or for the commander; one at a time, ≤ 2 queued', () => {
-    const { subs, said, voice } = setup(true);
-    voice.alert(at('binFull', VOICE_RANGE_M + 1), { x: 0, z: 0 }, 5);
-    expect(subs).toEqual([VOICE_LINES.binFull]);
-    expect(said).toEqual([]);
-    voice.alert(at('jammed', VOICE_RANGE_M + 1, 5), { x: 0, z: 0 }, 5);
-    voice.alert(at('lowEnergy', 10), { x: 0, z: 0 }, 5);
-    voice.alert(at('zoneClean', 10), { x: 0, z: 0 }, 5);
-    voice.alert(at('binFull', 10), { x: 0, z: 0 }, 5); // queue full: dropped
-    expect(subs).toHaveLength(5);
-    expect(said.map((s) => s.text)).toEqual([VOICE_LINES.jammed]);
-    said[0]?.done();
-    said[0]?.done(); // onend + onerror: counted once
-    expect(said.map((s) => s.text)).toEqual([VOICE_LINES.jammed, VOICE_LINES.lowEnergy]);
-    said[1]?.done();
-    said[2]?.done();
-    expect(said.map((s) => s.text)).toEqual([VOICE_LINES.jammed, VOICE_LINES.lowEnergy, VOICE_LINES.zoneClean]);
-  });
-  it('a line whose onend never fires is released by the watchdog', () => {
-    vi.useFakeTimers();
-    try {
-      const said: string[] = [];
-      const voice = new RobotVoice(() => undefined, (text) => void said.push(text)); // never calls done
-      voice.alert(at('jammed', 0), { x: 0, z: 0 }, null);
-      voice.alert(at('binFull', 0), { x: 0, z: 0 }, null);
-      expect(said).toHaveLength(1);
-      vi.advanceTimersByTime(8000);
-      expect(said).toHaveLength(2);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-  it('without speechSynthesis only the subtitle shows', () => {
-    const { subs, said, voice } = setup(false);
-    voice.alert(at('jammed', 0), { x: 0, z: 0 }, null);
-    expect(subs).toEqual([VOICE_LINES.jammed]);
-    expect(said).toEqual([]);
   });
 });
 

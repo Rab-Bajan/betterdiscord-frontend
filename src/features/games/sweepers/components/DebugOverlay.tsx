@@ -20,6 +20,7 @@ export default function DebugOverlay({ stats }: { stats: SweepersDebugStats }) {
     ['Járművek', String(stats.vehicles)],
     ['Robotok', String(stats.robots)],
     ['Áramhálózat', stats.grid === null ? '–' : `${['rendben', 'feszültségesés', 'áramszünet'][stats.grid.st] ?? '?'} · ${stats.grid.kW.toFixed(1)} kW`],
+    ['Hang', `${stats.audio.live}/${stats.audio.cap}`],
     ['Ping (RTT)', stats.rttMs === null ? '–' : `${Math.round(stats.rttMs)} ms`],
     ['X / Y / Z', `${stats.x.toFixed(2)} / ${stats.y.toFixed(2)} / ${stats.z.toFixed(2)}`]
   ];

@@ -40,7 +40,10 @@ export type InputAction =
   /** Vehicle-only (Phase F); Space doubles as the hydraulic bed tip while driving. */
   | 'headlights'
   | 'beacon'
-  | 'horn';
+  | 'horn'
+  /** O: the audio settings panel (H.5); N: the in-cabin radio (H.8, Lada / IFA). */
+  | 'audioSettings'
+  | 'radio';
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyW: 'moveForward',
@@ -71,7 +74,9 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   KeyM: 'toggleMap',
   KeyL: 'headlights',
   KeyK: 'beacon',
-  KeyH: 'horn'
+  KeyH: 'horn',
+  KeyO: 'audioSettings',
+  KeyN: 'radio'
 };
 
 export const MOUSE_BINDINGS: Readonly<Record<number, InputAction>> = {

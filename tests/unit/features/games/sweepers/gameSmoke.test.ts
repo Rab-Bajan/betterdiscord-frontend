@@ -38,6 +38,8 @@ interface Harness {
   readonly fleets: SweepersFleetHud[];
   readonly subtitles: string[];
   readonly panels: string[];
+  readonly shouts: number[];
+  readonly wheels: (number | null)[];
   canSend: boolean;
 }
 
@@ -47,7 +49,7 @@ let harness: Harness | null = null;
 const start = (): Harness => {
   const mount = document.createElement('div');
   document.body.appendChild(mount);
-  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], frees: [], fleets: [], subtitles: [], panels: [], canSend: true };
+  const h: Omit<Harness, 'game'> = { sent: [], debug: [], huds: [], sweeps: [], actions: [], toasts: [], drives: [], enters: [], vehicleActions: [], vehicleHuds: [], frees: [], fleets: [], subtitles: [], panels: [], shouts: [], wheels: [], canSend: true };
   const callbacks: SweepersGameCallbacks = {
     onReady: () => undefined,
     onHud: (hud) => h.huds.push(hud),
@@ -91,7 +93,12 @@ const start = (): Harness => {
     },
     fleetStats: () => true,
     onFleet: (hud) => h.fleets.push(hud),
-    onSubtitle: (text) => h.subtitles.push(text)
+    onSubtitle: (text) => h.subtitles.push(text),
+    sendShout: (line) => {
+      h.shouts.push(line);
+      return true;
+    },
+    onWheel: (state) => h.wheels.push(state === null ? null : state.sector)
   };
   const game = new SweepersGame(mount, callbacks);
   const out: Harness = Object.assign(h, { game });
@@ -459,6 +466,10 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     h.game.applyVehicles(horn);
     expect(h.toasts.length).toBe(toastsBefore);
     expect(h.game.audio.played.at(-1)).toBe('sfx_ifa_horn');
+    // H.8: N switches the Lada's radio on (local, toasted); leaving the seat switches it off
+    key('KeyN');
+    expect(h.game.radioOn).toBe(true);
+    expect(h.toasts.at(-1)).toBe('Miskolc FM 88,6 – bekapcsolva');
     key('KeyE');
     const exit = h.vehicleActions.at(-1);
     expect(exit?.action).toEqual({ kind: 'exit' });
@@ -466,6 +477,10 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     const freed = parseVehicleUpdate({ t: t0 + 100, v: [lada] }); // the seat is free again
     if (!freed) throw new Error('update');
     h.game.applyVehicles(freed);
+    expect(h.game.radioOn).toBe(false);
+    expect(h.toasts.at(-1)).toBe('Miskolc FM 88,6 – kikapcsolva');
+    key('KeyN'); // on foot: nothing
+    expect(h.game.radioOn).toBe(false);
     for (let i = 0; i < 30; i++) dom.frame(40);
     expect(h.sent.length).toBeGreaterThan(inputs); // on foot again
     expect(h.sent.at(-1)?.z).toBeCloseTo(-11.4, 1);
@@ -499,5 +514,45 @@ describe('SweepersGame frame loop on a stub WebGL2 context', () => {
     expect(h.subtitles).toEqual(['Figyelem! Tartály nyolcvan százalékon. Visszatérek a bázisra, főnök!']);
     for (let i = 0; i < 5; i++) dom.frame(40);
     expect(h.fleets.at(-1)?.rows[0]?.state).toBe('Tele – hazafelé');
+  });
+
+  it('Phase H: V opens the wheel, the mouse travel selects a sector, release shouts it; the broadcast speaks within 60 m', () => {
+    const h = start();
+    const init = nightInit(4, -8);
+    h.game.applyInit(init);
+    lockPointer();
+    dom.frame(20);
+    const canvas = document.querySelector('canvas');
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+    expect(h.wheels).toEqual([null]);
+    const move = new MouseEvent('mousemove');
+    Object.defineProperty(move, 'movementX', { value: 45 });
+    Object.defineProperty(move, 'movementY', { value: 0 });
+    canvas?.dispatchEvent(move);
+    dom.frame(20);
+    expect(h.wheels.at(-1)).toBe(2);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyV' }));
+    expect(h.shouts).toEqual([2]);
+    // a tap without travel sends nothing
+    key('KeyV');
+    expect(h.shouts).toEqual([2]);
+    const self = init.selfId;
+    h.game.applyShout({ id: self, line: 2, x: 900, z: 900 }); // own: always
+    h.game.applyShout({ id: self + 100, line: 0, x: 4 + 61, z: -8 }); // 61 m away: nothing
+    h.game.applyShout({ id: self + 100, line: 1, x: 4 + 30, z: -8 });
+    const name = init.players.find((p) => p.id === self)?.username ?? '';
+    expect(h.subtitles).toEqual([`${name}: Toljad a mérlegre, jön a lóvé!`, 'Játékos: Megtaláltam a rezet! Ide a talicskával!']);
+  });
+
+  it('Phase H: footsteps pick their surface and the listener follows the camera every frame', () => {
+    const h = start();
+    h.game.applyInit(nightInit(4, -8));
+    lockPointer();
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+    for (let i = 0; i < 60; i++) dom.frame(25);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+    expect(h.game.audio.played.some((id) => id.startsWith('step_'))).toBe(true);
+    expect(Math.hypot(h.game.audio.listenerX - 4, h.game.audio.listenerZ + 8)).toBeGreaterThan(0.5);
+    expect(h.debug.at(-1)?.audio).toEqual({ live: 0, cap: 24 });
   });
 });

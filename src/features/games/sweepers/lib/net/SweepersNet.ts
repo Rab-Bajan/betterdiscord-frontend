@@ -8,10 +8,12 @@ import {
   parsePlayerLeft,
   parsePlayerSnapshot,
   parseTickSync,
+  parseVoiceShout,
   type InitState,
   type PlayerAnimState,
   type PlayerSnapshot,
-  type TickSync
+  type TickSync,
+  type VoiceShout
 } from '../../types';
 import {
   DEFAULT_CLOCK,
@@ -174,6 +176,8 @@ export interface SweepersNetHandlers {
   onVehicles(update: VehicleUpdate): void;
   /** `miskolc:robot_update` (G.5). */
   onRobots(update: RobotUpdate): void;
+  /** `miskolc:voice_shout` (H.8b). */
+  onShout(shout: VoiceShout): void;
 }
 
 /** One RTT probe rides on a player_input ack this often. */
@@ -299,6 +303,10 @@ export class SweepersNet {
       ['miskolc:robot_update', route((v) => {
         const update = parseRobotUpdate(v);
         if (update && this.#worldEventsOpen) handlers.onRobots(update);
+      })],
+      ['miskolc:voice_shout', route((v) => {
+        const shout = parseVoiceShout(v);
+        if (shout && this.#worldEventsOpen) handlers.onShout(shout);
       })]
     ];
   }
@@ -451,6 +459,11 @@ export class SweepersNet {
   /** `miskolc:fleet_stats` (the office's Flotta tab). */
   fleetStats(onAck: (ack: FleetStatsAck) => void): boolean {
     return this.#emit('miskolc:fleet_stats', {}, parseFleetStatsAck, onAck);
+  }
+
+  /** `miskolc:voice_shout` (H.8b): one of the 8 wheel lines. */
+  voiceShout(line: number, onAck: (ack: OkAck) => void): boolean {
+    return this.#emit('miskolc:voice_shout', { line }, parseOkAck, onAck);
   }
 
   #emit<T>(event: string, body: object, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {

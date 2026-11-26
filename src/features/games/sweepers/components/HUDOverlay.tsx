@@ -13,8 +13,8 @@ interface HUDOverlayProps {
   unlockToast: string | null;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
-  /** Robot voice subtitle (G.7, 4 s), null when none. */
-  subtitle?: string | null;
+  /** The voice subtitle (G.7 / H.8, 4 s): the full line and its speaker (shown bold), null when none. */
+  subtitle?: { readonly text: string; readonly speaker: string | null } | null;
 }
 
 const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' } as const;
@@ -105,7 +105,11 @@ export default function HUDOverlay({ hud, radar, unlockToast, isFullscreen, onTo
       )}
       {subtitle !== null && (
         <div className="absolute left-1/2 bottom-36 -translate-x-1/2 max-w-[70vw] rounded-md px-3 py-1.5 text-sm font-semibold text-center" style={{ ...panel, color: '#FFE4B5' }} role="status" aria-live="polite">
-          {subtitle}
+          {subtitle.speaker !== null && subtitle.text.startsWith(`${subtitle.speaker}: `) ? (
+            <>
+              <span style={{ color: T.orange }}>{subtitle.speaker}:</span> {subtitle.text.slice(subtitle.speaker.length + 2)}
+            </>
+          ) : subtitle.text}
         </div>
       )}
       {hud.economy?.prompt && (

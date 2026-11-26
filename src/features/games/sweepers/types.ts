@@ -272,3 +272,18 @@ export function ackFor(tick: TickSync, selfId: number): number | null {
 export function parseKicked(value: unknown): { readonly reason: string } | null {
   return isRecord(value) && isString(value.reason) ? { reason: value.reason } : null;
 }
+
+/** `miskolc:voice_shout` broadcast (H.8b): the shouter's short id, the line 0..7 and the server pose (m). */
+export interface VoiceShout {
+  readonly id: number;
+  readonly line: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+export function parseVoiceShout(value: unknown): VoiceShout | null {
+  if (!isRecord(value)) return null;
+  const { id, line, x, z } = value;
+  if (!isInt(id) || !isInt(line) || line < 0 || line > 7 || !isFiniteNumber(x) || !isFiniteNumber(z)) return null;
+  return { id, line, x, z };
+}
