@@ -43,6 +43,7 @@ export type InputAction =
   | 'horn'
   /** O: the audio settings panel (H.5); N: the in-cabin radio (H.8, Lada / IFA). */
   | 'audioSettings'
+  | 'cheatMenu'
   | 'radio';
 
 export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
@@ -70,6 +71,7 @@ export const KEY_BINDINGS: Readonly<Record<string, InputAction>> = {
   Digit6: 'hotbar6',
   KeyV: 'voiceWheel',
   F3: 'toggleDebug',
+  F8: 'cheatMenu',
   F11: 'toggleFullscreen',
   KeyM: 'toggleMap',
   KeyL: 'headlights',
@@ -85,7 +87,7 @@ export const MOUSE_BINDINGS: Readonly<Record<number, InputAction>> = {
 };
 
 /** Keys whose browser default (focus change, devtools-ish, fullscreen, scroll) the game takes over. */
-const CAPTURED_CODES = new Set(['Tab', 'F3', 'F11', 'Space', 'PageUp', 'PageDown']);
+const CAPTURED_CODES = new Set(['Tab', 'F3', 'F8', 'F11', 'Space', 'PageUp', 'PageDown']);
 
 export const actionForKey = (code: string): InputAction | null => KEY_BINDINGS[code] ?? null;
 export const actionForMouseButton = (button: number): InputAction | null => MOUSE_BINDINGS[button] ?? null;

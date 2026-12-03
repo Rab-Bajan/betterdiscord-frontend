@@ -142,6 +142,9 @@ export interface RobotCommandPayload {
   readonly zone?: { readonly x: number; readonly z: number; readonly r: number };
 }
 
+/** `miskolc:cheat` kinds (F8 menu). */
+export type CheatKind = 'cash' | 'funds' | 'unlock';
+
 /** Sweep payloads go out with at most 3 decimals (C intro: floats ≤ 3 decimals). */
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
@@ -482,6 +485,11 @@ export class SweepersNet {
   /** `miskolc:room_security` (I.4): host toggles / transfer. */
   roomSecurity(req: RoomSecurityPayload, onAck: (ack: RoomSecurityAck) => void): boolean {
     return this.#emit('miskolc:room_security', req, parseRoomSecurityAck, onAck);
+  }
+
+  /** `miskolc:cheat` (F8 menu): a fixed boost, answered like a purchase. */
+  cheat(cheat: CheatKind, onAck: (ack: BuyAck) => void): boolean {
+    return this.#emit('miskolc:cheat', { cheat }, parseBuyAck, onAck);
   }
 
   #emit<T>(event: string, body: object, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {

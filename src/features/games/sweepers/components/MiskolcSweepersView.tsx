@@ -29,6 +29,8 @@ import FleetStats from './FleetStats';
 import { SUBTITLE_MS } from '../lib/audio/VoiceQueue';
 import { loadAudioSettings, saveAudioSettings, type AudioSettings as AudioSettingsValue } from '../lib/audio/settings';
 import AudioSettings from './AudioSettings';
+import CheatMenu from './CheatMenu';
+import type { CheatKind } from '../lib/net/SweepersNet';
 import VoiceWheel from './VoiceWheel';
 import type { FleetStatsAck } from '../robotTypes';
 import type { RobotCommandPayload } from '../lib/net/SweepersNet';
@@ -92,6 +94,9 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
   const [audioOpen, setAudioOpen] = useState(false);
   const audioOpenRef = useRef(false);
   audioOpenRef.current = audioOpen;
+  const [cheatOpen, setCheatOpen] = useState(false);
+  const cheatOpenRef = useRef(false);
+  cheatOpenRef.current = cheatOpen;
   const [audioSettings, setAudioSettings] = useState<AudioSettingsValue>(loadAudioSettings);
   const audioSettingsRef = useRef(audioSettings);
   audioSettingsRef.current = audioSettings;
@@ -158,6 +163,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     setSubtitle(null);
     setWheel(null);
     setAudioOpen(false);
+    setCheatOpen(false);
     setSecurityHud(null);
     setCelebration(null);
     setFloats([]);
@@ -193,10 +199,13 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
           } else if (action === 'audioSettings' && panelRef.current === null && !audioOpenRef.current && !buildingRef.current) {
             setAudioOpen(true);
             gameRef.current?.unlock();
+          } else if (action === 'cheatMenu' && panelRef.current === null && !audioOpenRef.current && !cheatOpenRef.current && !buildingRef.current) {
+            setCheatOpen(true);
+            gameRef.current?.unlock();
           }
         },
         onPanel: (next) => {
-          if (panelRef.current !== null || audioOpenRef.current) return; // never over another panel (closing would re-lock under it)
+          if (panelRef.current !== null || audioOpenRef.current || cheatOpenRef.current) return; // never over another panel (closing would re-lock under it)
           setPanel(next);
           gameRef.current?.unlock();
         },
@@ -316,6 +325,19 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
     if (!sent) pushToast('Nincs kapcsolat a szerverrel.');
   }, [pushToast]);
 
+  const cheat = useCallback((kind: CheatKind, label: string) => {
+    const sent = netRef.current?.cheat(kind, (ack) => {
+      if (ack.ok) pushToast(`Csalás: ${label}`);
+      else if (isToastable(ack, false)) pushToast(ack.error);
+    });
+    if (!sent) pushToast('Nincs kapcsolat a szerverrel.');
+  }, [pushToast]);
+
+  const closeCheat = useCallback(() => {
+    setCheatOpen(false);
+    gameRef.current?.lock();
+  }, []);
+
   const closeReceipt = useCallback(() => setReceipt(null), []);
 
   const changeAudio = useCallback((next: AudioSettingsValue) => {
@@ -419,6 +441,7 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
       {ready && <HUDOverlay hud={hud} radar={radar} unlockToast={unlockToast ? unlockToast.join(', ') : null} isFullscreen={isFullscreen} onToggleFullscreen={toggleFullscreen} subtitle={subtitle} floats={floats} celebration={celebration} />}
       {ready && wheel && !error && <VoiceWheel sector={wheel.sector} />}
       {ready && audioOpen && !error && <AudioSettings settings={audioSettings} onChange={changeAudio} onClose={closeAudio} />}
+      {ready && cheatOpen && !error && <CheatMenu onCheat={cheat} onClose={closeCheat} />}
       {ready && debugVisible && debugStats && <DebugOverlay stats={debugStats} />}
       {ready && playerHud?.debris && <ToolHud hud={playerHud} />}
       {ready && toasts.length > 0 && (
@@ -457,12 +480,12 @@ export default function MiskolcSweepersView({ socket, channelId, voice, onClose 
       {ready && receipt && !error && <ReceiptPrinter lines={receipt} onDone={closeReceipt} />}
       {ready && vehicleHud && !error && !buildHud && <VehicleDash hud={vehicleHud} />}
 
-      {ready && !locked && !error && !shopOpen && !buildHud && !audioOpen && (
+      {ready && !locked && !error && !shopOpen && !buildHud && !audioOpen && !cheatOpen && (
         <div className="absolute inset-0 z-30 flex items-center justify-center p-4" style={{ background: 'rgba(9, 10, 24, 0.55)' }}>
           <div className="rounded-xl px-6 py-5 max-w-sm text-center space-y-3" style={{ background: T.bg1, border: `1px solid ${T.border}`, color: T.text }}>
             <div className="text-lg font-black">MiskolcSweepers</div>
             <p className="text-xs" style={{ color: T.muted }}>
-              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás / robot kiszabadítása · Tab PDA · M térkép · Járműben: Space billentés, L lámpa, K villogó, H duda, N rádió · R kerékcsere · V (nyomva) kiáltás · O hangbeállítások · F3 diagnosztika · F11 teljes képernyő · Esc szünet
+              WASD mozgás · Shift sprint · Space ugrás · Bal/jobb klikk eszköz · 1–6 eszközváltás · G kiborítás · Q bezsákolás · B építés · E használat / beszállás / robot kiszabadítása · Tab PDA · M térkép · Járműben: Space billentés, L lámpa, K villogó, H duda, N rádió · R kerékcsere · V (nyomva) kiáltás · O hangbeállítások · F8 csalások · F3 diagnosztika · F11 teljes képernyő · Esc szünet
             </p>
             <button
               type="button"
