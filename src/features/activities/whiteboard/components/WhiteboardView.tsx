@@ -217,12 +217,12 @@ export default function WhiteboardView({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-shark-bg h-full relative select-none">
+    <div className="flex-1 flex flex-col bg-ground h-full relative select-none">
       {/* 1. Header & Tábla fülek (Tabs) */}
-      <div className="bg-shark-card border-b border-shark-bg px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0 z-20">
+      <div className="bg-surface-1/55 backdrop-blur-xl border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0 z-20">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-shark-text mr-2 flex-shrink-0">
-            <Paintbrush className="w-4 h-4 text-shark-purple" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-fg mr-2 flex-shrink-0">
+            <Paintbrush className="w-4 h-4 text-accent-blue" />
             <span className="hidden sm:inline">Közös Paint</span>
           </div>
 
@@ -235,8 +235,8 @@ export default function WhiteboardView({
                 onClick={() => onSelectBoard(b.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition flex-shrink-0 ${
                   isActive
-                    ? 'bg-shark-purple text-white shadow-sm'
-                    : 'bg-shark-panel hover:bg-shark-elevated-hover text-shark-muted hover:text-white'
+                    ? 'bg-accent-grad text-on-accent shadow-sm'
+                    : 'bg-surface-1 hover:bg-surface-3 text-fg-muted hover:text-fg'
                 }`}
               >
                 <span className="truncate max-w-[130px]">{b.title}</span>
@@ -268,7 +268,7 @@ export default function WhiteboardView({
             type="button"
             onClick={() => setShowNewBoardModal(true)}
             title="Új Rajztábla Indítása"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-shark-green hover:opacity-90 text-white transition flex-shrink-0 shadow"
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-accent-grad hover:brightness-110 text-on-accent transition flex-shrink-0 shadow"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Új Rajztábla</span>
@@ -278,8 +278,8 @@ export default function WhiteboardView({
         {/* Jobb oldali műveletek */}
         <div className="flex items-center gap-2 flex-shrink-0">
           {activeDrawer && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-shark-green bg-shark-green/10 px-2.5 py-1 rounded-full animate-pulse border border-shark-green/30">
-              <span className="w-2 h-2 rounded-full bg-shark-green" />
+            <div className="hidden md:flex items-center gap-1.5 text-xs text-online bg-online/10 px-2.5 py-1 rounded-full animate-pulse border border-online/30">
+              <span className="w-2 h-2 rounded-full bg-online" />
               <span>{activeDrawer} épp rajzol...</span>
             </div>
           )}
@@ -290,7 +290,7 @@ export default function WhiteboardView({
                 type="button"
                 onClick={handleDownload}
                 title="Kép letöltése PNG-ként"
-                className="p-1.5 rounded bg-shark-panel hover:bg-shark-elevated-hover text-shark-text transition"
+                className="p-1.5 rounded bg-surface-1 hover:bg-surface-3 text-fg transition"
               >
                 <Download className="w-4 h-4" />
               </button>
@@ -299,7 +299,7 @@ export default function WhiteboardView({
                 type="button"
                 onClick={handleClearBoard}
                 title="Vászon törlése (Mindenkinek törli)"
-                className="p-1.5 rounded bg-shark-panel hover:bg-shark-red/80 text-shark-text hover:text-white transition"
+                className="p-1.5 rounded bg-surface-1 hover:bg-danger/80 text-fg hover:text-fg transition"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -310,7 +310,7 @@ export default function WhiteboardView({
             type="button"
             onClick={onClose}
             title="Bezárás (Vissza a szoba nézethez)"
-            className="p-1.5 rounded bg-shark-panel hover:bg-shark-elevated-hover text-shark-muted hover:text-white transition"
+            className="p-1.5 rounded bg-surface-1 hover:bg-surface-3 text-fg-muted hover:text-fg transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -326,7 +326,7 @@ export default function WhiteboardView({
       <div className="flex-1 min-h-0 p-3 sm:p-5 flex items-center justify-center overflow-hidden relative">
         {activeBoardId ? (
           <div
-            className="w-full h-full max-w-[1400px] max-h-[850px] relative bg-white rounded-xl shadow-2xl overflow-hidden border border-shark-card"
+            className="w-full h-full max-w-[1400px] max-h-[850px] relative bg-white rounded-xl shadow-2xl overflow-hidden border border-line"
             style={{ aspectRatio: `${VIRTUAL_WIDTH} / ${VIRTUAL_HEIGHT}` }}
           >
             {/* Alap vászon (mindenki rajzai) */}
@@ -351,21 +351,21 @@ export default function WhiteboardView({
           </div>
         ) : (
           /* Ha még nincs létrehozott tábla a szobában */
-          <div className="text-center p-8 bg-shark-panel rounded-2xl border border-shark-card max-w-md shadow-2xl">
-            <div className="w-20 h-20 rounded-3xl bg-shark-purple/20 text-shark-purple flex items-center justify-center mx-auto mb-4">
+          <div className="text-center p-8 bg-surface-1 rounded-2xl border border-line max-w-md shadow-2xl">
+            <div className="w-20 h-20 rounded-3xl bg-accent-blue/20 text-accent-blue flex items-center justify-center mx-auto mb-4">
               <Paintbrush className="w-10 h-10" />
             </div>
-            <h3 className="text-xl font-bold text-shark-text mb-2">
+            <h3 className="text-xl font-bold text-fg mb-2">
               Közös Paint & Rajztábla
             </h3>
-            <p className="text-sm text-shark-muted mb-6 leading-relaxed">
+            <p className="text-sm text-fg-muted mb-6 leading-relaxed">
               Még nincs megnyitott rajztábla ebben a hangcsatornában.
               Indíts egy újat, amibe minden szobában lévő társad valós időben belerajzolhat!
             </p>
             <button
               type="button"
               onClick={() => setShowNewBoardModal(true)}
-              className="px-6 py-3 rounded-lg bg-shark-purple hover:bg-shark-purple-dim text-white font-semibold text-sm transition shadow-lg flex items-center gap-2 mx-auto"
+              className="px-6 py-3 rounded-lg bg-accent-grad hover:brightness-110 text-on-accent font-semibold text-sm transition shadow-lg flex items-center gap-2 mx-auto"
             >
               <Plus className="w-5 h-5" />
               <span>Első Rajztábla Indítása</span>

@@ -61,7 +61,7 @@ export default function CopyButton({ text, title = 'Másolás', className = '', 
       title={shownTitle}
       aria-label={shownTitle}
       className={`inline-flex items-center gap-1 transition ${className}`}
-      style={{ color: status === 'copied' ? '#28C997' : status === 'failed' ? '#E94B64' : undefined }}
+      style={{ color: status === 'copied' ? 'rgb(var(--status-online))' : status === 'failed' ? 'rgb(var(--status-danger))' : undefined }}
     >
       {status === 'copied' ? <Check className={iconClassName} /> : <Copy className={iconClassName} />}
       {label && <span>{status === 'copied' ? 'Másolva!' : label}</span>}

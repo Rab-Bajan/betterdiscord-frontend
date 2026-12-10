@@ -54,10 +54,10 @@ export default function ClanPanel({ socket }: { socket: ArenaSocket }) {
             {canInvite && <div className="flex gap-2 mb-2"><Input value={user} onChange={(e) => setUser(e.target.value)} placeholder="Felhasználónév" className="flex-1" /><Btn onClick={() => panel.act('clanInvite', { username: user }, 'Meghívó elküldve.')}>Meghívás</Btn></div>}
             {(d.members ?? []).map((m) => (
               <div key={m.username} className="flex justify-between items-center text-xs py-0.5 text-white">
-                <span>{m.username}{m.self ? ' (te)' : ''} · <span style={{ color: '#999BBE' }}>{RANK_LABELS[m.rank]}</span></span>
+                <span>{m.username}{m.self ? ' (te)' : ''} · <span style={{ color: 'rgb(var(--text-muted))' }}>{RANK_LABELS[m.rank]}</span></span>
                 {!m.self && canInvite && (
                   <span className="flex gap-1 items-center">
-                    {canManage && <select value={m.rank} onChange={(e) => panel.act('clanSetRank', { username: m.username, rank: e.target.value })} className="px-1 py-0.5 rounded text-xs" style={{ background: '#1B2040', color: '#fff' }}>{Object.entries(RANK_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}
+                    {canManage && <select value={m.rank} onChange={(e) => panel.act('clanSetRank', { username: m.username, rank: e.target.value })} className="px-1 py-0.5 rounded text-xs" style={{ background: 'rgb(var(--surface-2))', color: '#fff' }}>{Object.entries(RANK_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}
                     <Btn kind="danger" onClick={() => panel.act('clanKick', { username: m.username })}>Kirúgás</Btn>
                   </span>
                 )}
@@ -65,7 +65,7 @@ export default function ClanPanel({ socket }: { socket: ArenaSocket }) {
             ))}
           </Card>
           <Card title="Klánchat">
-            <div className="max-h-48 overflow-y-auto space-y-0.5 mb-2 select-text">{(d.chat ?? []).map((c) => <div key={c.at + c.username} className="text-xs text-white"><b style={{ color: '#F4F3FF' }}>{c.username}:</b> {c.text}</div>)}</div>
+            <div className="max-h-48 overflow-y-auto space-y-0.5 mb-2 select-text">{(d.chat ?? []).map((c) => <div key={c.at + c.username} className="text-xs text-white"><b style={{ color: 'rgb(var(--text-primary))' }}>{c.username}:</b> {c.text}</div>)}</div>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (chat.trim()) panel.act('clanChat', { text: chat }).then(() => setChat('')); }}>
               <Input value={chat} onChange={(e) => setChat(e.target.value)} placeholder="Üzenet" className="flex-1" /><Btn type="submit">Küldés</Btn>
             </form>

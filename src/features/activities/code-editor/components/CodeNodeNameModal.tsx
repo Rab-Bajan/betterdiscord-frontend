@@ -15,12 +15,12 @@ interface CodeNodeNameModalProps {
 export default function CodeNodeNameModal({ title, description, value, onChange, placeholder, submitLabel, onSubmit, onCancel }: CodeNodeNameModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-3 sm:p-4">
-      <div className="bg-shark-panel border border-shark-card p-6 rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <h3 className="text-base font-bold text-shark-text mb-2">
+      <div className="bg-surface-1 border border-line p-6 rounded-xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+        <h3 className="text-base font-bold text-fg mb-2">
           {title}
         </h3>
         {description && (
-          <p className="text-xs text-shark-muted mb-4">
+          <p className="text-xs text-fg-muted mb-4">
             {description}
           </p>
         )}
@@ -31,19 +31,19 @@ export default function CodeNodeNameModal({ title, description, value, onChange,
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             autoFocus
-            className="w-full bg-shark-panel text-shark-text px-3.5 py-2.5 rounded-lg outline-none border border-shark-purple/30 focus:border-shark-purple text-sm font-medium"
+            className="w-full bg-surface-1 text-fg px-3.5 py-2.5 rounded-lg outline-none border border-accent-blue/30 focus:border-accent-blue text-sm font-medium"
           />
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded text-xs font-semibold text-shark-muted hover:text-white transition"
+              className="px-4 py-2 rounded text-xs font-semibold text-fg-muted hover:text-fg transition"
             >
               Mégse
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded bg-shark-purple hover:bg-shark-purple-dim text-white text-xs font-semibold transition shadow"
+              className="px-4 py-2 rounded bg-accent-grad hover:brightness-110 text-on-accent text-xs font-semibold transition shadow"
             >
               {submitLabel}
             </button>

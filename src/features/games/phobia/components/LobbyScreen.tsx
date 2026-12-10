@@ -67,7 +67,7 @@ export default function LobbyScreen({
         style={{ background: 'linear-gradient(150deg, #151826 0%, #0b0d17 100%)', boxShadow: '0 30px 80px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.06)' }}
       >
         {/* Header */}
-        <div className="px-6 py-5 flex items-center justify-between border-b border-purple-500/20" style={{ background: 'linear-gradient(90deg, #101329, #1b1e38)' }}>
+        <div className="px-6 py-5 flex items-center justify-between border-b border-purple-500/20" style={{ background: 'linear-gradient(90deg, rgb(var(--bg-base)), #1b1e38)' }}>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center">
               <Ghost className="w-6 h-6 text-purple-300" />
@@ -116,7 +116,7 @@ export default function LobbyScreen({
                   >
                     <span
                       className="w-3 h-3 rounded-full shrink-0 shadow"
-                      style={{ background: p.avatarColor || '#7655F5' }}
+                      style={{ background: p.avatarColor || 'rgb(var(--accent-blue))' }}
                     />
                     <span className="text-sm font-semibold text-gray-100 truncate flex-1">{p.username || 'Nyomozó'}</span>
                     {me && <span className="text-[10px] font-mono text-purple-300">te</span>}

@@ -37,20 +37,18 @@ export default function ParticipantGrid({ participants, currentUserId, onOpenSpe
             key={p.id}
             data-tile-id={camera ? p.id : undefined}
             onDoubleClick={camera ? fullscreen.toggle : undefined}
-            className={`rounded-2xl ${camera ? 'overflow-hidden' : 'p-4 sm:p-6'} flex flex-col items-center justify-center relative shadow-xl group transition-all ${
+            className={`rounded-3xl backdrop-blur-xl ${camera ? 'overflow-hidden' : 'p-4 sm:p-6'} flex flex-col items-center justify-center relative group transition-all border ${
+              isFs ? 'bg-void' : 'bg-surface-1/55'
+            } ${
+              p.isSpeaking ? 'border-accent-cyan shadow-[0_0_0_2px_rgb(var(--accent-cyan)/0.5),0_0_32px_-4px_rgb(var(--accent-cyan)/0.5)]' : 'border-white/[0.08] shadow-[0_8px_32px_-12px_rgb(var(--bg-void)/0.8)]'
+            } ${
               camera ? 'aspect-video w-full ' + (solo ? 'max-w-2xl' : 'min-h-[140px] sm:min-h-[190px]') : solo ? 'w-full max-w-md sm:max-w-lg min-h-[200px] sm:min-h-[260px]' : 'min-h-[140px] sm:min-h-[190px]'
             }`}
-            style={{
-              background: isFs ? '#000' : '#151832',
-              ...(isFs ? { aspectRatio: 'auto' } : {}),
-              border: p.isSpeaking ? '2px solid #28C997' : '1px solid rgba(125, 105, 255, 0.15)',
-              boxShadow: p.isSpeaking ? '0 0 20px rgba(40, 201, 151, 0.2)' : '0 4px 24px rgba(9, 10, 24, 0.6)'
-            }}
+            style={isFs ? { aspectRatio: 'auto' } : undefined}
           >
             {p.speedTest && (
               <div
-                className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono flex items-center gap-1 shadow cursor-pointer"
-                style={{ background: 'rgba(9, 10, 24, 0.9)', border: '1px solid rgba(125, 105, 255, 0.2)', color: '#28C997' }}
+                className="absolute top-2.5 left-2.5 sm:top-3 sm:left-3 px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono flex items-center gap-1 cursor-pointer bg-void/80 border border-white/10 text-online backdrop-blur"
                 onClick={onOpenSpeedTest}
                 title={`Ping: ${p.speedTest.ping}ms • DL: ${p.speedTest.download} Mbps • UL: ${p.speedTest.upload} Mbps`}
               >
@@ -70,14 +68,12 @@ export default function ParticipantGrid({ participants, currentUserId, onOpenSpe
                   type="button"
                   onClick={fullscreen.toggle}
                   title={isFs ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő (dupla kattintás)'}
-                  className="absolute top-2 right-2 sm:top-3 sm:right-3 p-1.5 sm:p-2 rounded-xl text-white z-10 transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                  style={{ background: 'rgba(9, 10, 24, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+                  className="absolute top-2 right-2 sm:top-3 sm:right-3 p-1.5 sm:p-2 rounded-xl text-fg z-10 transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 bg-void/70 border border-white/10 backdrop-blur-xl"
                 >
                   {isFs ? <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
                 </button>
                 <div
-                  className="absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold text-white max-w-[70%]"
-                  style={{ background: 'rgba(9, 10, 24, 0.75)', backdropFilter: 'blur(8px)' }}
+                  className="absolute bottom-2.5 left-2.5 sm:bottom-3 sm:left-3 flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-semibold text-fg max-w-[70%] bg-void/70 backdrop-blur"
                 >
                   <span className="truncate">{p.username}</span>
                   {p.id === currentUserId && <span className="font-normal opacity-70">(Te)</span>}
@@ -88,17 +84,17 @@ export default function ParticipantGrid({ participants, currentUserId, onOpenSpe
             <div className="relative mb-2.5 sm:mb-3">
               <Avatar user={p} size={compact ? 'lg' : 'xl'} speaking={p.isSpeaking} />
               {p.isSpeaking && (
-                <div className="absolute -bottom-1 -right-1 p-0.5 sm:p-1 rounded-full shadow" style={{ background: '#28C997' }}>
-                  <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-bounce text-white" />
+                <div className="absolute -bottom-1 -right-1 p-0.5 sm:p-1 rounded-full bg-accent-grad text-on-accent shadow-[0_0_14px_rgb(var(--accent-cyan)/0.6)]">
+                  <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-bounce" />
                 </div>
               )}
             </div>
 
             <div className="text-center">
-              <div className="font-semibold text-xs sm:text-sm flex items-center gap-1 justify-center" style={{ color: '#F4F3FF' }}>
+              <div className="font-semibold text-xs sm:text-sm flex items-center gap-1 justify-center text-fg px-2.5 py-1 rounded-full bg-void/40 border border-white/[0.06]">
                 <span className="truncate max-w-[120px] sm:max-w-none">{p.username}</span>
                 {p.id === currentUserId && (
-                  <span className="text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 rounded font-normal" style={{ color: '#999BBE', background: '#1B2040' }}>
+                  <span className="text-[10px] sm:text-[11px] font-normal text-fg-faint">
                     Te
                   </span>
                 )}
@@ -110,13 +106,13 @@ export default function ParticipantGrid({ participants, currentUserId, onOpenSpe
 
             <div className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 flex items-center gap-1">
               {p.isMuted && (
-                <div className="p-1 rounded-full shadow" style={{ background: 'rgba(233, 75, 100, 0.9)' }} title="Némítva">
-                  <MicOff className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white" />
+                <div className="p-1.5 rounded-full bg-danger/15 border border-danger/40 text-danger backdrop-blur" title="Némítva">
+                  <MicOff className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
                 </div>
               )}
               {p.isDeafened && (
-                <div className="p-1 rounded-full shadow" style={{ background: 'rgba(233, 75, 100, 0.9)' }} title="Süketítve">
-                  <Headphones className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white" />
+                <div className="p-1.5 rounded-full bg-danger/15 border border-danger/40 text-danger backdrop-blur" title="Süketítve">
+                  <Headphones className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
                 </div>
               )}
             </div>

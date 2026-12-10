@@ -268,21 +268,21 @@ export default function BrowserView({
     <div
       ref={containerRef}
       className={`flex-1 flex flex-col min-h-0 h-full overflow-hidden select-none ${
-        isFullscreen ? 'p-0 bg-[#090A18] fixed inset-0 z-50' : 'p-2 sm:p-4'
+        isFullscreen ? 'p-0 bg-void fixed inset-0 z-50' : 'p-2 sm:p-4'
       }`}
-      style={{ background: '#090A18' }}
+      style={{ background: 'rgb(var(--bg-void))' }}
     >
       {/* Hibaüzenet sáv */}
       {errorMessage && (
         <div
           className="mb-2 px-4 py-2.5 rounded-xl flex items-center justify-between text-xs font-semibold animate-in fade-in flex-shrink-0"
-          style={{ background: 'rgba(233, 75, 100, 0.15)', border: '1px solid rgba(233, 75, 100, 0.4)', color: '#F4F3FF' }}
+          style={{ background: 'rgb(var(--status-danger)/0.15)', border: '1px solid rgb(var(--status-danger)/0.4)', color: 'rgb(var(--text-primary))' }}
         >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#E94B64] flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-danger flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="p-2 rounded-xl text-white hover:text-white/80 flex-shrink-0">✕</button>
+          <button onClick={() => setErrorMessage(null)} className="p-2 rounded-xl text-on-accent hover:opacity-80 flex-shrink-0">✕</button>
         </div>
       )}
 
@@ -311,8 +311,8 @@ export default function BrowserView({
       <div
         className="flex-1 flex flex-col items-center justify-center min-h-0 relative overflow-hidden rounded-2xl shadow-2xl"
         style={{
-          background: '#101329',
-          border: '1px solid rgba(125, 105, 255, 0.18)'
+          background: 'rgb(var(--bg-base))',
+          border: '1px solid rgb(var(--accent-blue)/0.18)'
         }}
       >
         {/* Betöltési folyamatjelző csík */}
@@ -320,7 +320,7 @@ export default function BrowserView({
           <div className="absolute top-0 left-0 right-0 h-1 z-30 overflow-hidden bg-transparent">
             <div
               className="h-full w-full animate-pulse"
-              style={{ background: 'linear-gradient(90deg, #7655F5, #536CFF, #28C997)' }}
+              style={{ background: 'linear-gradient(90deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)), rgb(var(--status-online)))' }}
             />
           </div>
         )}
@@ -350,9 +350,9 @@ export default function BrowserView({
               />
             ) : (
               <div className="flex flex-col items-center gap-3 text-center p-6">
-                <RotateCw className="w-8 h-8 text-[#7655F5] animate-spin" />
-                <p className="text-sm font-semibold text-[#F4F3FF]">Böngésző képkocka betöltése...</p>
-                <p className="text-xs text-[#999BBE]">Kérjük várj, a szerver generálja a böngésző képet.</p>
+                <RotateCw className="w-8 h-8 text-accent-blue animate-spin" />
+                <p className="text-sm font-semibold text-fg">Böngésző képkocka betöltése...</p>
+                <p className="text-xs text-fg-muted">Kérjük várj, a szerver generálja a böngésző képet.</p>
               </div>
             )}
 
@@ -373,15 +373,15 @@ export default function BrowserView({
                   <svg
                     className="w-5 h-5 drop-shadow-md"
                     viewBox="0 0 24 24"
-                    fill={cursor.color || '#7655F5'}
+                    fill={cursor.color || 'rgb(var(--accent-blue))'}
                     stroke="white"
                     strokeWidth="1.5"
                   >
                     <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
                   </svg>
                   <span
-                    className="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow-md truncate max-w-[100px]"
-                    style={{ background: cursor.color || '#7655F5' }}
+                    className="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold text-on-accent shadow-md truncate max-w-[100px]"
+                    style={{ background: cursor.color || 'rgb(var(--accent-blue))' }}
                   >
                     {cursor.username}
                   </span>
@@ -394,9 +394,9 @@ export default function BrowserView({
               <div
                 className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl text-xs font-semibold backdrop-blur-md pointer-events-none z-30"
                 style={{
-                  background: 'rgba(21, 24, 50, 0.85)',
-                  border: '1px solid rgba(125, 105, 255, 0.25)',
-                  color: '#999BBE'
+                  background: 'rgb(var(--surface-1)/0.85)',
+                  border: '1px solid rgb(var(--accent-blue)/0.25)',
+                  color: 'rgb(var(--text-muted))'
                 }}
               >
                 🎮 Kijelölt irányítási mód aktív. Csak az irányító vezérelheti a böngészőt.
@@ -407,9 +407,9 @@ export default function BrowserView({
               <div
                 className="absolute top-4 right-4 px-3 py-1.5 rounded-xl text-xs font-medium backdrop-blur-md pointer-events-none z-30 animate-pulse"
                 style={{
-                  background: 'rgba(21, 24, 50, 0.75)',
-                  border: '1px solid rgba(125, 105, 255, 0.2)',
-                  color: '#F4F3FF'
+                  background: 'rgb(var(--surface-1)/0.75)',
+                  border: '1px solid rgb(var(--accent-blue)/0.2)',
+                  color: 'rgb(var(--text-primary))'
                 }}
               >
                 💡 Kattints a felületre a billentyűzet fókuszálásához!

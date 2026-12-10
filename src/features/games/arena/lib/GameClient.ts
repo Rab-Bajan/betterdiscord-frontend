@@ -138,8 +138,10 @@ const PICKUP_COLORS: Readonly<Record<string, string>> = { medkit: '#34d399', arm
 export const DEFAULT_BINDINGS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', sprint: 'ShiftLeft', ability: 'KeyQ', interact: 'KeyE', emote: 'KeyT' };
 export const BINDINGS_KEY = 'sudswar_keys';
 export const SOUND_KEY = 'sudswar_sound';
+export const QUALITY_KEY = 'sudswar_quality';
+export const VOICE_KEY = 'sudswar_voice';
 
-function loadBindings(): KeyBindings {
+export function loadBindings(): KeyBindings {
   try {
     return { ...DEFAULT_BINDINGS, ...JSON.parse(localStorage.getItem(BINDINGS_KEY) || '{}') };
   } catch {
@@ -147,7 +149,7 @@ function loadBindings(): KeyBindings {
   }
 }
 
-function soundEnabled(): boolean {
+export function soundEnabled(): boolean {
   try {
     return localStorage.getItem(SOUND_KEY) !== 'off';
   } catch {

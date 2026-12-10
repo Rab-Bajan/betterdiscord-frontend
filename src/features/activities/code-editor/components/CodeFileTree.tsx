@@ -33,20 +33,20 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
       <div className="w-full">
         {!isRoot && (
           <div
-            className={`flex items-center justify-between py-1 px-2 rounded-md hover:bg-shark-elevated-hover/60 cursor-pointer group text-xs text-shark-text transition`}
+            className={`flex items-center justify-between py-1 px-2 rounded-md hover:bg-surface-3/60 cursor-pointer group text-xs text-fg transition`}
             style={{ paddingLeft: `${depth * 12 + 6}px` }}
             onClick={() => onToggleFolder(node.id)}
           >
             <div className="flex items-center gap-1.5 truncate">
               {isExpanded ? (
-                <ChevronDown className="w-3.5 h-3.5 text-shark-muted flex-shrink-0" />
+                <ChevronDown className="w-3.5 h-3.5 text-fg-muted flex-shrink-0" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-shark-muted flex-shrink-0" />
+                <ChevronRight className="w-3.5 h-3.5 text-fg-muted flex-shrink-0" />
               )}
               {isExpanded ? (
-                <FolderOpen className="w-4 h-4 text-shark-purple flex-shrink-0" />
+                <FolderOpen className="w-4 h-4 text-accent-blue flex-shrink-0" />
               ) : (
-                <Folder className="w-4 h-4 text-shark-purple flex-shrink-0" />
+                <Folder className="w-4 h-4 text-accent-blue flex-shrink-0" />
               )}
               <span className="truncate font-medium">{node.name}</span>
             </div>
@@ -60,9 +60,9 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
                   e.stopPropagation();
                   onCreate('file', node.id);
                 }}
-                className="p-1 hover:text-white rounded transition"
+                className="p-1 hover:text-fg rounded transition"
               >
-                <FilePlus className="w-3 h-3 text-shark-muted" />
+                <FilePlus className="w-3 h-3 text-fg-muted" />
               </button>
               <button
                 type="button"
@@ -71,9 +71,9 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
                   e.stopPropagation();
                   onCreate('folder', node.id);
                 }}
-                className="p-1 hover:text-white rounded transition"
+                className="p-1 hover:text-fg rounded transition"
               >
-                <FolderPlus className="w-3 h-3 text-shark-muted" />
+                <FolderPlus className="w-3 h-3 text-fg-muted" />
               </button>
               <button
                 type="button"
@@ -82,17 +82,17 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
                   e.stopPropagation();
                   onRename(node);
                 }}
-                className="p-1 hover:text-white rounded transition"
+                className="p-1 hover:text-fg rounded transition"
               >
-                <Edit2 className="w-3 h-3 text-shark-muted" />
+                <Edit2 className="w-3 h-3 text-fg-muted" />
               </button>
               <button
                 type="button"
                 title="Törlés"
                 onClick={(e) => onDelete(node, e)}
-                className="p-1 hover:text-shark-red rounded transition"
+                className="p-1 hover:text-danger rounded transition"
               >
-                <Trash2 className="w-3 h-3 text-shark-muted" />
+                <Trash2 className="w-3 h-3 text-fg-muted" />
               </button>
             </div>
           </div>
@@ -114,8 +114,8 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
     <div
       className={`flex items-center justify-between py-1 px-2 rounded-md cursor-pointer group text-xs transition ${
         isActive
-          ? 'bg-shark-elevated text-white font-medium'
-          : 'text-shark-muted hover:bg-shark-elevated-hover/50 hover:text-shark-text'
+          ? 'bg-accent-blue/15 border border-accent-blue/40 text-fg font-medium'
+          : 'text-fg-muted hover:bg-surface-3/50 hover:text-fg'
       }`}
       style={{ paddingLeft: `${depth * 12 + 18}px` }}
       onClick={() => onOpenFile(node)}
@@ -134,17 +134,17 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
             e.stopPropagation();
             onRename(node);
           }}
-          className="p-1 hover:text-white rounded transition"
+          className="p-1 hover:text-fg rounded transition"
         >
-          <Edit2 className="w-3 h-3 text-shark-muted" />
+          <Edit2 className="w-3 h-3 text-fg-muted" />
         </button>
         <button
           type="button"
           title="Törlés"
           onClick={(e) => onDelete(node, e)}
-          className="p-1 hover:text-shark-red rounded transition"
+          className="p-1 hover:text-danger rounded transition"
         >
-          <Trash2 className="w-3 h-3 text-shark-muted" />
+          <Trash2 className="w-3 h-3 text-fg-muted" />
         </button>
       </div>
     </div>

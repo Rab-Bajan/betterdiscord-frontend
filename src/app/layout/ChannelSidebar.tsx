@@ -4,13 +4,12 @@ import {
   Mic,
   MicOff,
   Headphones,
-  LogOut,
-  ChevronDown,
   Settings,
-  Radio,
   MessageSquare,
   BarChart3,
-  X
+  X,
+  Swords,
+  Ghost
 } from 'lucide-react';
 import VoiceChannelItem from './VoiceChannelItem';
 import VoiceConnectedBar from '../../features/voice-room/components/VoiceConnectedBar';
@@ -53,8 +52,8 @@ interface ChannelSidebarProps {
   activeDmPartnerId?: string | null | undefined;
   onSelectDmPartner?: (partner: DmPartner) => void;
   onOpenProfile: () => void;
-  onLogout: () => void;
   onCloseMobile?: () => void;
+  onlineCount?: number;
 }
 
 export default function ChannelSidebar({
@@ -90,145 +89,55 @@ export default function ChannelSidebar({
   activeDmPartnerId = null,
   onSelectDmPartner,
   onOpenProfile,
-  onLogout,
-  onCloseMobile
+  onCloseMobile,
+  onlineCount
 }: ChannelSidebarProps) {
+  const voiceCount = Object.values(voiceStates).reduce((n, list) => n + list.length, 0);
   const currentVoiceObj = voiceChannels.find(vc => vc.id === activeVoiceChannel);
 
   return (
-    <div className="w-72 max-w-full md:w-64 flex flex-col h-full select-none flex-shrink-0" style={{ background: '#101329', borderRight: '1px solid rgba(125, 105, 255, 0.12)' }}>
-      {/* SharkVoic Logo Header */}
-      <div className="h-14 px-4 flex items-center justify-between font-bold cursor-pointer transition" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
-        <div className="flex items-center gap-2.5 truncate min-w-0">
-          {/* Shark fin SVG */}
-          <svg width="26" height="26" viewBox="0 0 40 40" fill="none" className="flex-shrink-0">
-            <path d="M5 32 L18 8 L22 20 L30 14 L35 32 Z" fill="#7655F5" opacity="0.9"/>
-            <path d="M18 8 L22 20 L30 14" fill="none" stroke="#536CFF" strokeWidth="1.5"/>
-            <ellipse cx="20" cy="30" rx="15" ry="3" fill="#536CFF" opacity="0.3"/>
-          </svg>
-          <span className="font-black tracking-tight text-base" style={{ color: '#F4F3FF' }}>SharkVoic</span>
+    <div className="w-72 max-w-full md:w-64 flex flex-col h-full select-none flex-shrink-0 bg-ground/80 backdrop-blur-xl border-r border-white/[0.08]">
+      {/* Brand header */}
+      <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.06]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-accent-grad text-on-accent flex items-center justify-center font-black text-lg flex-shrink-0 shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]">S</div>
+          <div className="min-w-0">
+            <div className="font-black tracking-tight text-base text-fg leading-tight">SharkVoic</div>
+            {onlineCount !== undefined && (
+              <div className="text-[11px] text-fg-muted leading-tight flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-online" />
+                {onlineCount} online{voiceCount > 0 && ` · ${voiceCount} hangban`}
+              </div>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          {onCloseMobile && (
-            <button
-              onClick={onCloseMobile}
-              title="Menü bezárása"
-              className="p-2 rounded-xl md:hidden text-shark-muted hover:text-white hover:bg-shark-elevated transition"
-              style={{ color: '#F4F3FF', background: '#1B2040' }}
-            >
-              <X className="w-6 h-6" />
-            </button>
-          )}
-          <ChevronDown className="w-4 h-4 hidden md:block flex-shrink-0" style={{ color: '#999BBE' }} />
-        </div>
+        {onCloseMobile && (
+          <button
+            onClick={onCloseMobile}
+            title="Menü bezárása"
+            className="p-2 rounded-xl md:hidden text-fg hover:bg-surface-3 bg-surface-2 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Channels List */}
-      <div className="flex-1 overflow-y-auto px-2 py-4 space-y-5">
-        {/* Eszközök */}
-        {(onOpenAnalysis || onOpenEmpire || onOpenPhobia) && (
-          <div>
-            <div className="px-2 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#999BBE' }}>Eszközök</span>
-            </div>
-            {onOpenAnalysis && (
-            <button
-              onClick={onOpenAnalysis}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
-              style={{
-                background: isAnalysisActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isAnalysisActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isAnalysisActive ? '2px solid #7655F5' : '2px solid transparent'
-              }}
-              onMouseOver={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
-            >
-              <BarChart3 className="w-4 h-4 flex-shrink-0" style={{ color: isAnalysisActive ? '#7655F5' : '#999BBE' }} />
-              <span className="truncate font-medium">Játszma elemzés</span>
-              <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(125, 105, 255, 0.2)', color: '#999BBE' }}>♟</span>
-            </button>
-            )}
-            {onOpenEmpire && (
-            <button
-              onClick={onOpenEmpire}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
-              style={{
-                background: isEmpireActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isEmpireActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isEmpireActive ? '2px solid #7655F5' : '2px solid transparent'
-              }}
-              onMouseOver={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
-            >
-              <span className="w-4 h-4 flex-shrink-0 text-sm leading-4 text-center">⚔️</span>
-              <span className="truncate font-medium">MiskolcEmpire</span>
-              {Object.values(empireSessions || {}).some((s) => s?.active) && (
-                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }} title="Valahol épp folyik egy meccs"></span>
-              )}
-            </button>
-            )}
-            {onOpenPhobia && (
-            <button
-              onClick={onOpenPhobia}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
-              style={{
-                background: isPhobiaActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isPhobiaActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isPhobiaActive ? '2px solid #7655F5' : '2px solid transparent'
-              }}
-              onMouseOver={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
-            >
-              <span className="w-4 h-4 flex-shrink-0 text-sm leading-4 text-center">🔦</span>
-              <span className="truncate font-medium">MiskolcPhobia</span>
-              {Object.values(phobiaSessions || {}).some((s) => s?.active) && (
-                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }} title="Valahol épp folyik egy szellemvadászat"></span>
-              )}
-            </button>
-            )}
-          </div>
-        )}
-
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {/* Szöveges csatornák */}
         <div>
-          <div className="flex items-center justify-between px-2 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#999BBE' }}>
-              Szobák
-            </span>
-          </div>
+          <SectionLabel>Szöveges csatornák</SectionLabel>
           <div className="space-y-0.5">
-            {textChannels.map((ch) => {
-              const isActive = activeTextChannel === ch.id;
-              return (
-                <button
-                  key={ch.id}
-                  onClick={() => onSelectTextChannel(ch.id)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm transition-all group"
-                  style={{
-                    background: isActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                    color: isActive ? '#F4F3FF' : '#999BBE',
-                    borderLeft: isActive ? '2px solid #7655F5' : '2px solid transparent',
-                  }}
-                  onMouseOver={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-                  onMouseOut={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
-                >
-                  <Hash className="w-4 h-4 flex-shrink-0" style={{ color: isActive ? '#7655F5' : '#999BBE' }} />
-                  <span className="truncate font-medium" title={ch.name}>{ch.name}</span>
-                </button>
-              );
-            })}
+            {textChannels.map((ch) => (
+              <NavRow key={ch.id} active={activeTextChannel === ch.id} onClick={() => onSelectTextChannel(ch.id)} icon={<Hash className="w-4 h-4" />} label={ch.name} />
+            ))}
           </div>
         </div>
 
         {/* Hangcsatornák (VoIP) */}
         <div>
-          <div className="flex items-center justify-between px-2 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5" style={{ color: '#999BBE' }}>
-              <Radio className="w-3 h-3" style={{ color: '#28C997' }} />
-              Hangcsatornák
-            </span>
-          </div>
-          <div className="space-y-1">
+          <SectionLabel>Hangcsatornák</SectionLabel>
+          <div className="space-y-1.5">
             {voiceChannels.map((vc) => (
               <VoiceChannelItem
                 key={vc.id}
@@ -249,54 +158,66 @@ export default function ChannelSidebar({
               />
             ))}
           </div>
-
-          {/* Direct Messages (Privát Üzenetek) Szekció */}
-          {dmPartners && dmPartners.length > 0 && (
-            <div className="mt-5">
-              <div className="px-2 mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider" style={{ color: '#999BBE' }}>
-                <div className="flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-[#7655F5]" />
-                  <span>Közvetlen Üzenetek</span>
-                </div>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1B2040] text-[#999BBE]">
-                  {dmPartners.length}
-                </span>
-              </div>
-
-              <div className="space-y-1">
-                {dmPartners.map((partner) => {
-                  const isSelected = activeDmPartnerId === partner.id;
-                  return (
-                    <button
-                      key={partner.id}
-                      onClick={() => onSelectDmPartner && onSelectDmPartner(partner)}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer group"
-                      style={{
-                        background: isSelected ? 'linear-gradient(135deg, rgba(118, 85, 245, 0.25), rgba(83, 108, 255, 0.25))' : 'transparent',
-                        color: isSelected ? '#F4F3FF' : '#999BBE',
-                        border: isSelected ? '1px solid rgba(118, 85, 245, 0.35)' : '1px solid transparent'
-                      }}
-                      onMouseOver={e => { if (!isSelected) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-                      onMouseOut={e => { if (!isSelected) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <Avatar user={partner} size="sm" status="online" badgeBorderColor="#101329" />
-                        <span className="truncate font-medium" title={partner.username}>{partner.username}</span>
-                      </div>
-
-                      {partner.hasUnread && (
-                        <span className="w-2 h-2 rounded-full bg-[#E94B64] animate-pulse flex-shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
+
+        {/* Játékok / eszközök */}
+        {(onOpenAnalysis || onOpenEmpire || onOpenPhobia) && (
+          <div>
+            <SectionLabel>Játékok</SectionLabel>
+            <div className="space-y-0.5">
+              {onOpenEmpire && (
+                <NavRow
+                  active={isEmpireActive}
+                  onClick={onOpenEmpire}
+                  icon={<Chip tone="warn"><Swords className="w-4 h-4" /></Chip>}
+                  label="MiskolcEmpire"
+                  trailing={Object.values(empireSessions || {}).some((s) => s?.active) && (
+                    <span className="ml-auto w-2 h-2 rounded-full bg-online animate-pulse" title="Valahol épp folyik egy meccs" />
+                  )}
+                />
+              )}
+              {onOpenPhobia && (
+                <NavRow
+                  active={isPhobiaActive}
+                  onClick={onOpenPhobia}
+                  icon={<Chip tone="indigo"><Ghost className="w-4 h-4" /></Chip>}
+                  label="MiskolcPhobia"
+                  trailing={Object.values(phobiaSessions || {}).some((s) => s?.active) && (
+                    <span className="ml-auto w-2 h-2 rounded-full bg-online animate-pulse" title="Valahol épp folyik egy szellemvadászat" />
+                  )}
+                />
+              )}
+              {onOpenAnalysis && (
+                <NavRow active={isAnalysisActive} onClick={onOpenAnalysis} icon={<Chip tone="cyan"><BarChart3 className="w-4 h-4" /></Chip>} label="Játszma elemzés" />
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Direct Messages (Privát Üzenetek) */}
+        {dmPartners && dmPartners.length > 0 && (
+          <div>
+            <SectionLabel>
+              <MessageSquare className="w-3 h-3" /> Közvetlen üzenetek
+              <span className="ml-auto text-[10px] px-1.5 rounded-full bg-surface-2 text-fg-muted">{dmPartners.length}</span>
+            </SectionLabel>
+            <div className="space-y-0.5">
+              {dmPartners.map((partner) => (
+                <NavRow
+                  key={partner.id}
+                  active={activeDmPartnerId === partner.id}
+                  onClick={() => onSelectDmPartner && onSelectDmPartner(partner)}
+                  icon={<Avatar user={partner} size="sm" status="online" badgeBorderColor="rgb(var(--bg-base))" />}
+                  label={partner.username}
+                  trailing={partner.hasUnread && <span className="ml-auto w-2 h-2 rounded-full bg-danger animate-pulse flex-shrink-0" />}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Voice Connection Bar (if connected) */}
+      {/* Voice Connection card (if connected) */}
       {activeVoiceChannel && (
         <VoiceConnectedBar
           channelName={currentVoiceObj ? currentVoiceObj.name : 'Hang'}
@@ -308,70 +229,71 @@ export default function ChannelSidebar({
       )}
 
       {/* Bottom User Bar */}
-      <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1" style={{ borderTop: '1px solid rgba(125, 105, 255, 0.12)', background: '#090A18' }}>
-        <div 
+      <div className="px-3 py-2.5 flex items-center justify-between gap-1 border-t border-white/[0.06] bg-void/60">
+        <div
           onClick={onOpenProfile}
           title="Kattints a profilod szerkesztéséhez"
-          className="flex items-center gap-2.5 min-w-[96px] flex-1 mr-1 cursor-pointer group"
+          className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer group"
         >
-          <Avatar user={user} size="md" status="online" badgeBorderColor="#090A18" className="transition-transform group-hover:scale-105" />
+          <Avatar user={user} size="md" status="online" badgeBorderColor="rgb(var(--bg-void))" className="transition-transform group-hover:scale-105" />
           <div className="min-w-0">
-            <div className="text-sm font-semibold truncate leading-tight group-hover:text-[#7655F5] transition" title={user.username} style={{ color: '#F4F3FF' }}>
-              {user.username}
-            </div>
-            <div className="text-[11px] leading-tight" style={{ color: '#28C997' }}>
-              Online
-            </div>
+            <div className="text-sm font-semibold truncate leading-tight text-fg group-hover:text-accent-cyan transition" title={user.username}>{user.username}</div>
+            <div className="text-[11px] leading-tight text-online">Online</div>
           </div>
         </div>
 
-        {/* User Controls: Mic, Headphones, Settings, Logout */}
-        <div className="flex items-center gap-0.5 flex-shrink-0 ml-auto">
-          <button
-            onClick={onToggleMute}
-            title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
-            className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: isMuted ? '#E94B64' : '#999BBE' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'}
-            onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-          >
+        <div className="flex items-center gap-0.5 flex-shrink-0">
+          <FootBtn onClick={onToggleMute} title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'} danger={isMuted}>
             {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-          </button>
-
-          <button
-            onClick={onToggleDeafen}
-            title={isDeafened ? 'Süketítés feloldása' : 'Süketítés (hangok némítása)'}
-            className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: isDeafened ? '#E94B64' : '#999BBE' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'}
-            onMouseOut={e => e.currentTarget.style.background = 'transparent'}
-          >
+          </FootBtn>
+          <FootBtn onClick={onToggleDeafen} title={isDeafened ? 'Süketítés feloldása' : 'Süketítés (hangok némítása)'} danger={isDeafened}>
             <Headphones className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={onOpenProfile}
-            title="Profil beállítások / Szerkesztés"
-            className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; e.currentTarget.style.color = '#7655F5'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; }}
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={onLogout}
-            title="Kijelentkezés"
-            className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; e.currentTarget.style.color = '#E94B64'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; }}
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          </FootBtn>
+          <FootBtn onClick={onOpenProfile} title="Beállítások (kijelentkezés is itt)"><Settings className="w-4 h-4" /></FootBtn>
         </div>
       </div>
     </div>
+  );
+}
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <div className="px-2 mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-fg-faint">{children}</div>;
+}
+
+const CHIP_TONE = { warn: 'bg-warn/15 text-warn', indigo: 'bg-accent-indigo/20 text-accent-indigo', cyan: 'bg-accent-cyan/15 text-accent-cyan' };
+// Colored icon chip for game rows
+function Chip({ tone, children }: { tone: keyof typeof CHIP_TONE; children: React.ReactNode }) {
+  return <span className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${CHIP_TONE[tone]}`}>{children}</span>;
+}
+
+// Sidebar row: active = glass pill with glow border
+function NavRow({ active, onClick, icon, label, trailing }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; trailing?: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full flex items-center gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm text-left transition-all border ${
+        active
+          ? 'bg-accent-blue/20 border-accent-blue/50 text-fg shadow-[0_0_18px_-6px_rgb(var(--accent-blue)/0.7)]'
+          : 'border-transparent text-fg-muted hover:bg-accent-blue/10 hover:text-fg'
+      }`}
+    >
+      <span className={`flex-shrink-0 flex items-center ${active ? 'text-accent-cyan' : ''}`}>{icon}</span>
+      <span className="truncate font-medium" title={label}>{label}</span>
+      {trailing}
+    </button>
+  );
+}
+
+function FootBtn({ onClick, title, danger = false, hoverDanger = false, children }: { onClick: () => void; title: string; danger?: boolean; hoverDanger?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer hover:bg-accent-blue/15 ${
+        danger ? 'text-danger' : hoverDanger ? 'text-fg-muted hover:text-danger' : 'text-fg-muted hover:text-fg'
+      }`}
+    >
+      {children}
+    </button>
   );
 }

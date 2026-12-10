@@ -13,26 +13,26 @@ export default function AnalysisProgress({ progress, game, onCancel }: AnalysisP
   const percent = progress?.percent ?? 0;
 
   return (
-    <div className="max-w-xl w-full mx-auto rounded-2xl p-5 space-y-3" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }} role="status" aria-live="polite">
+    <div className="max-w-xl w-full mx-auto rounded-2xl p-5 space-y-3" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }} role="status" aria-live="polite">
       <div className="flex items-center gap-2">
-        <Loader2 className="w-5 h-5 animate-spin" style={{ color: '#7655F5' }} />
-        <strong style={{ color: '#F4F3FF' }}>{queued ? 'Várakozás a sorban…' : 'Elemzés folyamatban…'}</strong>
+        <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'rgb(var(--accent-blue))' }} />
+        <strong style={{ color: 'rgb(var(--text-primary))' }}>{queued ? 'Várakozás a sorban…' : 'Elemzés folyamatban…'}</strong>
       </div>
-      {game && <div className="text-xs" style={{ color: '#999BBE' }}>{game.white.name} vs {game.black.name}</div>}
+      {game && <div className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{game.white.name} vs {game.black.name}</div>}
 
       <div
         className="h-3 rounded-full overflow-hidden"
-        style={{ background: '#101329' }}
+        style={{ background: 'rgb(var(--bg-base))' }}
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-label="Elemzés haladása"
       >
-        <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${percent}%`, background: 'linear-gradient(90deg, #7655F5, #536CFF)' }} />
+        <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${percent}%`, background: 'linear-gradient(90deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }} />
       </div>
 
-      <div className="flex items-center justify-between text-xs" style={{ color: '#999BBE' }}>
+      <div className="flex items-center justify-between text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
         <span>
           {queued
             ? `${progress?.queuePosition}. a sorban`
@@ -45,7 +45,7 @@ export default function AnalysisProgress({ progress, game, onCancel }: AnalysisP
         type="button"
         onClick={onCancel}
         className="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition"
-        style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.25)' }}
+        style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
       >
         <X className="w-3.5 h-3.5" /> Megszakítás
       </button>

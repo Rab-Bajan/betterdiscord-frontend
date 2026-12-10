@@ -35,7 +35,7 @@ export default function MiskolcEmpireView({ socket, currentUser, channelId = nul
   const inGame = m.phase === 'playing' || m.phase === 'ended';
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col h-full relative overflow-hidden" style={{ background: '#090A18', color: '#F4F3FF' }}>
+    <div className="flex-1 min-w-0 flex flex-col h-full relative overflow-hidden" style={{ background: 'rgb(var(--bg-void))', color: 'rgb(var(--text-primary))' }}>
       {inGame ? (
         <div className="flex-1 relative min-h-0">
           <EmpireCanvas3D store={store} onCommand={m.command} />

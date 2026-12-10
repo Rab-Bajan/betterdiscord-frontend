@@ -36,8 +36,8 @@ const PRESETS = [
   { id: 'deep', label: 'Mély', depth: 18, hint: 'lassabb' }
 ];
 
-const inputStyle = { background: '#101329', border: '1px solid rgba(125, 105, 255, 0.25)', color: '#F4F3FF' };
-const cardStyle = { background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' };
+const inputStyle = { background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.25)', color: 'rgb(var(--text-primary))' };
+const cardStyle = { background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' };
 
 export default function ImportPanel({ phase, imported, error, onImport, onStart, settings, onSettingsChange }: ImportPanelProps) {
   const [mode, setMode] = useState<ImportMode>('url');
@@ -58,7 +58,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
   return (
     <div className="space-y-4 max-w-2xl w-full mx-auto">
       <form onSubmit={submit} className="rounded-2xl p-4 sm:p-5 space-y-3" style={cardStyle}>
-        <div className="flex items-center gap-1 p-1 rounded-xl w-fit" style={{ background: '#101329' }} role="tablist">
+        <div className="flex items-center gap-1 p-1 rounded-xl w-fit" style={{ background: 'rgb(var(--bg-base))' }} role="tablist">
           {MODES.map(([id, Icon, label]) => (
             <button
               key={id}
@@ -67,7 +67,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
               aria-selected={mode === id}
               onClick={() => setMode(id)}
               className="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
-              style={{ background: mode === id ? '#7655F5' : 'transparent', color: mode === id ? '#fff' : '#999BBE' }}
+              style={{ background: mode === id ? 'rgb(var(--accent-blue))' : 'transparent', color: mode === id ? '#fff' : 'rgb(var(--text-muted))' }}
             >
               <Icon className="w-3.5 h-3.5" /> {label}
             </button>
@@ -76,7 +76,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
 
         {mode === 'url' ? (
           <div className="space-y-2">
-            <label htmlFor="analysis-url" className="text-xs font-semibold" style={{ color: '#999BBE' }}>
+            <label htmlFor="analysis-url" className="text-xs font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
               Illeszd be egy Chess.com játszma linkjét (élő vagy levelezési)
             </label>
             <input
@@ -91,13 +91,13 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
               autoComplete="off"
               spellCheck={false}
             />
-            <button type="button" onClick={() => setUrl(EXAMPLE_URL)} className="text-xs underline" style={{ color: '#7655F5' }}>
+            <button type="button" onClick={() => setUrl(EXAMPLE_URL)} className="text-xs underline" style={{ color: 'rgb(var(--accent-blue))' }}>
               Példa játszma betöltése
             </button>
           </div>
         ) : (
           <div className="space-y-2">
-            <label htmlFor="analysis-pgn" className="text-xs font-semibold" style={{ color: '#999BBE' }}>
+            <label htmlFor="analysis-pgn" className="text-xs font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
               PGN szöveg (a Chess.com-on: Megosztás → PGN)
             </label>
             <textarea
@@ -117,19 +117,19 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
           type="submit"
           disabled={busy || !canSubmit}
           className="px-4 py-2.5 rounded-xl text-sm font-bold text-white flex items-center gap-2 transition disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)' }}
+          style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
         >
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
           {busy ? 'Importálás…' : 'Importálás'}
         </button>
 
         {phase === 'error' && error && (
-          <div className="flex items-start gap-2 rounded-xl p-3 text-sm" style={{ background: 'rgba(233, 75, 100, 0.1)', border: '1px solid rgba(233, 75, 100, 0.35)', color: '#F4F3FF' }} role="alert">
-            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: '#E94B64' }} />
+          <div className="flex items-start gap-2 rounded-xl p-3 text-sm" style={{ background: 'rgba(233, 75, 100, 0.1)', border: '1px solid rgba(233, 75, 100, 0.35)', color: 'rgb(var(--text-primary))' }} role="alert">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'rgb(var(--status-danger))' }} />
             <div>
               <div>{error.message}</div>
               {error.canPastePgn && mode === 'url' && (
-                <button type="button" onClick={() => setMode('pgn')} className="mt-1 text-xs underline" style={{ color: '#7655F5' }}>
+                <button type="button" onClick={() => setMode('pgn')} className="mt-1 text-xs underline" style={{ color: 'rgb(var(--accent-blue))' }}>
                   Inkább PGN-t illesztek be
                 </button>
               )}
@@ -141,20 +141,20 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
       {game && (
         <div className="rounded-2xl p-4 sm:p-5 space-y-4" style={cardStyle}>
           <div>
-            <div className="text-xs uppercase tracking-wider font-semibold" style={{ color: '#999BBE' }}>Importált játszma</div>
-            <div className="text-base font-bold mt-1" style={{ color: '#F4F3FF' }}>
-              {game.white.name} {game.white.rating ? `(${game.white.rating})` : ''} <span style={{ color: '#999BBE' }}>vs</span> {game.black.name} {game.black.rating ? `(${game.black.rating})` : ''}
+            <div className="text-xs uppercase tracking-wider font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>Importált játszma</div>
+            <div className="text-base font-bold mt-1" style={{ color: 'rgb(var(--text-primary))' }}>
+              {game.white.name} {game.white.rating ? `(${game.white.rating})` : ''} <span style={{ color: 'rgb(var(--text-muted))' }}>vs</span> {game.black.name} {game.black.rating ? `(${game.black.rating})` : ''}
             </div>
-            <div className="text-xs mt-1" style={{ color: '#999BBE' }}>
+            <div className="text-xs mt-1" style={{ color: 'rgb(var(--text-muted))' }}>
               {[resultLabel(game.result), game.termination, `${Math.ceil(game.plies / 2)} lépés`, game.date, game.timeControl ? `időkontroll: ${game.timeControl}` : null].filter(Boolean).join(' · ')}
             </div>
-            <div className="text-[11px] mt-1" style={{ color: '#999BBE' }}>
+            <div className="text-[11px] mt-1" style={{ color: 'rgb(var(--text-muted))' }}>
               Forrás: {imported.source === 'chess.com-official' ? 'Chess.com hivatalos PGN' : imported.source === 'chess.com-callback' ? 'Chess.com játékadatok' : 'beillesztett PGN'}
             </div>
           </div>
 
           <fieldset className="space-y-3">
-            <legend className="text-xs uppercase tracking-wider font-semibold mb-1" style={{ color: '#999BBE' }}>Elemzési beállítások</legend>
+            <legend className="text-xs uppercase tracking-wider font-semibold mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Elemzési beállítások</legend>
 
             <div className="flex flex-wrap gap-2">
               {PRESETS.map((preset) => {
@@ -165,7 +165,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
                     type="button"
                     onClick={() => set({ depth: preset.depth, movetimeMs: '' })}
                     className="px-3 py-1.5 rounded-xl text-xs font-semibold transition"
-                    style={{ background: active ? '#7655F5' : '#1B2040', color: active ? '#fff' : '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.25)' }}
+                    style={{ background: active ? 'rgb(var(--accent-blue))' : 'rgb(var(--surface-2))', color: active ? '#fff' : 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
                   >
                     {preset.label} <span style={{ opacity: 0.7 }}>(d{preset.depth} · {preset.hint})</span>
                   </button>
@@ -174,19 +174,19 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <label className="text-[11px] font-semibold" style={{ color: '#999BBE' }}>
+              <label className="text-[11px] font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
                 Mélység (6–24)
                 <input type="number" min="6" max="24" value={settings.depth} onChange={(e) => set({ depth: e.target.value })} className="mt-1 w-full px-2.5 py-1.5 rounded-lg text-sm outline-none" style={inputStyle} />
               </label>
-              <label className="text-[11px] font-semibold" style={{ color: '#999BBE' }}>
+              <label className="text-[11px] font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
                 Idő / állás (ms)
                 <input type="number" min="50" max="10000" step="50" placeholder="nincs" value={settings.movetimeMs} onChange={(e) => set({ movetimeMs: e.target.value })} className="mt-1 w-full px-2.5 py-1.5 rounded-lg text-sm outline-none" style={inputStyle} />
               </label>
-              <label className="text-[11px] font-semibold" style={{ color: '#999BBE' }}>
+              <label className="text-[11px] font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
                 Vonalak (2–5)
                 <input type="number" min="2" max="5" value={settings.multipv} onChange={(e) => set({ multipv: e.target.value })} className="mt-1 w-full px-2.5 py-1.5 rounded-lg text-sm outline-none" style={inputStyle} />
               </label>
-              <label className="text-[11px] font-semibold" style={{ color: '#999BBE' }}>
+              <label className="text-[11px] font-semibold" style={{ color: 'rgb(var(--text-muted))' }}>
                 Motor
                 <select value={settings.engine} onChange={(e) => set({ engine: e.target.value })} className="mt-1 w-full px-2.5 py-1.5 rounded-lg text-sm outline-none" style={inputStyle}>
                   <option value="full">Teljes (erősebb)</option>
@@ -194,7 +194,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
                 </select>
               </label>
             </div>
-            <p className="text-[11px]" style={{ color: '#999BBE' }}>
+            <p className="text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>
               Ha mélységet és időt is megadsz, a keresés a kettő közül az előbb teljesülőnél áll meg. A több vonal a „Nagyszerű” és „Zseniális” lépések felismeréséhez kell.
             </p>
           </fieldset>
@@ -203,7 +203,7 @@ export default function ImportPanel({ phase, imported, error, onImport, onStart,
             type="button"
             onClick={onStart}
             className="px-5 py-2.5 rounded-xl text-sm font-bold text-white flex items-center gap-2 transition active:scale-95"
-            style={{ background: 'linear-gradient(135deg, #28C997, #1BACA6)' }}
+            style={{ background: 'linear-gradient(135deg, rgb(var(--status-online)), #1BACA6)' }}
           >
             <Play className="w-4 h-4 fill-current" /> Elemzés indítása
           </button>

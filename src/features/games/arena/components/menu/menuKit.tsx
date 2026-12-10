@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { isRecord } from '../../../../../shared/lib/guards';
 import { GameRpc, type TimeoutSocket } from '../../lib/GameRpc';
 
-export const card = { background: '#151832', border: '1px solid rgba(125, 105, 255, 0.18)' };
+export const card = { background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.18)' };
 export const RARITY_COLORS: Readonly<Record<string, string>> = { common: '#9ca3af', uncommon: '#4ade80', rare: '#60a5fa', epic: '#c084fc', legendary: '#fbbf24', mythic: '#f472b6', secret: '#f87171' };
 export const CURRENCY_LABELS: Readonly<Record<string, string>> = { coins: '🪙 érme', gems: '💎 drágakő', war_tokens: '⚔️ háborús zseton', season_tokens: '🍂 évszak zseton' };
 export const RANK_LABELS: Readonly<Record<string, string>> = { leader: 'Vezető', co_leader: 'Társvezető', officer: 'Tiszt', member: 'Tag', recruit: 'Újonc' };
@@ -23,7 +23,7 @@ interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Btn = ({ children, kind = 'primary', ...props }: BtnProps) => (
-  <button type="button" {...props} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition disabled:opacity-40 ${props.className || ''}`} style={{ background: kind === 'primary' ? 'linear-gradient(135deg, #7655F5, #536CFF)' : kind === 'danger' ? '#E94B64' : '#1B2040', color: '#fff' }}>
+  <button type="button" {...props} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition disabled:opacity-40 ${props.className || ''}`} style={{ background: kind === 'primary' ? 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' : kind === 'danger' ? 'rgb(var(--status-danger))' : 'rgb(var(--surface-2))', color: '#fff' }}>
     {children}
   </button>
 );
@@ -41,8 +41,8 @@ export const Card = ({ title, children, right }: CardProps) => (
   </div>
 );
 
-export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={`px-2 py-1.5 rounded-lg text-xs outline-none min-w-0 select-text ${props.className || ''}`} style={{ background: '#1B2040', color: '#F4F3FF' }} />;
-export const Muted = ({ children }: { children: ReactNode }) => <p className="text-xs" style={{ color: '#999BBE' }}>{children}</p>;
+export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} className={`px-2 py-1.5 rounded-lg text-xs outline-none min-w-0 select-text ${props.className || ''}`} style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))' }} />;
+export const Muted = ({ children }: { children: ReactNode }) => <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{children}</p>;
 
 export type SuccessMessage = string | ((out: unknown) => string) | undefined;
 
@@ -103,9 +103,9 @@ export function usePanel<T>(socket: TimeoutSocket, method: string, isData: (v: u
 export function Status({ panel }: { panel: PanelStatus }) {
   return (
     <>
-      {panel.error && <div className="px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(233,75,100,0.15)', color: '#E94B64' }}>{panel.error}</div>}
-      {panel.message && <div className="px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(40,201,151,0.14)', color: '#28C997' }}>{panel.message}</div>}
-      {!panel.data && !panel.error && <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-[#7655F5]" /></div>}
+      {panel.error && <div className="px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(233,75,100,0.15)', color: 'rgb(var(--status-danger))' }}>{panel.error}</div>}
+      {panel.message && <div className="px-3 py-2 rounded-xl text-xs font-semibold" style={{ background: 'rgba(40,201,151,0.14)', color: 'rgb(var(--status-online))' }}>{panel.message}</div>}
+      {!panel.data && !panel.error && <div className="flex justify-center p-6"><Loader2 className="w-5 h-5 animate-spin text-accent-blue" /></div>}
     </>
   );
 }

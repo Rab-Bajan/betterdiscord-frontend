@@ -119,7 +119,7 @@ export default function VoiceRoomView({
     switch (subView) {
       case 'game':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>Játék betöltése...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>Játék betöltése...</div>}>
             <GameView socket={socket} channelId={channelId} isAdmin={currentUser?.isAdmin === true} participants={participants} setPeerVolume={setPeerVolume} />
           </Suspense>
         );
@@ -146,13 +146,13 @@ export default function VoiceRoomView({
         );
       case 'empire':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>MiskolcEmpire betöltése...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MiskolcEmpire betöltése...</div>}>
             <MiskolcEmpireView socket={socket} currentUser={currentUser} channelId={channelId} channelSession={empireSession} onClose={backToStage} />
           </Suspense>
         );
       case 'phobia':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
             <MiskolcPhobiaView
               socket={socket}
               channelId={channelId}
@@ -165,7 +165,7 @@ export default function VoiceRoomView({
         );
       case 'sweepers':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>MVK Zrt. Járatbetöltés...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MVK Zrt. Járatbetöltés...</div>}>
             <MiskolcSweepersView
               socket={socket}
               channelId={channelId}
@@ -273,7 +273,7 @@ export default function VoiceRoomView({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full relative select-none min-w-0 max-w-full overflow-hidden" style={{ background: '#090A18' }}>
+    <div className="flex-1 flex flex-col h-full relative select-none min-w-0 max-w-full overflow-hidden" style={{ background: 'radial-gradient(60% 50% at 20% 0%, rgb(var(--accent-blue)/0.18), transparent 70%), radial-gradient(50% 45% at 90% 100%, rgb(var(--accent-cyan)/0.12), transparent 70%), rgb(var(--bg-void))' }}>
       <RoomTopBar
         channel={channel}
         participantCount={participants.length}
@@ -309,7 +309,7 @@ export default function VoiceRoomView({
       <div
         ref={mainRef}
         className="flex-1 flex flex-col min-h-0 min-w-0 relative overflow-hidden"
-        style={{ background: '#090A18' }}
+        style={{ background: 'transparent' }}
       >
         {renderMain()}
         {canFullscreen && (
@@ -318,7 +318,7 @@ export default function VoiceRoomView({
             onClick={toggleMainFullscreen}
             title={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
             aria-label={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            className="absolute top-2 right-2 z-[70] p-2 rounded-lg bg-black/60 hover:bg-black/80 text-white/80 hover:text-white border border-white/10 transition"
+            className="absolute bottom-10 right-2 z-[70] p-2 rounded-lg bg-void/60 hover:bg-void/80 text-fg-muted hover:text-fg border border-white/10 backdrop-blur transition"
           >
             {isMainFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
           </button>

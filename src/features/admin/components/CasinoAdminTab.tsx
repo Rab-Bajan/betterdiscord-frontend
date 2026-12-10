@@ -59,16 +59,16 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs" style={{ color: '#999BBE' }}>
+        <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
           Játékosok a kaszinóban. Az egyenleg azonnal frissül nekik; a pörgetés-beállítás a következő N pörgetésre érvényes.
         </p>
-        <button onClick={() => { void load(); }} className="p-2 rounded-xl flex-shrink-0" style={{ background: '#1B2040', color: '#999BBE' }} title="Frissítés">
+        <button onClick={() => { void load(); }} className="p-2 rounded-xl flex-shrink-0" style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-muted))' }} title="Frissítés">
           <RefreshCw className="w-4 h-4" />
         </button>
       </div>
 
       {players.length === 0 && (
-        <div className="text-sm p-6 text-center rounded-xl" style={{ ...card, color: '#999BBE' }}>
+        <div className="text-sm p-6 text-center rounded-xl" style={{ ...card, color: 'rgb(var(--text-muted))' }}>
           Még senki nem lépett be a kaszinóba.
         </div>
       )}
@@ -76,22 +76,22 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
       {players.map((p) => (
         <div key={p.playerId} className="rounded-xl p-3 space-y-2.5" style={card}>
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full" style={{ background: p.online ? '#28C997' : '#999BBE' }} />
-            <strong className="text-sm" style={{ color: '#F4F3FF' }}>{p.name || 'Ismeretlen'}</strong>
-            <span className="text-[10px] font-mono truncate" style={{ color: '#999BBE' }}>{p.playerId.slice(0, 12)}…</span>
+            <span className="w-2 h-2 rounded-full" style={{ background: p.online ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))' }} />
+            <strong className="text-sm" style={{ color: 'rgb(var(--text-primary))' }}>{p.name || 'Ismeretlen'}</strong>
+            <span className="text-[10px] font-mono truncate" style={{ color: 'rgb(var(--text-muted))' }}>{p.playerId.slice(0, 12)}…</span>
             {p.rig && (
-              <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgba(233, 75, 100, 0.15)', color: '#E94B64' }}>
+              <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full font-bold" style={{ background: 'rgb(var(--status-danger)/0.15)', color: 'rgb(var(--status-danger))' }}>
                 manipulált: {p.rig.mode} ×{p.rig.spins}
               </span>
             )}
           </div>
 
           <div className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-            <label className="text-[11px] min-w-0" style={{ color: '#999BBE' }}>Egyenleg (kredit)
+            <label className="text-[11px] min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>Egyenleg (kredit)
               <input type="number" min="0" className={inputCls} style={inputStyle}
                 value={field(p, 'balance', p.balance)} onChange={(e) => setField(p, 'balance', e.target.value)} />
             </label>
-            <label className="text-[11px] min-w-0" style={{ color: '#999BBE' }}>Ingyen pörgetés
+            <label className="text-[11px] min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>Ingyen pörgetés
               <input type="number" min="0" className={inputCls} style={inputStyle}
                 value={field(p, 'freeSpins', p.freeSpins)} onChange={(e) => setField(p, 'freeSpins', e.target.value)} />
             </label>
@@ -99,14 +99,14 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
           </div>
 
           <div className="grid grid-cols-[1fr_80px_auto] gap-2 items-end">
-            <label className="text-[11px] min-w-0" style={{ color: '#999BBE' }}>Slot manipuláció
+            <label className="text-[11px] min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>Slot manipuláció
               <select className={inputCls} style={inputStyle}
                 value={field(p, 'rig', rigSelectValue(p.rig))}
                 onChange={(e) => setField(p, 'rig', e.target.value)}>
                 {RIG_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </label>
-            <label className="text-[11px] min-w-0" style={{ color: '#999BBE' }}>Pörgetés
+            <label className="text-[11px] min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>Pörgetés
               <input type="number" min="1" max="1000" className={inputCls} style={inputStyle}
                 value={field(p, 'spins', p.rig?.spins || 1)} onChange={(e) => setField(p, 'spins', e.target.value)} />
             </label>
@@ -114,7 +114,7 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
           </div>
         </div>
       ))}
-      {msg && <div className="text-xs" style={{ color: '#28C997' }}>{msg}</div>}
+      {msg && <div className="text-xs" style={{ color: 'rgb(var(--status-online))' }}>{msg}</div>}
     </div>
   );
 }

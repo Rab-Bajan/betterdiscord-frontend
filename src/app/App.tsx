@@ -13,6 +13,7 @@ import AdminPanel from '../features/admin/components/AdminPanel';
 import GameAnalysisView from '../features/games/analysis/components/GameAnalysisView';
 const MiskolcEmpireView = lazy(() => import('../features/games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../features/games/phobia/components/MiskolcPhobiaView'));
+const SettingsPage = lazy(() => import('../features/settings/components/SettingsPage'));
 import { ShieldCheck } from 'lucide-react';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { useServerData } from '../features/chat/hooks/useServerData';
@@ -36,6 +37,8 @@ export default function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [callMinimized, setCallMinimized] = useState(false);
   const [showCallSettings, setShowCallSettings] = useState(false);
+  // W0: settings page entry (Abyss redesign); W1 must not edit these lines.
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [showCallHistory, setShowCallHistory] = useState(false);
 
   const auth = useAuth(socket);
@@ -101,7 +104,7 @@ export default function App() {
       : server.messages[server.activeTextChannel] || [];
 
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden select-none" style={{ background: '#090A18', color: '#F4F3FF' }}>
+    <div className="flex flex-col h-screen w-screen overflow-hidden select-none" style={{ background: 'rgb(var(--bg-void))', color: 'rgb(var(--text-primary))' }}>
       {voice.autoplayBlocked && <AutoplayBanner onUnlock={voice.unlockAllAudio} />}
 
       <div className="flex flex-1 w-full overflow-hidden relative">
@@ -126,7 +129,7 @@ export default function App() {
 
         {/* Csatornasáv (mobilon kicsúszó, asztali nézetben oszlop) */}
         {currentUser && (
-          <div style={{ background: '#101329' }} className={`fixed inset-y-0 left-0 z-40 max-w-[85vw] pt-safe pb-safe md:pt-0 md:pb-0 md:max-w-none transform transition-transform duration-200 ease-in-out shadow-2xl md:shadow-none md:relative md:translate-x-0 ${
+          <div className={`bg-ground fixed inset-y-0 left-0 z-40 max-w-[85vw] pt-safe pb-safe md:pt-0 md:pb-0 md:max-w-none transform transition-transform duration-200 ease-in-out shadow-2xl md:shadow-none md:relative md:translate-x-0 ${
             mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
           }`}>
             <ChannelSidebar
@@ -181,9 +184,9 @@ export default function App() {
               dmPartners={dm.dmPartners}
               activeDmPartnerId={dm.activeDmPartner?.id}
               onSelectDmPartner={handleStartDm}
-              onOpenProfile={() => auth.setIsProfileModalOpen(true)}
-              onLogout={handleLogout}
+              onOpenProfile={() => setSettingsOpen(true)}
               onCloseMobile={closeMobileSidebar}
+              onlineCount={server.onlineUsers.length}
             />
           </div>
         )}
@@ -192,11 +195,11 @@ export default function App() {
         {viewMode === 'analysis' ? (
           <GameAnalysisView onClose={() => setViewMode('chat')} />
         ) : viewMode === 'empire' ? (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>MiskolcEmpire betöltése...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MiskolcEmpire betöltése...</div>}>
             <MiskolcEmpireView socket={socket} currentUser={currentUser} onClose={() => setViewMode('chat')} />
           </Suspense>
         ) : viewMode === 'phobia' ? (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
             <MiskolcPhobiaView
               socket={socket}
               channelId={activeVoiceChannel || 'phobia_lobby'}
@@ -248,8 +251,7 @@ export default function App() {
               onClick={() => setShowUserList(false)}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden transition-opacity animate-in fade-in"
             />
-            <div className="fixed inset-y-0 right-0 z-40 max-w-[85vw] pt-safe pb-safe lg:pt-0 lg:pb-0 lg:max-w-none lg:relative lg:translate-x-0 shadow-2xl lg:shadow-none animate-in slide-in-from-right duration-200"
-              style={{ background: '#101329' }}>
+            <div className="fixed inset-y-0 right-0 z-40 max-w-[85vw] pt-safe pb-safe lg:pt-0 lg:pb-0 lg:max-w-none lg:relative lg:translate-x-0 shadow-2xl lg:shadow-none animate-in slide-in-from-right duration-200 bg-ground">
               <UserListSidebar
                 users={server.onlineUsers}
                 currentUserId={currentUser?.id}
@@ -268,8 +270,8 @@ export default function App() {
             <button
               onClick={() => setIsAdminOpen(true)}
               title="Admin menü"
-              className="fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full shadow-lg transition active:scale-95"
-              style={{ background: '#1B2040', color: '#F5B041', border: '1px solid rgba(245, 176, 65, 0.4)' }}
+              className={`${settingsOpen ? 'hidden' : 'flex'} fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] items-center justify-center rounded-full shadow-lg transition active:scale-95`}
+              style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
             >
               <ShieldCheck className="w-5 h-5" />
             </button>
@@ -302,6 +304,21 @@ export default function App() {
               onRetryAudio: callApi.retryAudio
             }}
           />
+        )}
+        {settingsOpen && (
+          <Suspense fallback={null}>
+            <SettingsPage
+              currentUser={currentUser}
+              onSaveProfile={auth.updateProfile}
+              profileError={auth.profileError}
+              onEditProfile={() => auth.setIsProfileModalOpen(true)}
+              callApi={callApi}
+              onOpenSpeedTest={openSpeedTest}
+              onOpenAdmin={currentUser?.isAdmin ? () => setIsAdminOpen(true) : undefined}
+              onLogout={() => { setSettingsOpen(false); handleLogout(); }}
+              onClose={() => { if (!auth.isProfileModalOpen && !speedTest.isOpen && !isAdminOpen) setSettingsOpen(false); }}
+            />
+          </Suspense>
         )}
         {showCallSettings && <AudioSettings call={callApi} onClose={() => setShowCallSettings(false)} />}
         {showCallHistory && dm.activeDmPartner && (

@@ -274,7 +274,7 @@ function renderBlocks(blocks: Block[]): ReactNode[] {
           <div key={i} role="list" className="md-list">
             {block.items.map((item, j) => (
               <div key={j} role="listitem" className="flex gap-2" style={{ marginLeft: item.indent * 20 }}>
-                <span className="flex-shrink-0 select-none" style={{ color: '#999BBE' }}>{item.marker || '•'}</span>
+                <span className="flex-shrink-0 select-none" style={{ color: 'rgb(var(--text-muted))' }}>{item.marker || '•'}</span>
                 <span className="min-w-0">{renderInline(item.children)}</span>
               </div>
             ))}

@@ -2,76 +2,42 @@ import React, { type ReactNode } from 'react';
 import { Mic, MicOff, Headphones, PhoneOff, Monitor, MonitorOff, Video, VideoOff, Paintbrush, Activity, Code2, Globe } from 'lucide-react';
 import type { RoomSubView } from '../types';
 
-const REST_BG = '#1B2040';
-const HOVER_BG = '#242b50';
-const IDLE_BORDER = '1px solid rgba(125, 105, 255, 0.2)';
+type Tone = 'rest' | 'active' | 'danger' | 'live';
+const TONE: Record<Tone, string> = {
+  rest: 'bg-surface-2/70 text-fg border-white/10 hover:bg-surface-3 hover:border-glow/40',
+  active: 'bg-accent-grad text-on-accent border-transparent shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] hover:brightness-110',
+  danger: 'bg-danger/15 text-danger border-danger/40 hover:bg-danger/25',
+  live: 'bg-accent-cyan/10 text-accent-cyan border-accent-cyan/40 animate-pulse'
+};
 
-// Az alsó sáv egységes gombja. `hoverable`: csak akkor kap hover-színt, ha nincs külön kiemelt állapota.
+// Az alsó sáv egységes, kerek üveg gombja (a felirat csak címkeként/tooltipként él).
 interface ControlButtonProps {
   onClick?: (() => void) | undefined;
   title: string;
   icon: ReactNode;
-  label: ReactNode;
-  background?: string;
-  border?: string;
-  color?: string;
-  hoverable?: boolean;
-  restBg?: string;
-  hoverBg?: string;
-  animation?: string;
-  shadow?: string;
-  padding?: string;
-  extraClass?: string;
-  labelClass?: string;
+  tone?: Tone;
+  pressed?: boolean;
 }
 
-function ControlButton({
-  onClick, title, icon, label, background = REST_BG, border = IDLE_BORDER, color = '#F4F3FF',
-  hoverable = true, restBg = REST_BG, hoverBg = HOVER_BG, animation, shadow, padding = 'px-2.5 sm:px-4', extraClass = '', labelClass = 'hidden md:inline'
-}: ControlButtonProps) {
+function ControlButton({ onClick, title, icon, tone = 'rest', pressed }: ControlButtonProps) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={title}
-      className={`flex items-center gap-1.5 sm:gap-2 ${padding} py-2 sm:py-2.5 min-h-[40px] rounded-xl whitespace-nowrap font-semibold text-xs sm:text-sm transition-all shadow flex-shrink-0 ${extraClass}`}
-      style={{ background, border, color, animation, boxShadow: shadow }}
-      onMouseOver={(e) => { if (hoverable) e.currentTarget.style.background = hoverBg; }}
-      onMouseOut={(e) => { if (hoverable) e.currentTarget.style.background = restBg; }}
+      aria-label={title}
+      aria-pressed={pressed}
+      className={`flex items-center justify-center w-11 h-11 sm:w-[52px] sm:h-[52px] rounded-2xl border backdrop-blur transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow ${TONE[tone]}`}
     >
       {icon}
-      <span className={labelClass}>{label}</span>
     </button>
   );
 }
 
-// Egy tevékenység (kaszinó/YouTube/sakk/böngésző) gombjának stílusa: kiválasztva / fut a háttérben / alap
-interface ActivityStyleInput {
-  selected: boolean;
-  live: boolean;
-  selectedBg: string;
-  liveBg: string;
-  liveColor: string;
-  liveBorder: string;
-  pulse?: boolean;
-}
+const Divider = () => <span className="w-px h-8 bg-white/10 mx-0.5 flex-shrink-0" aria-hidden="true" />;
 
-interface ActivityStyle {
-  background: string;
-  border: string;
-  color: string;
-  animation: string;
-  hoverable: boolean;
-}
-
-function activityStyle({ selected, live, selectedBg, liveBg, liveColor, liveBorder, pulse = true }: ActivityStyleInput): ActivityStyle {
-  return {
-    background: selected ? selectedBg : live ? liveBg : REST_BG,
-    border: live && !selected ? `1px solid ${liveBorder}` : !selected ? IDLE_BORDER : 'none',
-    color: selected ? 'white' : live ? liveColor : '#F4F3FF',
-    animation: pulse && live && !selected ? 'pulse 2s infinite' : 'none',
-    hoverable: !selected && !live
-  };
-}
+// Egy tevékenység gombja: kiválasztva / fut a háttérben / alap
+const activityTone = (selected: boolean, live: boolean): Tone => (selected ? 'active' : live ? 'live' : 'rest');
 
 interface RoomControlBarProps {
   subView: RoomSubView;
@@ -125,166 +91,96 @@ export default function RoomControlBar({
     if (subView !== 'casino' && !casinoActive) onStartCasino?.();
   };
 
+  const ico = 'w-5 h-5';
+  const emoji = (e: string) => <span className="text-lg leading-none">{e}</span>;
   return (
-    <div className="p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-start [&>*:first-child]:ml-auto [&>*:last-child]:mr-auto [&>*:last-child]:sticky [&>*:last-child]:right-0 [&>*:last-child]:z-10 gap-1.5 sm:gap-2 2xl:gap-3 flex-shrink-0 w-full max-w-full overflow-x-auto scrollbar-none" style={{ background: '#101329', borderTop: '1px solid rgba(125, 105, 255, 0.12)' }}>
-      <ControlButton
-        onClick={onToggleMute}
-        title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
-        icon={isMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" style={{ color: '#28C997' }} />}
-        label={isMuted ? 'Némítva' : 'Mikrofon'}
-        background={isMuted ? '#E94B64' : REST_BG}
-        border={isMuted ? 'none' : IDLE_BORDER}
-        color={isMuted ? 'white' : '#F4F3FF'}
-        hoverable={!isMuted}
-      />
-
-      <ControlButton
-        onClick={onToggleDeafen}
-        title={isDeafened ? 'Süketítés feloldása' : 'Süketítés'}
-        icon={<Headphones className="w-5 h-5" style={{ color: isDeafened ? 'white' : '#999BBE' }} />}
-        label={isDeafened ? 'Süketítve' : 'Hangszóró'}
-        background={isDeafened ? '#E94B64' : REST_BG}
-        border={isDeafened ? 'none' : IDLE_BORDER}
-        color={isDeafened ? 'white' : '#F4F3FF'}
-        hoverable={!isDeafened}
-      />
-
-      <ControlButton
-        onClick={onToggleCamera}
-        title={isCameraOn ? 'Kamera kikapcsolása' : 'Kamera bekapcsolása'}
-        icon={isCameraOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" style={{ color: '#999BBE' }} />}
-        label={isCameraOn ? 'Kamera (Be)' : 'Kamera'}
-        background={isCameraOn ? '#28C997' : REST_BG}
-        border={isCameraOn ? 'none' : IDLE_BORDER}
-        color={isCameraOn ? 'white' : '#F4F3FF'}
-        hoverable={!isCameraOn}
-      />
-
-      <ControlButton
-        onClick={onToggleScreenShare}
-        title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása (Go Live)'}
-        icon={isScreenSharing ? <MonitorOff className="w-5 h-5" /> : <Monitor className="w-5 h-5" style={{ color: '#7655F5' }} />}
-        label={isScreenSharing ? 'Megosztás leállítása' : 'Képernyő'}
-        background={isScreenSharing ? '#E94B64' : REST_BG}
-        border={isScreenSharing ? 'none' : IDLE_BORDER}
-        color={isScreenSharing ? 'white' : '#F4F3FF'}
-        hoverable={!isScreenSharing}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('browser')}
-        title={browserActive ? 'Közös Böngésző megnyitása' : 'Közös Böngésző indítása'}
-        icon={<Globe className="w-5 h-5" style={{ color: subView === 'browser' ? 'white' : '#536CFF' }} />}
-        label={browserActive ? 'Böngésző (Élő)' : 'Böngésző'}
-        extraClass="cursor-pointer"
-        {...activityStyle({
-          selected: subView === 'browser', live: browserActive,
-          selectedBg: 'linear-gradient(135deg, #536CFF, #7655F5)',
-          liveBg: 'rgba(83, 108, 255, 0.15)', liveColor: '#536CFF', liveBorder: 'rgba(83, 108, 255, 0.4)'
-        })}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('whiteboard')}
-        title="Közös Paint Rajztábla"
-        icon={<Paintbrush className="w-5 h-5" style={{ color: isPaint ? 'white' : '#F5B041' }} />}
-        label={`Paint ${whiteboardCount > 0 ? `(${whiteboardCount})` : ''}`}
-        background={isPaint ? '#7655F5' : REST_BG}
-        border={isPaint ? 'none' : IDLE_BORDER}
-        color={isPaint ? 'white' : '#F4F3FF'}
-        hoverable={!isPaint}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('code')}
-        title="Közös Kód Editor"
-        icon={<Code2 className="w-5 h-5" style={{ color: isCode ? 'white' : '#28C997' }} />}
-        label="Kód Editor"
-        background={isCode ? '#7655F5' : REST_BG}
-        border={isCode ? 'none' : IDLE_BORDER}
-        color={isCode ? 'white' : '#F4F3FF'}
-        hoverable={!isCode}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={toggleCasino}
-        title={casinoActive ? '3D Velvet Room Kaszinó megnyitása' : '3D Kaszinó indítása'}
-        icon={<span className="text-base">🎰</span>}
-        label={casinoActive ? 'Kaszinó (Élő)' : 'Kaszinó'}
-        {...activityStyle({
-          selected: subView === 'casino', live: casinoActive, pulse: false,
-          selectedBg: 'linear-gradient(135deg, #F5B041, #d4922a)',
-          liveBg: 'rgba(245, 176, 65, 0.15)', liveColor: '#F5B041', liveBorder: 'rgba(245, 176, 65, 0.4)'
-        })}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('watch')}
-        title={watchActive ? 'Közös YouTube megnyitása' : 'Közös YouTube videó indítása'}
-        icon={<span className="text-base">🔴</span>}
-        label={watchActive ? 'YouTube (Élő)' : 'YouTube'}
-        extraClass="cursor-pointer"
-        {...activityStyle({
-          selected: subView === 'watch', live: watchActive,
-          selectedBg: 'linear-gradient(135deg, #E94B64, #c93a52)',
-          liveBg: 'rgba(233, 75, 100, 0.15)', liveColor: '#E94B64', liveBorder: 'rgba(233, 75, 100, 0.4)'
-        })}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('chess')}
-        title={chessActive ? 'Sakk aréna megnyitása' : '1v1 Sakk parti indítása'}
-        icon={<span className="text-base">♟️</span>}
-        label={chessActive ? 'Sakk (Élő)' : 'Sakk'}
-        extraClass="cursor-pointer"
-        {...activityStyle({
-          selected: subView === 'chess', live: chessActive,
-          selectedBg: 'linear-gradient(135deg, #7655F5, #536CFF)',
-          liveBg: 'rgba(118, 85, 245, 0.15)', liveColor: '#7655F5', liveBorder: 'rgba(118, 85, 245, 0.4)'
-        })}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={() => onToggleView('empire')}
-        title={empireActive ? 'MiskolcEmpire megnyitása' : 'MiskolcEmpire indítása'}
-        icon={<span className="text-base">⚔️</span>}
-        label={empireActive ? 'Empire (Élő)' : 'Empire'}
-        extraClass="cursor-pointer"
-        {...activityStyle({
-          selected: subView === 'empire', live: empireActive,
-          selectedBg: 'linear-gradient(135deg, #7655F5, #536CFF)',
-          liveBg: 'rgba(40, 201, 151, 0.15)', liveColor: '#28C997', liveBorder: 'rgba(40, 201, 151, 0.4)'
-        })}
-      />
-
-      <ControlButton
-        labelClass="hidden 2xl:inline"
-        onClick={onOpenSpeedTest}
-        title="Net Sebességteszt (Speed Test)"
-        icon={<Activity className="w-5 h-5 animate-pulse" style={{ color: '#7655F5' }} />}
-        label="Net Teszt"
-      />
-
-      <ControlButton
-        onClick={onDisconnect}
-        title="Kapcsolat bontása (Kilépés)"
-        icon={<PhoneOff className="w-5 h-5" />}
-        label="Kilépés"
-        background="#E94B64"
-        border="none"
-        color="white"
-        restBg="#E94B64"
-        hoverBg="#d43a53"
-        shadow="0 4px 16px rgba(233, 75, 100, 0.35)"
-        padding="px-3 sm:px-5"
-      />
+    <div className="p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-shrink-0 w-full max-w-full">
+      <div className="mx-auto flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 min-w-0 max-w-full rounded-3xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl shadow-[0_12px_40px_-12px_rgb(var(--bg-void)/0.8)]">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto scrollbar-none">
+        <ControlButton
+          onClick={onToggleMute}
+          title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
+          tone={isMuted ? 'danger' : 'active'}
+          pressed={isMuted}
+          icon={isMuted ? <MicOff className={ico} /> : <Mic className={ico} />}
+        />
+        <ControlButton
+          onClick={onToggleDeafen}
+          title={isDeafened ? 'Süketítés feloldása' : 'Süketítés'}
+          tone={isDeafened ? 'danger' : 'rest'}
+          pressed={isDeafened}
+          icon={<Headphones className={ico} />}
+        />
+        <ControlButton
+          onClick={onToggleCamera}
+          title={isCameraOn ? 'Kamera kikapcsolása' : 'Kamera bekapcsolása'}
+          tone={isCameraOn ? 'active' : 'rest'}
+          pressed={isCameraOn}
+          icon={isCameraOn ? <Video className={ico} /> : <VideoOff className={ico} />}
+        />
+        <ControlButton
+          onClick={onToggleScreenShare}
+          title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása (Go Live)'}
+          tone={isScreenSharing ? 'active' : 'rest'}
+          pressed={isScreenSharing}
+          icon={isScreenSharing ? <MonitorOff className={ico} /> : <Monitor className={ico} />}
+        />
+        <Divider />
+        <ControlButton
+          onClick={() => onToggleView('browser')}
+          title={browserActive ? 'Közös Böngésző megnyitása' : 'Közös Böngésző indítása'}
+          tone={activityTone(subView === 'browser', browserActive)}
+          icon={<Globe className={ico} />}
+        />
+        <ControlButton
+          onClick={() => onToggleView('whiteboard')}
+          title={`Közös Paint Rajztábla${whiteboardCount > 0 ? ` (${whiteboardCount})` : ''}`}
+          tone={isPaint ? 'active' : 'rest'}
+          icon={<Paintbrush className={ico} />}
+        />
+        <ControlButton
+          onClick={() => onToggleView('code')}
+          title="Közös Kód Editor"
+          tone={isCode ? 'active' : 'rest'}
+          icon={<Code2 className={ico} />}
+        />
+        <ControlButton
+          onClick={toggleCasino}
+          title={casinoActive ? '3D Velvet Room Kaszinó megnyitása' : '3D Kaszinó indítása'}
+          tone={activityTone(subView === 'casino', casinoActive)}
+          icon={emoji('🎰')}
+        />
+        <ControlButton
+          onClick={() => onToggleView('watch')}
+          title={watchActive ? 'Közös YouTube megnyitása' : 'Közös YouTube videó indítása'}
+          tone={activityTone(subView === 'watch', watchActive)}
+          icon={emoji('🔴')}
+        />
+        <ControlButton
+          onClick={() => onToggleView('chess')}
+          title={chessActive ? 'Sakk aréna megnyitása' : '1v1 Sakk parti indítása'}
+          tone={activityTone(subView === 'chess', chessActive)}
+          icon={emoji('♟️')}
+        />
+        <ControlButton
+          onClick={() => onToggleView('empire')}
+          title={empireActive ? 'MiskolcEmpire megnyitása' : 'MiskolcEmpire indítása'}
+          tone={activityTone(subView === 'empire', empireActive)}
+          icon={emoji('⚔️')}
+        />
+        <ControlButton onClick={onOpenSpeedTest} title="Net Sebességteszt (Speed Test)" icon={<Activity className={ico} />} />
+        </div>
+        <Divider />
+        <button
+          type="button"
+          onClick={onDisconnect}
+          title="Kapcsolat bontása (Kilépés)"
+          className="flex items-center justify-center gap-2 h-11 sm:h-[52px] px-3 sm:px-5 rounded-2xl bg-danger text-on-accent font-semibold text-sm shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110 transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow"
+        >
+          <PhoneOff className={ico} />
+          <span className="hidden sm:inline">Kilépés</span>
+        </button>
+      </div>
     </div>
   );
 }

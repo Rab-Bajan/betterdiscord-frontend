@@ -27,7 +27,7 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
   const [msg, setMsg] = useState<AdminMessage>({ text: '', ok: true });
 
   if (!channelId) {
-    return <div className="text-sm p-6 text-center rounded-xl" style={{ ...card, color: '#999BBE' }}>Lépj be egy hangszobába, ahol fut a sakk parti.</div>;
+    return <div className="text-sm p-6 text-center rounded-xl" style={{ ...card, color: 'rgb(var(--text-muted))' }}>Lépj be egy hangszobába, ahol fut a sakk parti.</div>;
   }
 
   const run = async (event: string, payload: Record<string, unknown>) => {
@@ -39,26 +39,26 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
 
   return (
     <div className="space-y-3">
-      <p className="text-xs" style={{ color: '#999BBE' }}>
+      <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
         A szoba aktuális partiját módosítod. Mezők sakk-jelöléssel (a1–h8). A tábla a játékosoknál azonnal frissül.
       </p>
 
       <div className="rounded-xl p-3 space-y-2" style={card}>
-        <strong className="text-sm" style={{ color: '#F4F3FF' }}>Szabálytalan lépés</strong>
+        <strong className="text-sm" style={{ color: 'rgb(var(--text-primary))' }}>Szabálytalan lépés</strong>
         <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-2 items-end">
           <input className={inputCls} style={inputStyle} value={from} maxLength={2} onChange={(e) => setFrom(e.target.value.toLowerCase())} placeholder="honnan" />
-          <span className="pb-2" style={{ color: '#999BBE' }}>→</span>
+          <span className="pb-2" style={{ color: 'rgb(var(--text-muted))' }}>→</span>
           <input className={inputCls} style={inputStyle} value={to} maxLength={2} onChange={(e) => setTo(e.target.value.toLowerCase())} placeholder="hova" />
           <button className={btnCls} style={btnStyle} onClick={() => { void run('admin:chess-force-move', { from, to, switchTurn }); }}>Lépés</button>
         </div>
-        <label className="flex items-center gap-2 text-xs" style={{ color: '#999BBE' }}>
+        <label className="flex items-center gap-2 text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
           <input type="checkbox" checked={switchTurn} onChange={(e) => setSwitchTurn(e.target.checked)} />
           Lépés után a másik fél jön (mint egy szabályos lépés)
         </label>
       </div>
 
       <div className="rounded-xl p-3 space-y-2" style={card}>
-        <strong className="text-sm" style={{ color: '#F4F3FF' }}>Bábu lerakása / eltávolítása</strong>
+        <strong className="text-sm" style={{ color: 'rgb(var(--text-primary))' }}>Bábu lerakása / eltávolítása</strong>
         <div className="grid grid-cols-[80px_1fr_auto] gap-2 items-end">
           <input className={inputCls} style={inputStyle} value={square} maxLength={2} onChange={(e) => setSquare(e.target.value.toLowerCase())} placeholder="mező" />
           <select className={inputCls} style={inputStyle} value={piece} onChange={(e) => setPiece(e.target.value)}>
@@ -69,19 +69,19 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
             Alkalmaz
           </button>
         </div>
-        <p className="text-[11px] min-w-0" style={{ color: '#999BBE' }}>Extra bábu is lehet (pl. második vezér); királyból oldalanként csak egy lehet.</p>
+        <p className="text-[11px] min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>Extra bábu is lehet (pl. második vezér); királyból oldalanként csak egy lehet.</p>
       </div>
 
       <div className="rounded-xl p-3 flex items-center gap-2" style={card}>
-        <strong className="text-sm flex-1" style={{ color: '#F4F3FF' }}>Ki következik?</strong>
-        <select className="px-2.5 py-1.5 rounded-lg text-sm outline-none text-white" style={inputStyle} value={turn} onChange={(e) => setTurn(e.target.value)}>
+        <strong className="text-sm flex-1" style={{ color: 'rgb(var(--text-primary))' }}>Ki következik?</strong>
+        <select className="px-2.5 py-1.5 rounded-lg text-sm outline-none text-fg" style={inputStyle} value={turn} onChange={(e) => setTurn(e.target.value)}>
           <option value="w">Fehér</option>
           <option value="b">Fekete</option>
         </select>
         <button className={btnCls} style={btnStyle} onClick={() => { void run('admin:chess-set-turn', { turn }); }}>Beállít</button>
       </div>
 
-      {msg.text && <div className="text-xs" style={{ color: msg.ok ? '#28C997' : '#E94B64' }}>{msg.text}</div>}
+      {msg.text && <div className="text-xs" style={{ color: msg.ok ? 'rgb(var(--status-online))' : 'rgb(var(--status-danger))' }}>{msg.text}</div>}
     </div>
   );
 }
