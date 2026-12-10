@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef, type ClipboardEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { RotateCw, AlertCircle } from 'lucide-react';
+import { RotateCw, AlertCircle, Globe } from 'lucide-react';
 import { isRecord, isString, stringField } from '../../../../shared/lib/guards';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
-import type { CurrentUser } from '../../../../shared/types';
+import type { CurrentUser, PresenceUser } from '../../../../shared/types';
+import ActivityHeader from '../../ActivityHeader';
 import type { RoomSession } from '../../../voice-room/types';
 import { RemoteBrowserInput, VIEWPORT_HEIGHT, VIEWPORT_WIDTH, toViewport, type ViewportPoint } from '../lib/RemoteBrowserInput';
 import { isBrowserSession, type BrowserControlMode } from '../types';
@@ -48,6 +49,8 @@ interface BrowserViewProps {
   onTakeControl?: () => void;
   onReleaseControl?: () => void;
   onStop?: () => void;
+  /** Room members for the header avatar stack. */
+  participants?: PresenceUser[];
 }
 
 export default function BrowserView({
@@ -66,7 +69,8 @@ export default function BrowserView({
   onSetMode,
   onTakeControl,
   onReleaseControl,
-  onStop
+  onStop,
+  participants = []
 }: BrowserViewProps) {
   const session = isBrowserSession(roomSession) ? roomSession : null;
   const [frameData, setFrameData] = useState<string | null>(null);
@@ -264,14 +268,23 @@ export default function BrowserView({
     setShowTextInput(false);
   };
 
+  const controlLabel = session?.controlMode === 'controller'
+    ? `Irányító: ${session.controller?.username ?? 'nincs'}`
+    : 'Szabad irányítás';
+  const subtitle = isActive
+    ? [controlLabel, session?.currentUrl].filter(Boolean).join(' · ')
+    : `${channelName || 'Szoba'} · Nem fut böngésző`;
+
   return (
     <div
       ref={containerRef}
       className={`flex-1 flex flex-col min-h-0 h-full overflow-hidden select-none ${
-        isFullscreen ? 'p-0 bg-void fixed inset-0 z-50' : 'p-2 sm:p-4'
+        isFullscreen ? 'bg-void fixed inset-0 z-50' : ''
       }`}
-      style={{ background: 'rgb(var(--bg-void))' }}
     >
+      <ActivityHeader icon={<Globe />} title="Közös Böngésző" subtitle={subtitle} onBack={onClose} participants={participants} />
+
+      <div className="flex-1 flex flex-col min-h-0 px-3 sm:px-4 pb-3">
       {/* Hibaüzenet sáv */}
       {errorMessage && (
         <div
@@ -309,11 +322,7 @@ export default function BrowserView({
 
       {/* Fő Viewport terület */}
       <div
-        className="flex-1 flex flex-col items-center justify-center min-h-0 relative overflow-hidden rounded-2xl shadow-2xl"
-        style={{
-          background: 'rgb(var(--bg-base))',
-          border: '1px solid rgb(var(--accent-blue)/0.18)'
-        }}
+        className="flex-1 flex flex-col items-center justify-center min-h-0 relative overflow-hidden rounded-3xl border border-white/[0.08] bg-ground/80"
       >
         {/* Betöltési folyamatjelző csík */}
         {session?.isLoading && (
@@ -426,6 +435,8 @@ export default function BrowserView({
             onStartSession={startSession}
           />
         )}
+      </div>
+
       </div>
 
       {/* Szövegbeviteli modál (vágólap vagy kényelmi gépelés) */}
