@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import { Bot, Users, Swords, Play, LogOut, RefreshCw, Library, X } from 'lucide-react';
 import { GLASS } from './EmpireHud';
+import { Button } from '../../../../shared/ui/controls';
+import { GameHubShell, GameHubHeader, HubSection, HubGrid, HubCard } from '../../hub/components/GameHub';
 import type { CurrentUser } from '../../../../shared/types';
 import type { RoomSession } from '../../../voice-room/types';
 import type { EmpireMatch } from '../hooks/useEmpireMatch';
@@ -60,7 +62,7 @@ function Pill({ active, onClick, children, disabled }: PillProps): JSX.Element {
       onClick={onClick}
       disabled={disabled}
       className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all enabled:hover:brightness-125 disabled:opacity-40"
-      style={{ background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))', color: active ? '#fff' : '#c9cdea', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
+      style={{ background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))', color: active ? 'rgb(var(--on-accent))' : 'rgb(var(--text-muted))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
     >
       {children}
     </button>
@@ -105,7 +107,7 @@ function MatchCard({ match, onJoin, busy, highlight }: MatchCardProps): JSX.Elem
         onClick={() => onJoin(match.roomId)}
         disabled={busy || full || match.status === 'ended'}
         className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-40"
-        style={{ background: 'linear-gradient(135deg,rgb(var(--status-online)),#1fa57c)', color: '#06281f' }}
+        style={{ background: 'rgb(var(--status-online))', color: 'rgb(var(--bg-void))' }}
       >
         {full ? 'Megtelt' : match.status === 'playing' ? 'Belépés' : 'Csatlakozás'}
       </button>
@@ -143,12 +145,12 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
           </div>
         ))}
         {Array.from({ length: Math.max(0, (summary.maxPlayers || 0) - (summary.players?.length || 0)) }).map((_, i) => (
-          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgba(21,24,50,0.5)', color: '#6b6f95', border: '1px dashed rgb(var(--accent-blue)/0.2)' }}>Üres hely...</div>
+          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgb(var(--surface-1)/0.5)', color: 'rgb(var(--text-faint))', border: '1px dashed rgb(var(--accent-blue)/0.2)' }}>Üres hely...</div>
         ))}
       </div>
       {isHost ? (
         <div className="space-y-2.5">
-          <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: '#c9cdea' }}>
+          <label className="flex items-center gap-2 text-xs cursor-pointer text-fg-muted">
             <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} /> Üres helyek feltöltése MI-vel
           </label>
           {fill && (
@@ -197,6 +199,9 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
   const playerCount = tab === 'ai' ? 2 : mode === 'ffa' ? ffaMax : (MODES.find((x) => x.id === mode)?.max ?? 2);
   const effectiveMap = mapSize || defaultMapSize(playerCount);
 
+  const openMatches = m.matches.filter((x) => x.status !== 'ended');
+  const livePlayers = openMatches.reduce((n, x) => n + (x.players?.length ?? 0), 0);
+
   const create = () => {
     const base = { name: name.trim() || undefined, ...(useChannel ? { channelId } : {}) };
     if (tab === 'ai') m.createMatch({ ...base, mode: 'ai', difficulty, mapSize: effectiveMap });
@@ -204,22 +209,16 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8" style={{ background: 'radial-gradient(ellipse at top, rgb(var(--surface-1)) 0%, rgb(var(--bg-void)) 70%)' }}>
-      <div className="max-w-3xl mx-auto space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-56">
-            <div className="text-3xl font-black tracking-tight flex items-center gap-2">
-              <span>⚔️</span><span style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', WebkitBackgroundClip: 'text', color: 'transparent' }}>MiskolcEmpire</span>
-            </div>
-            <div className="text-xs mt-1" style={{ color: 'rgb(var(--text-muted))' }}>Vasgyártól a Cyber-Miskolcig: építs telepet, gyűjts vasat, és vidd a Vajdát a csúcsra. A bogrács közben forr.</div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button onClick={onOpenTech} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: 'rgb(var(--surface-2))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}>
-              <Library className="w-3.5 h-3.5" />Technológiák
-            </button>
-            {onClose && <button onClick={onClose} title="Bezárás" className="p-2 rounded-xl transition hover:bg-white/10"><X className="w-4 h-4" /></button>}
-          </div>
-        </div>
+    <GameHubShell>
+        <GameHubHeader
+          icon="⚔️"
+          title="MiskolcEmpire"
+          subtitle="Vasgyártól a Cyber-Miskolcig: építs telepet, gyűjts vasat, és vidd a Vajdát a csúcsra."
+          players={livePlayers}
+          status={m.connected ? { label: openMatches.length ? `${openMatches.length} nyitott meccs` : 'Online', tone: 'online' } : { label: 'Nincs kapcsolat', tone: 'danger' }}
+          actions={<Button kind="glass" onClick={onOpenTech}><Library className="w-4 h-4" />Technológiák</Button>}
+          onClose={onClose}
+        />
 
         {m.phase === 'lobby' ? (
           <LobbyRoom m={m} currentUser={currentUser} />
@@ -232,11 +231,14 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
               </div>
             )}
 
-            <div className="rounded-3xl p-5 space-y-4" style={GLASS}>
-              <div className="flex gap-2">
-                <Pill active={tab === 'ai'} onClick={() => setTab('ai')}><span className="inline-flex items-center gap-1.5"><Bot className="w-3.5 h-3.5" />Egyjátékos</span></Pill>
-                <Pill active={tab === 'multi'} onClick={() => setTab('multi')}><span className="inline-flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />Többjátékos</span></Pill>
-              </div>
+            <HubSection title="Játékmód">
+              <HubGrid>
+                <HubCard icon={<Bot className="w-5 h-5" />} title="Egyjátékos" desc="Te az MI ellen, választható nehézséggel." active={tab === 'ai'} onClick={() => setTab('ai')} />
+                <HubCard icon={<Users className="w-5 h-5" />} title="Többjátékos" desc="1v1, 2v2 vagy mindenki mindenki ellen." active={tab === 'multi'} onClick={() => setTab('multi')} />
+              </HubGrid>
+            </HubSection>
+
+            <div className="rounded-2xl p-5 space-y-4 bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl">
               {tab === 'ai' ? (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Ellenfél nehézsége:</span>
@@ -265,39 +267,29 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
               )}
               <MapSizePicker value={effectiveMap} onChange={setMapSize} />
               {channelId && (
-                <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: channelTaken ? '#6b6f95' : '#c9cdea' }}>
+                <label className={`flex items-center gap-2 text-xs cursor-pointer ${channelTaken ? 'text-fg-faint' : 'text-fg-muted'}`}>
                   <input type="checkbox" checked={useChannel} disabled={channelTaken} onChange={(e) => setBindChannel(e.target.checked)} />
                   A meccs a hangszobához kötődik (mások is láthatják és csatlakozhatnak){channelTaken ? ' (már fut egy)' : ''}
                 </label>
               )}
-              <button
-                onClick={create}
-                disabled={m.busy || !m.connected || !m.content}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', color: '#fff' }}
-              >
+              <Button onClick={create} disabled={m.busy || !m.connected || !m.content} className="w-full h-12 text-[15px]">
                 <Swords className="w-4 h-4" />{tab === 'ai' ? 'Indítás az MI ellen' : 'Szoba létrehozása'}
-              </button>
+              </Button>
               {!m.connected && <div className="text-[11px] text-center" style={{ color: 'rgb(var(--status-danger))' }}>Nincs kapcsolat a szerverrel.</div>}
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'rgb(var(--text-muted))' }}>Nyitott meccsek</div>
-                <button onClick={m.refreshMatches} title="Frissítés" className="p-1.5 rounded-lg transition hover:bg-white/10"><RefreshCw className="w-3.5 h-3.5" style={{ color: 'rgb(var(--text-muted))' }} /></button>
-              </div>
+            <HubSection title="Nyitott meccsek" action={<button onClick={m.refreshMatches} title="Frissítés" aria-label="Frissítés" className="p-1.5 rounded-lg text-fg-muted hover:text-fg transition hover:bg-white/10"><RefreshCw className="w-3.5 h-3.5" /></button>}>
               <div className="space-y-2">
                 {m.matches.filter((x) => x.status !== 'ended' && x.roomId !== channelMatch?.roomId).map((x) => (
                   <MatchCard key={x.roomId} match={x} onJoin={m.joinMatch} busy={m.busy} />
                 ))}
                 {!m.matches.some((x) => x.status !== 'ended') && (
-                  <div className="text-xs text-center py-6 rounded-2xl" style={{ background: 'rgb(var(--bg-base))', color: '#6b6f95' }}>Most nincs nyitott meccs. Indíts egyet, a Diósgyőri vasgyár nem várja magától.</div>
+                  <div className="text-xs text-center py-6 rounded-2xl bg-surface-1/40 border border-white/[0.06] text-fg-faint" >Most nincs nyitott meccs. Indíts egyet, a Diósgyőri vasgyár nem várja magától.</div>
                 )}
               </div>
-            </div>
+            </HubSection>
           </>
         )}
-      </div>
-    </div>
+    </GameHubShell>
   );
 }
