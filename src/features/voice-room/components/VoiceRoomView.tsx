@@ -37,6 +37,8 @@ interface VoiceRoomViewProps {
   onOpenSpeedTest: () => void;
   /** Optional: the control bar shows a settings button only when given. */
   onOpenSettings?: (() => void) | undefined;
+  /** Opens a sub-view from outside (sidebar tiles); seq makes repeat clicks re-trigger. */
+  openView?: { view: RoomSubView; seq: number } | null | undefined;
   onClose: () => void;
   onOpenMobileSidebar: () => void;
 }
@@ -51,6 +53,7 @@ export default function VoiceRoomView({
   activities,
   onOpenSpeedTest,
   onOpenSettings,
+  openView,
   onClose,
   onOpenMobileSidebar
 }: VoiceRoomViewProps) {
@@ -71,6 +74,7 @@ export default function VoiceRoomView({
 
   const [subView, setSubView] = useState<RoomSubView>('stage');
   const backToStage = () => setSubView('stage');
+  useEffect(() => { if (openView) setSubView(openView.view); }, [openView]);
 
   // Teljes képernyő a játékokhoz / aktivitásokhoz (a böngészőnek és a MiskolcSweepersnek saját gombja van)
   const mainRef = useRef<HTMLDivElement>(null);
