@@ -44,7 +44,6 @@ export default function App() {
   const [showCallHistory, setShowCallHistory] = useState(false);
   // Sidebar activity tiles ask the voice room to open a sub-view (seq re-triggers repeat clicks)
   const [openView, setOpenView] = useState<{ view: RoomSubView; seq: number } | null>(null);
-  const [voiceJoinedAt, setVoiceJoinedAt] = useState<number | null>(null);
   // Messages already seen per text channel; the difference is the unread badge
   const [seenCounts, setSeenCounts] = useState<Record<string, number>>({});
 
@@ -78,7 +77,6 @@ export default function App() {
   };
   useEffect(() => { if (!call) setCallMinimized(false); }, [call]);
   const activities = useRoomActivities(socket, currentUser, activeVoiceChannel);
-  useEffect(() => setVoiceJoinedAt(activeVoiceChannel ? Date.now() : null), [activeVoiceChannel]);
 
   const viewingChannel = viewMode === 'chat' && !dm.activeDmPartner ? server.activeTextChannel : null;
   useEffect(() => {
@@ -229,7 +227,7 @@ export default function App() {
               onCloseMobile={closeMobileSidebar}
               onlineCount={server.onlineUsers.length}
               unreadCounts={unreadCounts}
-              voiceJoinedAt={voiceJoinedAt}
+              voiceJoinedAt={voice.joinedAt}
               onOpenActivity={activeVoiceChannel ? (view) => {
                 setOpenView((prev) => ({ view, seq: (prev?.seq || 0) + 1 }));
                 setViewMode('voice');
@@ -268,6 +266,7 @@ export default function App() {
             activities={activities}
             onOpenSpeedTest={openSpeedTest}
             openView={openView}
+            onOpenSettings={() => setSettingsOpen(true)}
             onClose={() => setViewMode('chat')}
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           />
@@ -290,6 +289,9 @@ export default function App() {
             callBusy={callApi.isInCall}
             onOpenCallSettings={() => setShowCallSettings(true)}
             onOpenCallHistory={() => setShowCallHistory(true)}
+            onlineUsers={server.onlineUsers}
+            voiceStates={server.voiceStates}
+            voiceChannels={server.voiceChannels}
           />
         )}
 
