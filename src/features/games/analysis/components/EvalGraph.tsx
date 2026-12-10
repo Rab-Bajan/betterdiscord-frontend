@@ -59,7 +59,7 @@ export default function EvalGraph({ positions, moves, currentPly, onSelect }: Ev
         width={width}
         height={HEIGHT}
         className="block rounded-md cursor-pointer"
-        style={{ background: '#1B2040', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+        style={{ background: 'rgb(var(--surface-2))', border: '1px solid rgb(var(--border-glow) / 0.2)' }}
         role="img"
         aria-label={`Értékelés-grafikon ${count - 1} lépésen át. A lépéslista ugyanezeket az adatokat táblázatosan mutatja.`}
         onMouseMove={(e) => setHover(plyFromEvent(e))}
@@ -67,8 +67,8 @@ export default function EvalGraph({ positions, moves, currentPly, onSelect }: Ev
         onClick={(e) => onSelect(plyFromEvent(e))}
       >
         <path d={areaPath} fill="#E9E9F7" opacity="0.92" />
-        <line x1={PAD_X} x2={width - PAD_X} y1={HEIGHT / 2} y2={HEIGHT / 2} stroke="#7C80C2" strokeWidth="1" strokeDasharray="3 4" opacity="0.7" />
-        <path d={linePath} fill="none" stroke="#7655F5" strokeWidth="2" strokeLinejoin="round" />
+        <line x1={PAD_X} x2={width - PAD_X} y1={HEIGHT / 2} y2={HEIGHT / 2} style={{ stroke: 'rgb(var(--text-faint))' }} strokeWidth="1" strokeDasharray="3 4" opacity="0.7" />
+        <path d={linePath} fill="none" style={{ stroke: 'rgb(var(--accent-blue))' }} strokeWidth="2" strokeLinejoin="round" />
 
         {/* Fordulópontok: szín + alak (kör/rombusz), a felirat a tooltipben */}
         {moves.filter((m) => KEY_CLASSES.has(m.classification)).map((m) => {
@@ -76,18 +76,18 @@ export default function EvalGraph({ positions, moves, currentPly, onSelect }: Ev
           const py = y(positions[m.ply]);
           const good = m.classification === 'brilliant' || m.classification === 'great';
           return good ? (
-            <circle key={m.ply} cx={px} cy={py} r="4.5" fill={classInfo(m.classification).color} stroke="#1B1C33" strokeWidth="2" />
+            <circle key={m.ply} cx={px} cy={py} r="4.5" fill={classInfo(m.classification).color} style={{ stroke: 'rgb(var(--surface-2))' }} strokeWidth="2" />
           ) : (
-            <rect key={m.ply} x={px - 4.5} y={py - 4.5} width="9" height="9" transform={`rotate(45 ${px} ${py})`} fill={classInfo(m.classification).color} stroke="#1B1C33" strokeWidth="2" />
+            <rect key={m.ply} x={px - 4.5} y={py - 4.5} width="9" height="9" transform={`rotate(45 ${px} ${py})`} fill={classInfo(m.classification).color} style={{ stroke: 'rgb(var(--surface-2))' }} strokeWidth="2" />
           );
         })}
 
         {/* Aktuális állás és hover keresztvonal */}
-        <line x1={x(currentPly)} x2={x(currentPly)} y1="0" y2={HEIGHT} stroke="#F4F3FF" strokeWidth="1.5" opacity="0.9" />
+        <line x1={x(currentPly)} x2={x(currentPly)} y1="0" y2={HEIGHT} style={{ stroke: 'rgb(var(--text-primary))' }} strokeWidth="1.5" opacity="0.9" />
         {hover !== null && hover !== currentPly && (
-          <line x1={x(hover)} x2={x(hover)} y1="0" y2={HEIGHT} stroke="#999BBE" strokeWidth="1" strokeDasharray="2 3" />
+          <line x1={x(hover)} x2={x(hover)} y1="0" y2={HEIGHT} style={{ stroke: 'rgb(var(--text-muted))' }} strokeWidth="1" strokeDasharray="2 3" />
         )}
-        <circle cx={x(shown)} cy={y(shownPosition)} r="4" fill="#fff" stroke="#7655F5" strokeWidth="2" />
+        <circle cx={x(shown)} cy={y(shownPosition)} r="4" fill="#fff" style={{ stroke: 'rgb(var(--accent-blue))' }} strokeWidth="2" />
       </svg>
 
       {hover !== null && (
@@ -96,14 +96,14 @@ export default function EvalGraph({ positions, moves, currentPly, onSelect }: Ev
           style={{
             top: 4,
             left: Math.min(Math.max(x(hover) + 10, 4), width - 150),
-            background: 'rgba(9, 10, 24, 0.95)',
-            border: '1px solid rgba(125, 105, 255, 0.3)',
-            color: '#F4F3FF'
+            background: 'rgb(var(--bg-void) / 0.95)',
+            border: '1px solid rgb(var(--border-glow) / 0.3)',
+            color: 'rgb(var(--text-primary))'
           }}
         >
           <div className="font-semibold">{shownMove ? moveLabel(shownMove) : 'Kiinduló állás'}</div>
-          <div style={{ color: '#999BBE' }}>
-            Értékelés: <strong style={{ color: '#F4F3FF' }}>{formatScore(shownPosition?.eval, { terminal: shownPosition?.terminal })}</strong>
+          <div style={{ color: 'rgb(var(--text-muted))' }}>
+            Értékelés: <strong style={{ color: 'rgb(var(--text-primary))' }}>{formatScore(shownPosition?.eval, { terminal: shownPosition?.terminal })}</strong>
             {shownMove && <> · {classInfo(shownMove.classification).label}</>}
           </div>
         </div>
