@@ -57,7 +57,7 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
           <button
             type="submit"
             disabled={isStarting}
-            className="flex-shrink-0 px-4 sm:px-6 py-3 rounded-xl font-bold text-sm text-white shadow-lg transition active:scale-95 disabled:opacity-60"
+            className="flex-shrink-0 px-4 sm:px-6 py-3 rounded-xl font-bold text-sm text-on-accent shadow-lg transition active:scale-95 disabled:opacity-60"
             style={{
               background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))'
             }}

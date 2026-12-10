@@ -13,7 +13,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
     /* KEZDŐ INDÍTÓ KÉPERNYŐ */
     <div className="flex-1 min-h-0 flex flex-col items-center [justify-content:safe_center] p-6 text-center relative overflow-y-auto bg-void">
       <div className="max-w-xl w-full flex flex-col items-center gap-6 p-8 rounded-3xl bg-surface-1/95 border border-accent-blue/20 shadow-2xl backdrop-blur-2xl">
-        <div className="w-20 h-20 rounded-3xl bg-gradient-to-tr from-danger to-[#c93a52] flex items-center justify-center text-4xl shadow-xl shadow-[rgb(var(--status-danger))]/30 border border-white/20 animate-pulse">
+        <div className="w-20 h-20 rounded-3xl bg-accent-grad flex items-center justify-center text-4xl shadow-xl shadow-[rgb(var(--status-danger))]/30 border border-white/20 animate-pulse">
           🔴
         </div>
 
@@ -42,7 +42,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
 
           <button
             onClick={() => onStartMedia()}
-            className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-danger to-[#c93a52] hover:brightness-110 text-white font-extrabold text-sm tracking-wide shadow-xl shadow-[rgb(var(--status-danger))]/30 transform active:scale-[0.99] transition flex items-center justify-center gap-2 border border-white/20"
+            className="w-full py-3.5 px-6 rounded-xl bg-accent-grad hover:brightness-110 text-on-accent font-extrabold text-sm tracking-wide shadow-xl shadow-[rgb(var(--status-danger))]/30 transform active:scale-[0.99] transition flex items-center justify-center gap-2 border border-white/20"
           >
             <Sparkles className="w-4 h-4" />
             <span>KÖZÖS LEJÁTSZÁS INDÍTÁSA (1 KATTINTÁS)</span>
@@ -63,7 +63,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
             >
               <span className="text-xl">🎧</span>
               <div className="truncate">
-                <strong className="text-white block truncate">Lofi Hip Hop Radio</strong>
+                <strong className="text-fg block truncate">Lofi Hip Hop Radio</strong>
                 <span className="text-[10px] text-fg-muted">24/7 Relax & Study Beats</span>
               </div>
             </button>
@@ -75,7 +75,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
             >
               <span className="text-xl">🐰</span>
               <div className="truncate">
-                <strong className="text-white block truncate">Big Buck Bunny (4K)</strong>
+                <strong className="text-fg block truncate">Big Buck Bunny (4K)</strong>
                 <span className="text-[10px] text-fg-muted">Animációs rövidfilm</span>
               </div>
             </button>
@@ -87,7 +87,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
             >
               <span className="text-xl">🌆</span>
               <div className="truncate">
-                <strong className="text-white block truncate">Synthwave Radio</strong>
+                <strong className="text-fg block truncate">Synthwave Radio</strong>
                 <span className="text-[10px] text-fg-muted">Cyberpunk Retro Beats</span>
               </div>
             </button>
@@ -99,7 +99,7 @@ export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMed
             >
               <span className="text-xl">🎬</span>
               <div className="truncate">
-                <strong className="text-white block truncate">Avengers: Endgame Trailer</strong>
+                <strong className="text-fg block truncate">Avengers: Endgame Trailer</strong>
                 <span className="text-[10px] text-fg-muted">Hivatalos filmelőzetes</span>
               </div>
             </button>

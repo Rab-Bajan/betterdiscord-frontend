@@ -210,7 +210,7 @@ export default function WatchPartyView({
       {/* 1. FEJLÉC SÁV */}
       <div className="h-13 bg-ground border-b border-accent-blue/15 px-4 flex items-center justify-between shadow-md flex-shrink-0 z-20 gap-3">
         <div className="flex items-center gap-2.5 truncate">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-danger to-[#c93a52] flex items-center justify-center text-white shadow-md shadow-[rgb(var(--status-danger))]/20 flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-accent-grad flex items-center justify-center text-on-accent shadow-md shadow-[rgb(var(--status-danger))]/20 flex-shrink-0">
             <span className="text-base">🔴</span>
           </div>
           <div className="truncate">
@@ -247,7 +247,7 @@ export default function WatchPartyView({
             {inputUrl && (
               <button
                 onClick={() => setInputUrl('')}
-                className="text-fg-muted hover:text-white text-xs px-1"
+                className="text-fg-muted hover:text-fg text-xs px-1"
               >
                 ×
               </button>
@@ -255,7 +255,7 @@ export default function WatchPartyView({
           </div>
           <button
             onClick={() => handleStartMedia()}
-            className="px-3 py-1.5 bg-gradient-to-r from-danger to-[#c93a52] hover:brightness-110 text-white rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5 flex-shrink-0"
+            className="px-3 py-1.5 bg-accent-grad hover:brightness-110 text-on-accent rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5 flex-shrink-0"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>Betöltés</span>
@@ -270,7 +270,7 @@ export default function WatchPartyView({
               <button
                 onClick={handleResync}
                 title="Videó időkód újraszinkronizálása a szobához"
-                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-white transition border border-accent-blue/20"
+                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-fg transition border border-accent-blue/20"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>

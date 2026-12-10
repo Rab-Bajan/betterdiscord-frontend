@@ -21,7 +21,7 @@ export default function BrowserTextInputModal({ customText, setCustomText, onSub
             <Keyboard className="w-5 h-5 text-accent-blue" />
             <h3 className="font-bold text-sm text-fg">Szöveg beillesztése a böngészőbe</h3>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-fg-muted hover:text-white">✕</button>
+          <button onClick={onClose} className="p-2 rounded-xl text-fg-muted hover:text-fg">✕</button>
         </div>
         <p className="text-xs text-fg-muted">
           A beírt vagy beillesztett szöveg közvetlenül a fókuszban lévő beviteli mezőbe kerül.
@@ -46,7 +46,7 @@ export default function BrowserTextInputModal({ customText, setCustomText, onSub
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white shadow"
+              className="px-5 py-2 rounded-xl text-xs font-bold text-on-accent shadow"
               style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
             >
               Beillesztés

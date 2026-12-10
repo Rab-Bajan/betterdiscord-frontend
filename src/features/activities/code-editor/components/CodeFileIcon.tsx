@@ -9,16 +9,16 @@ export default function CodeFileIcon({ filename = '' }: { filename?: string }) {
     case 'jsx':
     case 'ts':
     case 'tsx':
-      return <FileCode className="w-4 h-4 text-shark-gold flex-shrink-0" />;
+      return <FileCode className="w-4 h-4 text-warn flex-shrink-0" />;
     case 'py':
-      return <FileCode className="w-4 h-4 text-shark-purple flex-shrink-0" />;
+      return <FileCode className="w-4 h-4 text-accent-blue flex-shrink-0" />;
     case 'html':
-      return <FileCode className="w-4 h-4 text-shark-red flex-shrink-0" />;
+      return <FileCode className="w-4 h-4 text-danger flex-shrink-0" />;
     case 'css':
-      return <FileCode className="w-4 h-4 text-shark-blue flex-shrink-0" />;
+      return <FileCode className="w-4 h-4 text-accent-cyan flex-shrink-0" />;
     case 'json':
-      return <FileCode className="w-4 h-4 text-shark-green flex-shrink-0" />;
+      return <FileCode className="w-4 h-4 text-online flex-shrink-0" />;
     default:
-      return <FileText className="w-4 h-4 text-shark-muted flex-shrink-0" />;
+      return <FileText className="w-4 h-4 text-fg-muted flex-shrink-0" />;
   }
 }
