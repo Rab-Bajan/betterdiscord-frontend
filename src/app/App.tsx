@@ -222,7 +222,10 @@ export default function App() {
               browserSessions={activities.browserSessions}
               dmPartners={dm.dmPartners}
               activeDmPartnerId={dm.activeDmPartner?.id}
-              onSelectDmPartner={handleStartDm}
+              onSelectDmPartner={(partner) => {
+                handleStartDm(partner);
+                closeMobileSidebar();
+              }}
               onOpenProfile={() => setSettingsOpen(true)}
               onCloseMobile={closeMobileSidebar}
               onlineCount={server.onlineUsers.length}
