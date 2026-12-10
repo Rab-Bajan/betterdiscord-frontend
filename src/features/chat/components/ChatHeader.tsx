@@ -145,10 +145,11 @@ export default function ChatHeader({
         </IconButton>
 
         {!activeVoiceChannel && (
+          // Mobilon DM-ben elrejtve: a fejlécben a partner neve kapjon helyet (a csatornák a menüben)
           <button
             onClick={() => onJoinVoiceChannel('hang-altalanos')}
             title="Csatlakozás a Hangcsatornához (VoIP)"
-            className="flex items-center justify-center gap-2 w-10 md:w-auto md:px-4 h-10 rounded-xl text-on-accent text-sm font-semibold transition bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] hover:brightness-110"
+            className={`${isDm ? 'hidden sm:flex' : 'flex'} items-center justify-center gap-2 w-10 md:w-auto md:px-4 h-10 rounded-xl text-on-accent text-sm font-semibold transition bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] hover:brightness-110`}
           >
             <PhoneCall className="w-[18px] h-[18px] md:hidden" />
             <ArrowRight className="w-4 h-4 hidden md:block" />
