@@ -269,10 +269,9 @@ export default function App() {
         {currentUser?.isAdmin && (
           <>
             <button
-              hidden={settingsOpen}
               onClick={() => setIsAdminOpen(true)}
               title="Admin menü"
-              className="fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full shadow-lg transition active:scale-95"
+              className={`${settingsOpen ? 'hidden' : 'flex'} fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] items-center justify-center rounded-full shadow-lg transition active:scale-95`}
               style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
             >
               <ShieldCheck className="w-5 h-5" />
