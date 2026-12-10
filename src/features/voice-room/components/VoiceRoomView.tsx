@@ -318,7 +318,7 @@ export default function VoiceRoomView({
             onClick={toggleMainFullscreen}
             title={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
             aria-label={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            className="absolute bottom-2 right-2 z-[70] p-2 rounded-lg bg-void/60 hover:bg-void/80 text-fg-muted hover:text-fg border border-white/10 backdrop-blur transition"
+            className="absolute bottom-10 right-2 z-[70] p-2 rounded-lg bg-void/60 hover:bg-void/80 text-fg-muted hover:text-fg border border-white/10 backdrop-blur transition"
           >
             {isMainFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
           </button>
