@@ -16,8 +16,7 @@ export default function CallEventMessage({ msg, myUsername, partner, onCallAgain
   const ev = msg.callEvent;
   const { Icon, color, title, sub } = describeCallEvent(ev, myUsername);
   return (
-    <div className="flex items-center gap-2 sm:gap-3 mx-0 sm:mx-3 my-1 px-3 sm:px-3.5 py-2.5 rounded-xl min-w-0" role="status"
-      style={{ background: 'rgb(var(--accent-blue)/0.07)', border: '1px solid rgb(var(--accent-blue)/0.14)' }}>
+    <div className="flex items-center gap-2 sm:gap-3 mx-0 sm:mx-3 my-1 px-3 sm:px-3.5 py-2.5 rounded-2xl min-w-0 bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl" role="status">
       <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${color}22`, color }}>
         <Icon className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
       </div>
@@ -30,8 +29,7 @@ export default function CallEventMessage({ msg, myUsername, partner, onCallAgain
           type="button"
           onClick={() => onCallAgain(partner)}
           disabled={callDisabled}
-          className="flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 min-h-[36px] flex-shrink-0 whitespace-nowrap rounded-xl transition active:scale-95 disabled:opacity-40"
-          style={{ background: 'rgb(var(--status-online)/0.15)', color: 'rgb(var(--status-online))', border: '1px solid rgb(var(--status-online)/0.3)' }}
+          className="flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 min-h-[36px] flex-shrink-0 whitespace-nowrap rounded-xl transition active:scale-95 disabled:opacity-40 bg-online/10 text-online border border-online/35 hover:bg-online/20"
         >
           <Phone className="w-3.5 h-3.5" /> Hívás újra
         </button>

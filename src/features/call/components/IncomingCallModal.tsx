@@ -24,15 +24,15 @@ export default function IncomingCallModal({ call, onAccept, onDecline }: Incomin
     <div
       role="alertdialog"
       aria-label={`Bejövő hanghívás ${peer.username} felhasználótól`}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-md call-fade"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-void/70 backdrop-blur-md call-fade"
       onPointerDown={() => unlockCallAudio()}
     >
       <div
-        className="call-pop relative w-full max-w-sm max-h-[90vh] rounded-2xl overflow-x-hidden overflow-y-auto text-center px-4 sm:px-6 pt-8 pb-7"
+        className="call-pop relative w-full max-w-sm max-h-[90vh] rounded-3xl overflow-x-hidden overflow-y-auto text-center px-4 sm:px-6 pt-8 pb-7"
         style={{
           background: 'linear-gradient(160deg, rgb(var(--surface-2)) 0%, rgb(var(--surface-1)) 55%, rgb(var(--bg-base)) 100%)',
-          border: '1px solid rgb(var(--accent-blue)/0.15)',
-          boxShadow: '0 30px 80px rgba(0,0,0,0.6), 0 0 80px rgb(var(--accent-blue)/0.18)',
+          border: '1px solid rgb(var(--border-glow)/0.3)',
+          boxShadow: '0 30px 80px -10px rgb(var(--bg-void)/0.8), 0 0 80px rgb(var(--accent-blue)/0.2)',
           paddingBottom: 'max(1.75rem, env(safe-area-inset-bottom))'
         }}
       >
@@ -71,7 +71,7 @@ export default function IncomingCallModal({ call, onAccept, onDecline }: Incomin
                 onClick={onDecline}
                 aria-label="Hívás elutasítása"
                 className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 hover:scale-105"
-                style={{ background: 'linear-gradient(135deg, rgb(var(--status-danger)), rgb(var(--status-danger)))', boxShadow: '0 10px 28px rgb(var(--status-danger)/0.4)' }}
+                style={{ background: 'rgb(var(--status-danger))', boxShadow: '0 10px 28px -6px rgb(var(--status-danger)/0.6)' }}
               >
                 <PhoneOff className="w-7 h-7" />
               </button>
@@ -83,7 +83,7 @@ export default function IncomingCallModal({ call, onAccept, onDecline }: Incomin
                 onClick={onAccept}
                 aria-label="Hívás fogadása"
                 className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 hover:scale-105"
-                style={{ background: 'linear-gradient(135deg, rgb(var(--status-online)), rgb(var(--status-online)))', boxShadow: '0 10px 28px rgb(var(--status-online)/0.45)' }}
+                style={{ background: 'rgb(var(--status-online))', boxShadow: '0 10px 28px -6px rgb(var(--status-online)/0.6)' }}
               >
                 <Phone className="w-7 h-7" />
               </button>
