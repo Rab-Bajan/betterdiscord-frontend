@@ -71,3 +71,12 @@ export function updateSweepersAudio(current: AudioSettings, patch: Partial<Audio
 
 // User data, not UI color: the avatar colours EditProfileModal offers (the server stores the hex).
 export const PROFILE_COLORS = ['#7655F5', '#536CFF', '#28C997', '#E94B64', '#F5A623', '#00D2D3', '#FF7675', '#6C5CE7'] as const;
+
+/** "2 perce"-style age of a timestamp. */
+export function ago(ts: number, now = Date.now()): string {
+  const min = Math.max(0, Math.round((now - ts) / 60000));
+  if (min < 1) return 'most';
+  if (min < 60) return `${min} perce`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h} órája` : `${Math.round(h / 24)} napja`;
+}

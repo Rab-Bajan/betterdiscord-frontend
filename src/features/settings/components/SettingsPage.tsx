@@ -199,7 +199,7 @@ function Desktop({ props, visible, query, setQuery, saved, themeLabel, ctxFor }:
 
       <main ref={mainRef} onScroll={spy} className="flex-1 min-w-0 overflow-y-auto">
         <header className="sticky top-0 z-10 bg-void/75 backdrop-blur-xl">
-          <div className="max-w-[1100px] mx-auto px-8 lg:px-12 pt-8 pb-5 flex flex-wrap items-start gap-4">
+          <div className="max-w-[1152px] mx-auto px-8 lg:px-12 pt-8 pb-5 flex flex-wrap items-start gap-4">
             <div className="flex-1 min-w-[260px]">
               <h1 className="text-[32px] font-extrabold tracking-tight text-fg leading-tight">Beállítások</h1>
               <p className="text-[13px] text-fg-muted mt-1">Minden beállítás egy helyen · a változások azonnal mentődnek erre az eszközre.</p>
@@ -209,13 +209,12 @@ function Desktop({ props, visible, query, setQuery, saved, themeLabel, ctxFor }:
               <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Beállítás keresése..." aria-label="Beállítás keresése"
                 className="flex-1 min-w-0 bg-transparent text-sm text-fg placeholder:text-fg-faint outline-none" />
             </label>
-            <span className={cx('self-center transition duration-300', saved ? 'opacity-100 scale-110 drop-shadow-[0_0_10px_rgb(var(--status-online)/0.8)]' : 'opacity-50')}>
+            <span className={cx('self-center transition duration-300', saved && 'scale-110 drop-shadow-[0_0_10px_rgb(var(--status-online)/0.8)]')}>
               <Chip tone="online" dot>Mentve</Chip>
             </span>
-            <IconButton label="Bezárás (Esc)" onClick={onClose}><X className="w-5 h-5" /></IconButton>
           </div>
         </header>
-        <div className="max-w-[1100px] mx-auto px-8 lg:px-12 pt-2 pb-16">
+        <div className="max-w-[1152px] mx-auto px-8 lg:px-12 pt-2 pb-16">
           <div className="space-y-6">
             {card('profile')}
             {card('appearance', <Chip>{THEMES.length} téma</Chip>)}
@@ -291,7 +290,7 @@ function Mobile({ props, available, view, setView, themeLabel, ctxFor }: MobileP
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />Beállítások
             </button>
             <h1 className="text-[28px] font-extrabold tracking-tight text-fg mt-1">{def.label}</h1>
-            <p className="text-[13px] text-fg-muted mt-1 mb-5">{def.subtitle}</p>
+            <p className="text-[13px] text-fg-muted mt-1 mb-5">{def.mobileSubtitle ?? def.subtitle}</p>
             <SettingsCtx.Provider value={ctxFor(def)}>
               {def.id === 'appearance'
                 ? <SectionBody id={def.id} props={props} />
