@@ -1,9 +1,11 @@
-import React, { useState, useRef, useEffect, type DragEvent } from 'react';
-import { Hash, UploadCloud } from 'lucide-react';
+import React, { Fragment, useState, useRef, useEffect, type DragEvent } from 'react';
+import { Hash, UploadCloud, Volume2 } from 'lucide-react';
+import Avatar from '../../../shared/ui/Avatar';
 import type { CallPartner } from '../../call/types';
-import type { Ack, Attachment } from '../../../shared/types';
+import type { Ack, Attachment, PresenceUser, VoiceStates } from '../../../shared/types';
+import { dayLabel, messageDay } from '../lib/messageDay';
 import { useAttachmentUpload } from '../hooks/useAttachmentUpload';
-import type { ChatMessage, TextChannel } from '../types';
+import type { ChatMessage, TextChannel, VoiceChannel } from '../types';
 import ChatHeader from './ChatHeader';
 import ImageLightbox from './ImageLightbox';
 import MessageItem from './MessageItem';
@@ -27,7 +29,14 @@ interface ChatAreaProps {
   callBusy?: boolean;
   onOpenCallSettings?: () => void;
   onOpenCallHistory?: () => void;
+  /** Header avatar stack, "N online" and ADMIN chips. */
+  onlineUsers?: PresenceUser[];
+  /** Mobile "who is in voice" banner and the "N hangban" count. */
+  voiceStates?: VoiceStates;
+  voiceChannels?: VoiceChannel[];
 }
+
+const NO_USERS: PresenceUser[] = [];
 
 export default function ChatArea({
   channel,
@@ -46,11 +55,24 @@ export default function ChatArea({
   onStartCall,
   callBusy = false,
   onOpenCallSettings,
-  onOpenCallHistory
+  onOpenCallHistory,
+  onlineUsers = NO_USERS,
+  voiceStates = {},
+  voiceChannels = []
 }: ChatAreaProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<Attachment | null>(null);
   const upload = useAttachmentUpload();
+
+  // Admin jelvény: csak az éppen online adminokról tudjuk, hogy adminok
+  const adminNames = new Set(onlineUsers.filter((u) => u.isAdmin).map((u) => u.username.toLowerCase()));
+  const inVoiceCount = Object.values(voiceStates).reduce((n, list) => n + list.length, 0);
+  // Mobil sáv: a legnépesebb hangszoba, amelyben még nem vagyok benne
+  const busiestRoom = isDm ? null : voiceChannels
+    .map((vc) => ({ vc, users: voiceStates[vc.id] || [] }))
+    .filter((r) => r.users.length > 0 && r.vc.id !== activeVoiceChannel)
+    .sort((a, b) => b.users.length - a.users.length)[0];
+  let lastDay: number | null = null;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const dragCounterRef = useRef(0);
@@ -144,7 +166,29 @@ export default function ChatArea({
         onJoinVoiceChannel={onJoinVoiceChannel}
         showUserList={showUserList}
         onToggleUserList={onToggleUserList}
+        onlineUsers={isDm ? NO_USERS : onlineUsers}
+        inVoiceCount={inVoiceCount}
       />
+
+      {busiestRoom && (
+        <div className="md:hidden mx-3 mt-2 flex items-center gap-2.5 rounded-2xl px-3 py-2 bg-online/10 border border-online/30 backdrop-blur-xl">
+          <div className="flex items-center flex-shrink-0">
+            {busiestRoom.users.slice(0, 3).map((u) => (
+              <Avatar key={u.id} user={u} size={24} className="-ml-1.5 first:ml-0 rounded-full ring-2 ring-[rgb(var(--surface-1))]" />
+            ))}
+          </div>
+          <span className="flex-1 min-w-0 truncate text-sm font-semibold text-online flex items-center gap-1.5">
+            <Volume2 className="w-3.5 h-3.5 flex-shrink-0" />{busiestRoom.vc.name}
+          </span>
+          <button
+            type="button"
+            onClick={() => onJoinVoiceChannel(busiestRoom.vc.id)}
+            className="flex-shrink-0 px-3.5 h-8 rounded-xl text-sm font-bold bg-online text-[rgb(var(--bg-void))]"
+          >
+            Belépés
+          </button>
+        </div>
+      )}
 
       {/* Messages Scroll Area */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 sm:px-5 py-4 space-y-1">
@@ -163,10 +207,24 @@ export default function ChatArea({
           </p>
         </div>
 
-        {messages.map((msg) => (
+        {messages.map((msg) => {
+          const day = messageDay(msg.id);
+          const showDay = day !== null && day !== lastDay;
+          if (day !== null) lastDay = day;
+          return (
+          <Fragment key={msg.id}>
+          {showDay && (
+            <div className="flex items-center gap-3 py-2" role="separator">
+              <div className="flex-1 h-px bg-accent-blue/20" />
+              <span className="px-3 py-0.5 rounded-full text-[11px] font-bold tracking-[0.12em] text-accent-ice bg-surface-1/80 border border-accent-blue/30">
+                {dayLabel(day)}
+              </span>
+              <div className="flex-1 h-px bg-accent-blue/20" />
+            </div>
+          )}
           <MessageItem
-            key={msg.id}
             msg={msg}
+            isAdmin={adminNames.has((msg.username || msg.senderUsername || '').toLowerCase())}
             isDm={isDm}
             currentUsername={currentUsername}
             dmPartner={dmPartner}
@@ -176,7 +234,9 @@ export default function ChatArea({
             onReport={handleReport}
             onOpenImage={setLightboxImage}
           />
-        ))}
+          </Fragment>
+          );
+        })}
 
         <div ref={messagesEndRef} />
       </div>

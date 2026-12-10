@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Send, Smile, Plus, X, Loader2 } from 'lucide-react';
+import { Send, Smile, Plus, X, Loader2, Paperclip } from 'lucide-react';
 import type { Attachment } from '../../../shared/types';
 import type { CallPartner } from '../../call/types';
 import { hasMarkup } from '../lib/messageMarkup';
@@ -25,6 +25,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
   const [inputText, setInputText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
+  const [showFormat, setShowFormat] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // A szövegmező a tartalmával együtt nő, egy határig
@@ -87,7 +88,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
       )}
 
       {/* Bottom Message Input Bar */}
-      <div className="px-2 pb-2 sm:px-5 sm:pb-5 pb-safe flex-shrink-0 w-full min-w-0">
+      <div className="px-3 pb-2 pt-1 sm:px-5 sm:pb-5 pb-safe flex-shrink-0 w-full min-w-0">
         {/* KÜLDÉS ELŐTTI CSATOLMÁNYOK SÁVJA */}
         {upload.pendingAttachments.length > 0 && (
           <div className="rounded-t-2xl px-4 py-2 flex items-center gap-2 overflow-x-auto" style={{ background: 'rgb(var(--surface-1))', borderTop: '1px solid rgb(var(--accent-blue)/0.2)', borderLeft: '1px solid rgb(var(--accent-blue)/0.2)', borderRight: '1px solid rgb(var(--accent-blue)/0.2)' }}>
@@ -134,23 +135,10 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
 
         <form
           onSubmit={handleSubmit}
-          className={`px-2 sm:px-3 py-2 flex flex-col gap-1.5 min-w-0 transition-all backdrop-blur-xl focus-within:shadow-[0_0_0_1px_rgb(var(--accent-blue)/0.5),0_8px_30px_-10px_rgb(var(--accent-blue)/0.5)] ${
-            upload.pendingAttachments.length > 0 || upload.isUploading ? 'rounded-b-2xl' : 'rounded-2xl'
+          className={`flex items-end gap-2 min-w-0 md:px-2.5 md:py-2.5 md:backdrop-blur-xl md:border md:bg-[rgb(var(--surface-1)/0.55)] md:border-[rgb(var(--border-glow)/0.35)] md:focus-within:shadow-[0_0_0_1px_rgb(var(--accent-blue)/0.5),0_8px_30px_-10px_rgb(var(--accent-blue)/0.5)] transition-all ${
+            upload.pendingAttachments.length > 0 || upload.isUploading ? 'md:rounded-b-2xl' : 'md:rounded-2xl'
           }`}
-          style={{
-            background: 'rgb(var(--surface-1)/0.55)',
-            border: '1px solid rgb(var(--border-glow)/0.35)',
-          }}
         >
-          <FormatToolbar
-            textareaRef={inputRef}
-            value={inputText}
-            onChange={setInputText}
-            showPreview={showPreview}
-            onTogglePreview={() => setShowPreview((v) => !v)}
-          />
-
-          <div className="flex items-end gap-2 sm:gap-3 min-w-0">
           {/* Rejtett fájlválasztó input */}
           <input
             ref={upload.fileInputRef}
@@ -160,56 +148,78 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
             className="hidden"
           />
 
-          {/* Fájlfeltöltő gomb (+) */}
+          {/* Formázó eszköztár ki/be */}
           <button
             type="button"
-            onClick={() => upload.fileInputRef.current?.click()}
-            title="Fájl csatolása (vagy húzd ide a fájlokat az ablakba)"
-            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition flex-shrink-0"
-            style={{ background: 'rgb(var(--surface-2)/0.7)', color: 'rgb(var(--text-muted))', border: '1px solid rgb(255 255 255/0.08)' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgb(var(--accent-blue))'; e.currentTarget.style.color = 'rgb(var(--on-accent))'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'rgb(var(--surface-2))'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; }}
+            onClick={() => setShowFormat((v) => !v)}
+            title={showFormat ? 'Formázás elrejtése' : 'Formázás és előnézet'}
+            aria-label="Formázó eszköztár"
+            aria-expanded={showFormat}
+            className={`w-11 h-11 md:w-10 md:h-10 rounded-xl md:rounded-full flex items-center justify-center transition flex-shrink-0 border ${
+              showFormat ? 'bg-accent-blue/20 text-accent-ice border-accent-blue/40' : 'bg-surface-2/70 text-fg border-white/[0.08] hover:bg-surface-3'
+            }`}
           >
-            <Plus className="w-5 h-5" />
+            <Plus className={`w-5 h-5 transition-transform ${showFormat ? 'rotate-45' : ''}`} />
           </button>
 
-          <textarea
-            ref={inputRef}
-            rows={1}
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              upload.pendingAttachments.length > 0
-                ? 'Írj megjegyzést a csatolt fájlhoz (vagy Enter a küldéshez)...'
-                : isDm && dmPartner
-                ? `Privát üzenet neki: @${dmPartner.username} (Húzz ide fájlt is)...`
-                : `Üzenet ide: #${channel ? channel.name : 'csatorna'} (Húzz ide fájlt is)...`
-            }
-            className="flex-1 bg-transparent outline-none text-sm min-w-0 resize-none py-2 leading-5 select-text"
-            style={{ color: 'rgb(var(--text-primary))' }}
-          />
+          <div className="flex-1 min-w-0 flex flex-col gap-1.5 max-md:rounded-2xl max-md:px-2 max-md:py-1 max-md:border max-md:bg-[rgb(var(--surface-1)/0.7)] max-md:border-[rgb(var(--border-glow)/0.35)] max-md:backdrop-blur-xl max-md:focus-within:border-[rgb(var(--accent-blue)/0.6)]">
+            {showFormat && (
+              <FormatToolbar
+                textareaRef={inputRef}
+                value={inputText}
+                onChange={setInputText}
+                showPreview={showPreview}
+                onTogglePreview={() => setShowPreview((v) => !v)}
+              />
+            )}
 
-          <button
-            type="button"
-            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-            title="Emoji hozzáadása"
-            className="transition p-2 sm:p-1.5 rounded-lg flex-shrink-0 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center"
-            style={{ color: 'rgb(var(--text-muted))' }}
-            onMouseOver={e => e.currentTarget.style.color = 'rgb(var(--status-warn))'}
-            onMouseOut={e => e.currentTarget.style.color = 'rgb(var(--text-muted))'}
-          >
-            <Smile className="w-5 h-5" />
-          </button>
+            <div className="flex items-end gap-1 min-w-0">
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  upload.pendingAttachments.length > 0
+                    ? 'Írj megjegyzést a csatolt fájlhoz (vagy Enter a küldéshez)...'
+                    : isDm && dmPartner
+                    ? `Privát üzenet neki: @${dmPartner.username}`
+                    : `Üzenet a #${channel ? channel.name : 'csatorna'} csatornába`
+                }
+                className="flex-1 bg-transparent outline-none text-[15px] min-w-0 resize-none py-2.5 px-1.5 leading-5 select-text text-fg placeholder:text-fg-faint placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
+              />
 
-          <button
-            type="submit"
-            disabled={(!inputText.trim() && upload.pendingAttachments.length === 0) || upload.isUploading}
-            title="Üzenet küldése (Enter)"
-            className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl text-on-accent flex items-center justify-center transition flex-shrink-0 disabled:opacity-40 bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+              <button
+                type="button"
+                onClick={() => upload.fileInputRef.current?.click()}
+                title="Fájl csatolása (vagy húzd ide a fájlokat az ablakba)"
+                aria-label="Fájl csatolása"
+                className="w-10 h-10 rounded-xl flex items-center justify-center transition flex-shrink-0 text-fg-muted hover:text-fg"
+              >
+                <Paperclip className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                title="Emoji hozzáadása"
+                aria-label="Emoji hozzáadása"
+                className="w-10 h-10 rounded-xl flex items-center justify-center transition flex-shrink-0 text-fg-muted hover:text-warn"
+              >
+                <Smile className="w-5 h-5" />
+              </button>
+
+              <button
+                type="submit"
+                disabled={(!inputText.trim() && upload.pendingAttachments.length === 0) || upload.isUploading}
+                title="Üzenet küldése (Enter)"
+                aria-label="Üzenet küldése"
+                className="w-10 h-10 rounded-full md:rounded-xl text-on-accent flex items-center justify-center transition flex-shrink-0 disabled:opacity-50 bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]"
+              >
+                <Send className="w-[18px] h-[18px]" />
+              </button>
+            </div>
           </div>
         </form>
       </div>

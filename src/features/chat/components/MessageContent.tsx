@@ -16,6 +16,7 @@ import 'prismjs/components/prism-sql';
 import 'prismjs/components/prism-bash';
 import 'prismjs/components/prism-diff';
 import { isEmojiOnly, parseAnsi, parseMessage, stripAnsi, type Block, type InlineNode, type StyleSpec, type TimestampFormat } from '../lib/messageMarkup';
+import { CodeXml } from 'lucide-react';
 import CopyButton from './CopyButton';
 
 const EMOJI_SPLIT = /(\p{Extended_Pictographic}(?:️|[\u{1F3FB}-\u{1F3FF}]|‍\p{Extended_Pictographic})*)/gu;
@@ -112,7 +113,7 @@ function CodeBlock({ node }: { node: CodeBlockNode }) {
 
   return (
     <div className="md-codeblock group/code max-w-full min-w-0 rounded-xl">
-      {node.lang && <div className="md-codeblock-lang">{node.lang}</div>}
+      <div className="md-codeblock-lang"><CodeXml aria-hidden="true" />{node.lang || 'kód'}</div>
       <pre
         className={revealed ? undefined : 'md-codeblock-hidden'}
         aria-hidden={!revealed}
