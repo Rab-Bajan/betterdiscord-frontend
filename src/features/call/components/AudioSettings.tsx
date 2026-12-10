@@ -7,7 +7,7 @@ import type { CallApi } from '../hooks/useCall';
 import { useAudioDevices } from '../hooks/useAudioDevices';
 import { previewRingtone } from '../lib/callSounds';
 
-const card: CSSProperties = { background: '#151832', border: '1px solid rgba(125, 105, 255, 0.12)' };
+const card: CSSProperties = { background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.12)' };
 
 interface ToggleProps {
   checked: boolean;
@@ -20,8 +20,8 @@ function Toggle({ checked, onChange, label, hint }: ToggleProps) {
   return (
     <label className="flex items-center justify-between gap-4 py-2 cursor-pointer">
       <span className="min-w-0">
-        <span className="block text-sm font-medium" style={{ color: '#F4F3FF' }}>{label}</span>
-        {hint && <span className="block text-[11px]" style={{ color: '#999BBE' }}>{hint}</span>}
+        <span className="block text-sm font-medium" style={{ color: 'rgb(var(--text-primary))' }}>{label}</span>
+        {hint && <span className="block text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>{hint}</span>}
       </span>
       <button
         type="button"
@@ -29,7 +29,7 @@ function Toggle({ checked, onChange, label, hint }: ToggleProps) {
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className="relative w-11 h-6 rounded-full flex-shrink-0 transition"
-        style={{ background: checked ? 'linear-gradient(135deg, #7655F5, #536CFF)' : '#242b50' }}
+        style={{ background: checked ? 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' : 'rgb(var(--surface-3))' }}
       >
         <span
           className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all"
@@ -49,7 +49,7 @@ interface SectionProps {
 function Section({ icon: Icon, title, children }: SectionProps) {
   return (
     <section className="rounded-2xl p-4" style={card}>
-      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#7655F5' }}>
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'rgb(var(--accent-blue))' }}>
         <Icon className="w-3.5 h-3.5" /> {title}
       </h3>
       {children}
@@ -57,7 +57,7 @@ function Section({ icon: Icon, title, children }: SectionProps) {
   );
 }
 
-const selectStyle: CSSProperties = { background: '#101329', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.35)' };
+const selectStyle: CSSProperties = { background: 'rgb(var(--bg-base))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.35)' };
 
 // Haladó hang- és hívásbeállítások. Hívás közben a módosítások azonnal érvényesülnek.
 interface AudioSettingsProps {
@@ -86,11 +86,11 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
         aria-label="Hívásbeállítások"
         onClick={(e) => e.stopPropagation()}
         className="call-pop w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl"
-        style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.15)', boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)' }}
+        style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.15)', boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.37)' }}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-5 py-3" style={{ background: '#101329', borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
-          <h2 className="text-lg font-bold" style={{ color: '#F4F3FF' }}>Hívásbeállítások</h2>
-          <button type="button" onClick={onClose} aria-label="Bezárás" className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl flex-shrink-0 transition hover:bg-[#1B2040]" style={{ color: '#999BBE' }}>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 sm:px-5 py-3" style={{ background: 'rgb(var(--bg-base))', borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
+          <h2 className="text-lg font-bold" style={{ color: 'rgb(var(--text-primary))' }}>Hívásbeállítások</h2>
+          <button type="button" onClick={onClose} aria-label="Bezárás" className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl flex-shrink-0 transition hover:bg-surface-2" style={{ color: 'rgb(var(--text-muted))' }}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -104,9 +104,9 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
               hint="Csengőhang, kicsengés, kapcsolódás, befejezés. Beszélgetés közben nem szól semmi zavaró."
             />
             <div className="py-2">
-              <div className="flex items-center justify-between text-sm mb-1.5" style={{ color: '#F4F3FF' }}>
+              <div className="flex items-center justify-between text-sm mb-1.5" style={{ color: 'rgb(var(--text-primary))' }}>
                 <span className="font-medium">Értesítési hangerő</span>
-                <span style={{ color: '#999BBE' }}>{Math.round(settings.volume * 100)}%</span>
+                <span style={{ color: 'rgb(var(--text-muted))' }}>{Math.round(settings.volume * 100)}%</span>
               </div>
               <input
                 type="range" min="0" max="1" step="0.01" value={settings.volume}
@@ -114,11 +114,11 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
                 onChange={(e) => updateCallSettings({ volume: Number(e.target.value) })}
                 onPointerUp={() => previewRingtone(settings.ringtone)}
                 onKeyUp={() => previewRingtone(settings.ringtone)}
-                className="w-full accent-[#7655F5]"
+                className="w-full accent-accent-blue"
               />
             </div>
             <div className="pt-1">
-              <div className="text-sm font-medium mb-2" style={{ color: '#F4F3FF' }}>Csengőhang</div>
+              <div className="text-sm font-medium mb-2" style={{ color: 'rgb(var(--text-primary))' }}>Csengőhang</div>
               <RingtoneSelector />
             </div>
             {notifSupported && Notification.permission !== 'granted' && (
@@ -127,7 +127,7 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
                 disabled={Notification.permission === 'denied'}
                 onClick={() => Notification.requestPermission().then(() => updateCallSettings({}))}
                 className="mt-3 w-full min-h-[40px] text-xs font-semibold py-2 px-3 rounded-xl transition disabled:opacity-50"
-                style={{ background: 'rgba(118,85,245,0.18)', color: '#F4F3FF', border: '1px solid rgba(118,85,245,0.35)' }}
+                style={{ background: 'rgb(var(--accent-blue)/0.18)', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.35)' }}
               >
                 {Notification.permission === 'denied'
                   ? 'Az értesítések le vannak tiltva a böngészőben'
@@ -137,7 +137,7 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
           </Section>
 
           <Section icon={Mic} title="Eszközök">
-            <label className="block text-xs mb-1" style={{ color: '#999BBE' }}>Mikrofon</label>
+            <label className="block text-xs mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Mikrofon</label>
             <select
               value={settings.inputDeviceId}
               onChange={(e) => {
@@ -153,7 +153,7 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
               ))}
             </select>
 
-            <label className="block text-xs mb-1" style={{ color: '#999BBE' }}>
+            <label className="block text-xs mb-1" style={{ color: 'rgb(var(--text-muted))' }}>
               <Headphones className="inline w-3 h-3 mr-1" />Hangkimenet
             </label>
             {devices.supportsOutputSelection ? (
@@ -172,7 +172,7 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
                 ))}
               </select>
             ) : (
-              <p className="text-xs" style={{ color: '#999BBE' }}>
+              <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
                 Ez a böngésző nem támogatja a hangkimenet választását – a rendszer alapértelmezett kimenete szól.
               </p>
             )}
@@ -198,17 +198,17 @@ export default function AudioSettings({ onClose, call }: AudioSettingsProps) {
                     onClick={() => updateCallSettings({ quality: id })}
                     className="px-2 py-2.5 rounded-xl text-center transition"
                     style={{
-                      background: active ? 'rgba(118, 85, 245, 0.2)' : '#101329',
-                      border: `1px solid ${active ? 'rgba(118, 85, 245, 0.65)' : 'rgba(125, 105, 255, 0.12)'}`
+                      background: active ? 'rgb(var(--accent-blue)/0.2)' : 'rgb(var(--bg-base))',
+                      border: `1px solid ${active ? 'rgb(var(--accent-blue)/0.65)' : 'rgb(var(--accent-blue)/0.12)'}`
                     }}
                   >
-                    <div className="text-sm font-semibold" style={{ color: '#F4F3FF' }}>{q.label}</div>
-                    <div className="text-[10px] mt-0.5" style={{ color: '#999BBE' }}>{q.hint}</div>
+                    <div className="text-sm font-semibold" style={{ color: 'rgb(var(--text-primary))' }}>{q.label}</div>
+                    <div className="text-[10px] mt-0.5" style={{ color: 'rgb(var(--text-muted))' }}>{q.hint}</div>
                   </button>
                 );
               })}
             </div>
-            <p className="text-[11px] mt-2" style={{ color: '#999BBE' }}>
+            <p className="text-[11px] mt-2" style={{ color: 'rgb(var(--text-muted))' }}>
               Opus kodek, hálózatfüggő adaptív bitrátával. A beállítás a következő hívástól érvényes teljesen;
               a hívás közbeni sávszélesség-szabályozás automatikus.
             </p>

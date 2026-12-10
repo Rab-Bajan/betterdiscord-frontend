@@ -4,7 +4,7 @@ import { useSocketEvents } from '../../../../shared/hooks/useSocketEvents';
 import { isRecord, isString, stringField } from '../../../../shared/lib/guards';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
 import type { PresenceUser } from '../../../../shared/types';
-import GameClient, { QUALITY_PRESETS } from '../lib/GameClient';
+import GameClient, { QUALITY_PRESETS, QUALITY_KEY, VOICE_KEY } from '../lib/GameClient';
 import type { ArenaSocket } from '../lib/GameRpc';
 import { IS_TOUCH } from '../lib/arenaLabels';
 import {
@@ -17,8 +17,6 @@ import GameMenu, { MENU_TABS } from './GameMenu';
 import MatchResults from './MatchResults';
 import TouchControls from './TouchControls';
 
-const QUALITY_KEY = 'sudswar_quality';
-const VOICE_KEY = 'sudswar_voice';
 const PROXIMITY_FULL = 8;
 const PROXIMITY_ZERO = 45;
 const readStored = (key: string, fallback: string): string => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };

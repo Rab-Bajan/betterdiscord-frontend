@@ -48,7 +48,7 @@ const HELP_EXAMPLES = [
   '<t:1800000000:R> :fire: @valaki'
 ];
 
-const iconButtonClass = 'p-2 sm:p-1.5 rounded-lg transition flex-shrink-0 hover:bg-[rgba(125,105,255,0.18)] hover:text-white';
+const iconButtonClass = 'p-2 sm:p-1.5 rounded-lg transition flex-shrink-0 hover:bg-[rgb(var(--accent-blue)/0.18)] hover:text-white';
 
 type OnTextChange = (value: string) => void;
 
@@ -86,7 +86,7 @@ interface FormatToolbarProps {
 
 export default function FormatToolbar({ textareaRef, value, onChange, showPreview, onTogglePreview }: FormatToolbarProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [customColor, setCustomColor] = useState('#7655F5');
+  const [customColor, setCustomColor] = useState('rgb(var(--accent-blue))');
 
   const apply = (transform: TextTransform) => {
     const textarea = textareaRef.current;
@@ -120,9 +120,9 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
       {panel === 'style' && (
         <div
           className="absolute bottom-full left-0 mb-2 p-3 rounded-2xl shadow-2xl z-30 w-72 max-w-[calc(100vw-1.5rem)]"
-          style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.25)' }}
+          style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
         >
-          <p className="text-[11px] font-semibold mb-2" style={{ color: '#999BBE' }}>
+          <p className="text-[11px] font-semibold mb-2" style={{ color: 'rgb(var(--text-muted))' }}>
             Szín a kijelölt szövegre, vagy kijelölés nélkül az egész üzenetre
           </p>
           <div className="grid grid-cols-6 gap-1.5 mb-3">
@@ -150,7 +150,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
               type="button"
               onClick={() => pickStyle(customColor)}
               className="flex-1 px-2 py-1.5 rounded-lg text-xs font-semibold"
-              style={{ background: '#1B2040', color: customColor }}
+              style={{ background: 'rgb(var(--surface-2))', color: customColor }}
             >
               Egyedi szín használata
             </button>
@@ -162,7 +162,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
                 type="button"
                 onClick={() => pickStyle(effect)}
                 className="px-2 py-1.5 rounded-lg text-xs font-bold overflow-hidden"
-                style={{ background: '#1B2040' }}
+                style={{ background: 'rgb(var(--surface-2))' }}
               >
                 <MessageContent text={`{${effect}}${label}{/}`} />
               </button>
@@ -174,12 +174,12 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
       {panel === 'help' && (
         <div
           className="absolute bottom-full left-0 mb-2 p-3 rounded-2xl shadow-2xl z-30 w-full max-w-lg max-w-[calc(100vw-1.5rem)] max-h-96 overflow-y-auto"
-          style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.25)' }}
+          style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
         >
           <div className="space-y-2">
             {HELP_EXAMPLES.map((example) => (
               <div key={example} className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-3 text-xs items-center min-w-0">
-                <code className="font-mono whitespace-pre-wrap break-all select-text" style={{ color: '#999BBE' }}>{example}</code>
+                <code className="font-mono whitespace-pre-wrap break-all select-text" style={{ color: 'rgb(var(--text-muted))' }}>{example}</code>
                 <MessageContent text={example} className="text-sm" />
               </div>
             ))}
@@ -189,7 +189,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
 
       <div
         className="flex items-center gap-0.5 overflow-x-auto scrollbar-none"
-        style={{ color: '#999BBE' }}
+        style={{ color: 'rgb(var(--text-muted))' }}
         onMouseDown={(e) => e.preventDefault()}
       >
         {buttons.map(({ icon: Icon, title, run }) => (
@@ -197,7 +197,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
             <Icon className="w-4 h-4" />
           </button>
         ))}
-        <div className="w-px h-4 mx-1 flex-shrink-0" style={{ background: 'rgba(125, 105, 255, 0.25)' }} />
+        <div className="w-px h-4 mx-1 flex-shrink-0" style={{ background: 'rgb(var(--accent-blue)/0.25)' }} />
         <button
           type="button"
           title="Színek és effektek (szivárvány, neon, hullám...)"
@@ -205,7 +205,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
           aria-expanded={panel === 'style'}
           onClick={() => togglePanel('style')}
           className={iconButtonClass}
-          style={panel === 'style' ? { color: '#fff', background: 'rgba(118, 85, 245, 0.35)' } : undefined}
+          style={panel === 'style' ? { color: '#fff', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
         >
           <Palette className="w-4 h-4" />
         </button>
@@ -216,7 +216,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
           aria-pressed={showPreview}
           onClick={onTogglePreview}
           className={iconButtonClass}
-          style={showPreview ? { color: '#28C997' } : undefined}
+          style={showPreview ? { color: 'rgb(var(--status-online))' } : undefined}
         >
           <Eye className="w-4 h-4" />
         </button>
@@ -227,7 +227,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
           aria-expanded={panel === 'help'}
           onClick={() => togglePanel('help')}
           className={iconButtonClass}
-          style={panel === 'help' ? { color: '#fff', background: 'rgba(118, 85, 245, 0.35)' } : undefined}
+          style={panel === 'help' ? { color: '#fff', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
         >
           <CircleHelp className="w-4 h-4" />
         </button>

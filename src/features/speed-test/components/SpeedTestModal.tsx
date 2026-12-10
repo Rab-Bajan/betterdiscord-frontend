@@ -96,18 +96,18 @@ export default function SpeedTestModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-safe pb-safe select-none bg-black/60 backdrop-blur-md">
-      <div className="rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]" style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.25)', boxShadow: '0 12px 40px rgba(0, 0, 0, 0.7)' }}>
+      <div className="rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]" style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.25)', boxShadow: '0 12px 40px rgba(0, 0, 0, 0.7)' }}>
         {/* Modal Fejléc */}
-        <div className="min-h-[56px] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 flex-shrink-0" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)', background: '#101329' }}>
+        <div className="min-h-[56px] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 flex-shrink-0" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)', background: 'rgb(var(--bg-base))' }}>
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(118, 85, 245, 0.2)', color: '#7655F5' }}>
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))' }}>
               <Activity className="w-5 h-5 animate-pulse" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold leading-tight" style={{ color: '#F4F3FF' }}>
+              <h2 className="text-base font-bold leading-tight" style={{ color: 'rgb(var(--text-primary))' }}>
                 Net Sebességteszt
               </h2>
-              <p className="text-[11px] leading-tight" style={{ color: '#999BBE' }}>
+              <p className="text-[11px] leading-tight" style={{ color: 'rgb(var(--text-muted))' }}>
                 Ping, Letöltés és Feltöltés valós idejű mérése
               </p>
             </div>
@@ -117,22 +117,22 @@ export default function SpeedTestModal({
             onClick={onClose}
             title="Bezárás"
             className="p-2 rounded-xl flex-shrink-0 flex items-center justify-center transition-all"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; e.currentTarget.style.color = '#F4F3FF'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; }}
+            style={{ color: 'rgb(var(--text-muted))' }}
+            onMouseOver={e => { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; }}
+            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; }}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Fülek (Tabs) */}
-        <div className="flex px-4 sm:px-6 pt-2 flex-shrink-0 gap-4 overflow-x-auto scrollbar-none" style={{ background: 'rgba(9, 10, 24, 0.5)', borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+        <div className="flex px-4 sm:px-6 pt-2 flex-shrink-0 gap-4 overflow-x-auto scrollbar-none" style={{ background: 'rgb(var(--bg-void)/0.5)', borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
           <button
             onClick={() => setActiveTab('test')}
             className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap"
             style={{
-              borderBottom: activeTab === 'test' ? '2px solid #7655F5' : '2px solid transparent',
-              color: activeTab === 'test' ? '#7655F5' : '#999BBE',
+              borderBottom: activeTab === 'test' ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent',
+              color: activeTab === 'test' ? 'rgb(var(--accent-blue))' : 'rgb(var(--text-muted))',
             }}
           >
             <Gauge className="w-4 h-4" />
@@ -143,8 +143,8 @@ export default function SpeedTestModal({
             onClick={() => setActiveTab('users')}
             className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap"
             style={{
-              borderBottom: activeTab === 'users' ? '2px solid #7655F5' : '2px solid transparent',
-              color: activeTab === 'users' ? '#7655F5' : '#999BBE',
+              borderBottom: activeTab === 'users' ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent',
+              color: activeTab === 'users' ? 'rgb(var(--accent-blue))' : 'rgb(var(--text-muted))',
             }}
           >
             <Users className="w-4 h-4" />
@@ -163,22 +163,22 @@ export default function SpeedTestModal({
               {/* Fázis szöveges jelzése */}
               <div className="h-6 mb-4 flex items-center justify-center">
                 {testState === 'ping' && (
-                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: '#F5B041' }}>
+                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: 'rgb(var(--status-warn))' }}>
                     <Activity className="w-3.5 h-3.5" /> 1/3: Ping & Jitter mérése...
                   </span>
                 )}
                 {testState === 'download' && (
-                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: '#7655F5' }}>
+                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: 'rgb(var(--accent-blue))' }}>
                     <ArrowDown className="w-3.5 h-3.5" /> 2/3: Letöltési sebesség mérése...
                   </span>
                 )}
                 {testState === 'upload' && (
-                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: '#28C997' }}>
+                  <span className="text-xs font-semibold flex items-center gap-1.5 animate-pulse" style={{ color: 'rgb(var(--status-online))' }}>
                     <ArrowUp className="w-3.5 h-3.5" /> 3/3: Feltöltési sebesség mérése...
                   </span>
                 )}
                 {testState === 'completed' && (
-                  <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: '#28C997' }}>
+                  <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'rgb(var(--status-online))' }}>
                     <CheckCircle2 className="w-3.5 h-3.5" /> Mérés sikeresen befejeződött!
                   </span>
                 )}
@@ -187,22 +187,22 @@ export default function SpeedTestModal({
               {/* 4 Eredmény kártya */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full mb-6">
                 {/* Ping */}
-                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: '#999BBE' }}>
+                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
                     <Activity className="w-3 h-3" /> PING
                   </span>
                   <span className="text-base font-bold" style={{
                     color: pingResult !== null
-                      ? pingResult < 40 ? '#28C997' : pingResult < 90 ? '#F5B041' : '#E94B64'
-                      : '#999BBE'
+                      ? pingResult < 40 ? 'rgb(var(--status-online))' : pingResult < 90 ? 'rgb(var(--status-warn))' : 'rgb(var(--status-danger))'
+                      : 'rgb(var(--text-muted))'
                   }}>
                     {pingResult !== null ? `${pingResult} ms` : '—'}
                   </span>
                 </div>
 
                 {/* Jitter */}
-                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: '#999BBE' }}>
+                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
                     <Clock className="w-3 h-3" /> JITTER
                   </span>
                   <span className="text-base font-bold text-white">
@@ -211,24 +211,24 @@ export default function SpeedTestModal({
                 </div>
 
                 {/* Letöltés */}
-                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: '#999BBE' }}>
-                    <ArrowDown className="w-3 h-3" style={{ color: '#7655F5' }} /> LETÖLTÉS
+                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
+                    <ArrowDown className="w-3 h-3" style={{ color: 'rgb(var(--accent-blue))' }} /> LETÖLTÉS
                   </span>
-                  <span className="text-base font-bold" style={{ color: '#7655F5' }}>
+                  <span className="text-base font-bold" style={{ color: 'rgb(var(--accent-blue))' }}>
                     {downloadResult !== null ? `${downloadResult}` : '—'}
-                    {downloadResult !== null && <span className="text-[10px] font-normal ml-0.5" style={{ color: '#999BBE' }}>Mbps</span>}
+                    {downloadResult !== null && <span className="text-[10px] font-normal ml-0.5" style={{ color: 'rgb(var(--text-muted))' }}>Mbps</span>}
                   </span>
                 </div>
 
                 {/* Feltöltés */}
-                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}>
-                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: '#999BBE' }}>
-                    <ArrowUp className="w-3 h-3" style={{ color: '#28C997' }} /> FELTÖLTÉS
+                <div className="p-3 rounded-xl flex flex-col items-center" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}>
+                  <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
+                    <ArrowUp className="w-3 h-3" style={{ color: 'rgb(var(--status-online))' }} /> FELTÖLTÉS
                   </span>
-                  <span className="text-base font-bold" style={{ color: '#28C997' }}>
+                  <span className="text-base font-bold" style={{ color: 'rgb(var(--status-online))' }}>
                     {uploadResult !== null ? `${uploadResult}` : '—'}
-                    {uploadResult !== null && <span className="text-[10px] font-normal ml-0.5" style={{ color: '#999BBE' }}>Mbps</span>}
+                    {uploadResult !== null && <span className="text-[10px] font-normal ml-0.5" style={{ color: 'rgb(var(--text-muted))' }}>Mbps</span>}
                   </span>
                 </div>
               </div>
@@ -240,7 +240,7 @@ export default function SpeedTestModal({
                   onClick={runSpeedTest}
                   disabled={testState !== 'idle' && testState !== 'completed'}
                   className="flex-1 py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
-                  style={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)', boxShadow: '0 4px 20px rgba(118, 85, 245, 0.35)' }}
+                  style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))', boxShadow: '0 4px 20px rgb(var(--accent-blue)/0.35)' }}
                 >
                   {testState === 'completed' ? (
                     <>
@@ -261,11 +261,11 @@ export default function SpeedTestModal({
                     onClick={handleShare}
                     title="Eredmény megosztása a szöveges csevegőben"
                     className="py-3 px-4 rounded-xl font-semibold text-sm transition-all shadow flex items-center justify-center gap-2"
-                    style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' }}
-                    onMouseOver={e => e.currentTarget.style.background = '#242b50'}
-                    onMouseOut={e => e.currentTarget.style.background = '#1B2040'}
+                    style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
+                    onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--surface-3))'}
+                    onMouseOut={e => e.currentTarget.style.background = 'rgb(var(--surface-2))'}
                   >
-                    <Share2 className="w-4 h-4" style={{ color: '#F5B041' }} />
+                    <Share2 className="w-4 h-4" style={{ color: 'rgb(var(--status-warn))' }} />
                     <span className="hidden sm:inline">Megosztás Chatben</span>
                   </button>
                 )}

@@ -24,7 +24,7 @@ export default function AdminPanel({ socket, channelId, currentUser, onClose }: 
     <button
       onClick={() => setTab(id)}
       className="px-3 py-2 min-h-[36px] rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 transition"
-      style={{ background: tab === id ? '#7655F5' : 'transparent', color: tab === id ? 'white' : '#999BBE' }}
+      style={{ background: tab === id ? 'rgb(var(--accent-blue))' : 'transparent', color: tab === id ? 'white' : 'rgb(var(--text-muted))' }}
     >
       {icon}{label}
     </button>
@@ -34,17 +34,17 @@ export default function AdminPanel({ socket, channelId, currentUser, onClose }: 
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-md p-3 pt-safe pb-safe" onClick={onClose}>
       <div
         className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden select-text"
-        style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.3)' }}
+        style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.3)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
-          <ShieldCheck className="w-5 h-5" style={{ color: '#F5B041' }} />
-          <strong style={{ color: '#F4F3FF' }}>Admin menü</strong>
-          <span className="text-xs truncate min-w-0" style={{ color: '#999BBE' }}>({currentUser?.username})</span>
-          <button onClick={onClose} title="Bezárás" className="ml-auto p-2 rounded-xl hover:bg-[#1B2040] transition" style={{ color: '#999BBE' }}><X className="w-5 h-5" /></button>
+        <div className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
+          <ShieldCheck className="w-5 h-5" style={{ color: 'rgb(var(--status-warn))' }} />
+          <strong style={{ color: 'rgb(var(--text-primary))' }}>Admin menü</strong>
+          <span className="text-xs truncate min-w-0" style={{ color: 'rgb(var(--text-muted))' }}>({currentUser?.username})</span>
+          <button onClick={onClose} title="Bezárás" className="ml-auto p-2 rounded-xl hover:bg-surface-2 transition" style={{ color: 'rgb(var(--text-muted))' }}><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="flex gap-1 p-2 overflow-x-auto scrollbar-none" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+        <div className="flex gap-1 p-2 overflow-x-auto scrollbar-none" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
           {tabBtn('casino', <Dices className="w-3.5 h-3.5" />, 'Kaszinó')}
           {tabBtn('chess', <Crown className="w-3.5 h-3.5" />, 'Sakk')}
           {tabBtn('moderation', <Flag className="w-3.5 h-3.5" />, 'Moderáció')}

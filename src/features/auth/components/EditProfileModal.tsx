@@ -99,24 +99,24 @@ export default function EditProfileModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-safe pb-safe bg-black/60 backdrop-blur-md select-none">
       <div 
-        className="w-full max-w-lg bg-[#101329] border border-[#7655F5]/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
-        style={{ boxShadow: '0 25px 60px rgba(9, 10, 24, 0.8), 0 0 35px rgba(118, 85, 245, 0.2)' }}
+        className="w-full max-w-lg bg-ground border border-accent-blue/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        style={{ boxShadow: '0 25px 60px rgb(var(--bg-void)/0.8), 0 0 35px rgb(var(--accent-blue)/0.2)' }}
       >
         {/* Fejléc */}
-        <div className="px-4 sm:px-6 py-4 border-b border-[#7655F5]/20 flex items-center justify-between bg-[#151832]">
+        <div className="px-4 sm:px-6 py-4 border-b border-accent-blue/20 flex items-center justify-between bg-surface-1">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg flex-shrink-0 bg-gradient-to-tr from-[#7655F5] to-[#536CFF] flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg flex-shrink-0 bg-gradient-to-tr from-accent-blue to-accent-cyan flex items-center justify-center text-white">
               <User className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[#F4F3FF]">Profil Szerkesztése</h2>
-              <p className="text-xs text-[#999BBE]">Módosítsd a megjelenített neved és profilképed</p>
+              <h2 className="text-base font-bold text-fg">Profil Szerkesztése</h2>
+              <p className="text-xs text-fg-muted">Módosítsd a megjelenített neved és profilképed</p>
             </div>
           </div>
           <button
             onClick={onClose}
             title="Bezárás"
-            className="p-2 rounded-xl flex-shrink-0 text-[#999BBE] hover:text-white hover:bg-[#1B2040] transition cursor-pointer"
+            className="p-2 rounded-xl flex-shrink-0 text-fg-muted hover:text-white hover:bg-surface-2 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -125,18 +125,18 @@ export default function EditProfileModal({
         {/* Űrlap törzs */}
         <form onSubmit={handleSave} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {(error || localError) && (
-            <div role="alert" className="p-3 rounded-xl bg-[#E94B64]/15 border border-[#E94B64]/40 text-[#E94B64] text-xs font-semibold flex items-center gap-2">
+            <div role="alert" className="p-3 rounded-xl bg-danger/15 border border-danger/40 text-danger text-xs font-semibold flex items-center gap-2">
               <span>⚠️</span>
               <span className="min-w-0 break-words">{error || localError}</span>
             </div>
           )}
 
           {/* Profil Előnézet Kártya */}
-          <div className="p-3 sm:p-4 rounded-xl bg-[#151832] border border-[#7655F5]/20 flex items-center gap-3 sm:gap-4">
+          <div className="p-3 sm:p-4 rounded-xl bg-surface-1 border border-accent-blue/20 flex items-center gap-3 sm:gap-4">
             <div className="relative group flex-shrink-0">
               {!avatarUrl && selectedEmoji ? (
                 <div
-                  className="w-[104px] h-[104px] rounded-full flex items-center justify-center shadow-xl border-2 border-[#7655F5]/40"
+                  className="w-[104px] h-[104px] rounded-full flex items-center justify-center shadow-xl border-2 border-accent-blue/40"
                   style={{ backgroundColor: avatarColor }}
                 >
                   <span className="text-5xl">{selectedEmoji}</span>
@@ -162,12 +162,12 @@ export default function EditProfileModal({
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-semibold text-[#999BBE] uppercase tracking-wider mb-0.5">Előnézet</div>
-              <div className="text-lg font-bold text-[#F4F3FF] truncate">
+              <div className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-0.5">Előnézet</div>
+              <div className="text-lg font-bold text-fg truncate">
                 {username.trim() || 'Felhasználónév'}
               </div>
-              <div className="text-xs text-[#28C997] flex items-center gap-1.5 mt-0.5">
-                <span className="w-2 h-2 rounded-full bg-[#28C997] animate-pulse" />
+              <div className="text-xs text-online flex items-center gap-1.5 mt-0.5">
+                <span className="w-2 h-2 rounded-full bg-online animate-pulse" />
                 <span>Online a SharkVoic-on</span>
               </div>
             </div>
@@ -175,8 +175,8 @@ export default function EditProfileModal({
 
           {/* 1. Megjelenített Név */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#999BBE] mb-2">
-              Felhasználónév <span className="text-[#E94B64]">*</span>
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-muted mb-2">
+              Felhasználónév <span className="text-danger">*</span>
             </label>
             <input
               type="text"
@@ -186,14 +186,14 @@ export default function EditProfileModal({
                 setLocalError('');
               }}
               placeholder="Pl. Alex, Bence..."
-              className="w-full px-4 py-2.5 rounded-xl bg-[#101329] border border-[#7655F5]/30 focus:border-[#7655F5] outline-none text-sm text-[#F4F3FF] font-medium transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-ground border border-accent-blue/30 focus:border-accent-blue outline-none text-sm text-fg font-medium transition"
             />
           </div>
 
           {/* 2. Avatár Színválasztó */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#999BBE] mb-2 flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-[#7655F5]" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-muted mb-2 flex items-center gap-1.5">
+              <Palette className="w-3.5 h-3.5 text-accent-blue" />
               Profil Szín
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -203,7 +203,7 @@ export default function EditProfileModal({
                   type="button"
                   onClick={() => setAvatarColor(col)}
                   className={`h-9 rounded-xl transition-transform flex items-center justify-center shadow-md cursor-pointer ${
-                    avatarColor === col ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-[#101329]' : 'hover:scale-105'
+                    avatarColor === col ? 'scale-110 ring-2 ring-white ring-offset-2 ring-offset-ground' : 'hover:scale-105'
                   }`}
                   style={{ backgroundColor: col }}
                 >
@@ -215,8 +215,8 @@ export default function EditProfileModal({
 
           {/* 3. Menő Avatár Emojik */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#999BBE] mb-2 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#F5B041]" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-muted mb-2 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-warn" />
               Gyors Avatár Ikonok
             </label>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -229,10 +229,10 @@ export default function EditProfileModal({
                     setAvatarUrl('');
                   }}
                   title={av.name}
-                  className={`h-10 rounded-xl bg-[#101329] border text-xl flex items-center justify-center transition-all cursor-pointer ${
+                  className={`h-10 rounded-xl bg-ground border text-xl flex items-center justify-center transition-all cursor-pointer ${
                     selectedEmoji === av.emoji && !avatarUrl
-                      ? 'border-[#7655F5] bg-[#7655F5]/20 scale-105'
-                      : 'border-[#7655F5]/20 hover:bg-[#1B2040]'
+                      ? 'border-accent-blue bg-accent-blue/20 scale-105'
+                      : 'border-accent-blue/20 hover:bg-surface-2'
                   }`}
                 >
                   <span>{av.emoji}</span>
@@ -243,8 +243,8 @@ export default function EditProfileModal({
 
           {/* 4. Egyedi Kép Feltöltése vagy Kép URL */}
           <div className="space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#999BBE] flex items-center gap-1.5">
-              <ImageIcon className="w-3.5 h-3.5 text-[#536CFF]" />
+            <label className="block text-xs font-bold uppercase tracking-wider text-fg-muted flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-accent-cyan" />
               Saját Profilkép Feltöltése vagy Kép URL
             </label>
 
@@ -265,9 +265,9 @@ export default function EditProfileModal({
                 type="button"
                 disabled={isUploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl bg-[#1B2040] hover:bg-[#242b50] border border-dashed border-[#7655F5]/50 text-xs font-bold text-[#F4F3FF] transition flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl bg-surface-2 hover:bg-surface-3 border border-dashed border-accent-blue/50 text-xs font-bold text-fg transition flex items-center justify-center gap-2 cursor-pointer flex-shrink-0"
               >
-                <Upload className="w-4 h-4 text-[#7655F5]" />
+                <Upload className="w-4 h-4 text-accent-blue" />
                 <span>{isUploading ? 'Feltöltés...' : 'Kép tallózása a gépről'}</span>
               </button>
 
@@ -280,19 +280,19 @@ export default function EditProfileModal({
                     if (e.target.value) setSelectedEmoji('');
                   }}
                   placeholder="Vagy illessz be egy kép URL-t..."
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#101329] border border-[#7655F5]/20 focus:border-[#7655F5] outline-none text-xs text-[#F4F3FF] transition"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-ground border border-accent-blue/20 focus:border-accent-blue outline-none text-xs text-fg transition"
                 />
-                <LinkIcon className="w-3.5 h-3.5 text-[#999BBE] absolute left-3 top-3" />
+                <LinkIcon className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-3" />
               </div>
             </div>
 
             {avatarUrl && (
-              <div className="flex items-center justify-between gap-2 text-xs text-[#28C997] bg-[#28C997]/10 px-3 py-2 rounded-lg border border-[#28C997]/20">
+              <div className="flex items-center justify-between gap-2 text-xs text-online bg-online/10 px-3 py-2 rounded-lg border border-online/20">
                 <span>Egyedi kép beállítva!</span>
                 <button
                   type="button"
                   onClick={() => setAvatarUrl('')}
-                  className="text-xs text-[#E94B64] hover:underline cursor-pointer flex-shrink-0"
+                  className="text-xs text-danger hover:underline cursor-pointer flex-shrink-0"
                 >
                   Kép eltávolítása
                 </button>
@@ -301,17 +301,17 @@ export default function EditProfileModal({
           </div>
 
           {/* Gombok */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#7655F5]/20">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-accent-blue/20">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold bg-[#1B2040] hover:bg-[#242b50] text-[#999BBE] hover:text-white transition cursor-pointer"
+              className="px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-white transition cursor-pointer"
             >
               Mégse
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 min-h-[40px] rounded-xl text-xs font-bold bg-gradient-to-r from-[#7655F5] to-[#536CFF] hover:brightness-110 text-white shadow-lg transition cursor-pointer"
+              className="px-6 py-2.5 min-h-[40px] rounded-xl text-xs font-bold bg-gradient-to-r from-accent-blue to-accent-cyan hover:brightness-110 text-white shadow-lg transition cursor-pointer"
             >
               Módosítások mentése
             </button>

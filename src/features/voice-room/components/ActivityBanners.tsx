@@ -57,121 +57,121 @@ export default function ActivityBanners({ subView, watchState, casinoSession, ch
     <>
       {gameSession && subView !== 'game' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(83, 108, 255, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#536CFF"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--accent-cyan)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--accent-cyan))"
           icon="🫧"
           who={gameSession.startedBy || 'Valaki'}
           text={gameSession.active ? 'meccset játszik a SUDS WAR-ban!' : `lobbit nyitott a SUDS WAR-hoz (${gameSession.playerCount} játékos)!`}
           action="Megnyitás 🫧"
           actionClass="text-white"
-          actionStyle={{ background: 'linear-gradient(135deg, #536CFF, #9bd14b)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--accent-cyan)), #9bd14b)' }}
           onAction={() => onOpen('game')}
         />
       )}
       {browserSession?.active && subView !== 'browser' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(83, 108, 255, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#536CFF"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--accent-cyan)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--accent-cyan))"
           icon="🌐"
           who={browserSession.startedBy || 'Valaki'}
           text="elindította a Közös Böngészőt!"
           action="Csatlakozás 🌐"
           actionClass="text-white"
-          actionStyle={{ background: 'linear-gradient(135deg, #536CFF, #7655F5)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--accent-cyan)), rgb(var(--accent-blue)))' }}
           onAction={() => onOpen('browser')}
         />
       )}
       {watchState?.active && subView !== 'watch' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(233, 75, 100, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#E94B64"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--status-danger)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--status-danger))"
           icon="🔴"
           who={watchState.startedBy || 'Valaki'}
           text="elindította a közös YouTube videót!"
           action="Megnyitás ▶️"
           actionClass="text-white ml-1"
-          actionStyle={{ background: 'linear-gradient(135deg, #E94B64, #c93a52)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--status-danger)), #c93a52)' }}
           onAction={() => onOpen('watch')}
         />
       )}
       {casinoSession?.active && subView !== 'casino' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(245, 176, 65, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#F5B041"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--status-warn)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--status-warn))"
           icon="🎰"
           who={casinoSession.startedBy}
           text="elindította a 3D Kaszinót!"
           action="Belépés 🎲"
           actionClass="text-black"
-          actionStyle={{ background: 'linear-gradient(135deg, #F5B041, #d4922a)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--status-warn)), #d4922a)' }}
           onAction={() => onOpen('casino')}
         />
       )}
       {chessSession?.active && subView !== 'chess' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(118, 85, 245, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#7655F5"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--accent-blue)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--accent-blue))"
           icon="♟️"
           who={chessSession.startedBy}
           text="elindított egy Sakk partit!"
           action="Csatlakozás / Nézés ♟️"
           actionClass="text-white"
-          actionStyle={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
           onAction={() => onOpen('chess')}
         />
       )}
       {empireSession?.active && subView !== 'empire' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(40, 201, 151, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#28C997"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--status-online)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--status-online))"
           icon="⚔️"
           who={empireSession.startedBy}
           text="MiskolcEmpire meccset játszik!"
           action="Megnyitás ⚔️"
           actionClass="text-black"
-          actionStyle={{ background: 'linear-gradient(135deg, #28C997, #1fa57c)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--status-online)), #1fa57c)' }}
           onAction={() => onOpen('empire')}
         />
       )}
       {phobiaSession?.active && subView !== 'phobia' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(245, 176, 65, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#F5B041"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--status-warn)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--status-warn))"
           icon="🔦"
           who={phobiaSession.startedBy || 'Valaki'}
           text="szellemvadászatot indított a MiskolcPhobia-ban!"
           action="Csatlakozás 🔦"
           actionClass="text-black"
-          actionStyle={{ background: 'linear-gradient(135deg, #F5B041, #d4922a)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--status-warn)), #d4922a)' }}
           onAction={() => onOpen('phobia')}
         />
       )}
       {sweepersSession?.active && subView !== 'sweepers' && (
         <Banner
-          background="#151832"
-          borderColor="rgba(40, 201, 151, 0.3)"
-          textColor="#F4F3FF"
-          accentColor="#28C997"
+          background="rgb(var(--surface-1))"
+          borderColor="rgb(var(--status-online)/0.3)"
+          textColor="rgb(var(--text-primary))"
+          accentColor="rgb(var(--status-online))"
           icon="🧹"
           who={sweepersSession.startedBy || 'Valaki'}
           text={`takarítani indult a MiskolcSweepers-ben${sweepersSession.playerCount ? ` (${sweepersSession.playerCount} takarító)` : ''}!`}
           action="Csatlakozás 🧹"
           actionClass="text-black"
-          actionStyle={{ background: 'linear-gradient(135deg, #28C997, #1fa57c)' }}
+          actionStyle={{ background: 'linear-gradient(135deg, rgb(var(--status-online)), #1fa57c)' }}
           onAction={() => onOpen('sweepers')}
         />
       )}

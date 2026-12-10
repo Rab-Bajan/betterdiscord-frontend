@@ -96,9 +96,9 @@ export default function ChannelSidebar({
   const currentVoiceObj = voiceChannels.find(vc => vc.id === activeVoiceChannel);
 
   return (
-    <div className="w-72 max-w-full md:w-64 flex flex-col h-full select-none flex-shrink-0" style={{ background: '#101329', borderRight: '1px solid rgba(125, 105, 255, 0.12)' }}>
+    <div className="w-72 max-w-full md:w-64 flex flex-col h-full select-none flex-shrink-0" style={{ background: 'rgb(var(--bg-base))', borderRight: '1px solid rgb(var(--accent-blue)/0.12)' }}>
       {/* SharkVoic Logo Header */}
-      <div className="h-14 px-4 flex items-center justify-between font-bold cursor-pointer transition" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+      <div className="h-14 px-4 flex items-center justify-between font-bold cursor-pointer transition" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
         <div className="flex items-center gap-2.5 truncate min-w-0">
           {/* Shark fin SVG */}
           <svg width="26" height="26" viewBox="0 0 40 40" fill="none" className="flex-shrink-0">
@@ -106,7 +106,7 @@ export default function ChannelSidebar({
             <path d="M18 8 L22 20 L30 14" fill="none" stroke="#536CFF" strokeWidth="1.5"/>
             <ellipse cx="20" cy="30" rx="15" ry="3" fill="#536CFF" opacity="0.3"/>
           </svg>
-          <span className="font-black tracking-tight text-base" style={{ color: '#F4F3FF' }}>SharkVoic</span>
+          <span className="font-black tracking-tight text-base" style={{ color: 'rgb(var(--text-primary))' }}>SharkVoic</span>
         </div>
         <div className="flex items-center gap-1">
           {onCloseMobile && (
@@ -114,12 +114,12 @@ export default function ChannelSidebar({
               onClick={onCloseMobile}
               title="Menü bezárása"
               className="p-2 rounded-xl md:hidden text-shark-muted hover:text-white hover:bg-shark-elevated transition"
-              style={{ color: '#F4F3FF', background: '#1B2040' }}
+              style={{ color: 'rgb(var(--text-primary))', background: 'rgb(var(--surface-2))' }}
             >
               <X className="w-6 h-6" />
             </button>
           )}
-          <ChevronDown className="w-4 h-4 hidden md:block flex-shrink-0" style={{ color: '#999BBE' }} />
+          <ChevronDown className="w-4 h-4 hidden md:block flex-shrink-0" style={{ color: 'rgb(var(--text-muted))' }} />
         </div>
       </div>
 
@@ -129,23 +129,23 @@ export default function ChannelSidebar({
         {(onOpenAnalysis || onOpenEmpire || onOpenPhobia) && (
           <div>
             <div className="px-2 mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#999BBE' }}>Eszközök</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'rgb(var(--text-muted))' }}>Eszközök</span>
             </div>
             {onOpenAnalysis && (
             <button
               onClick={onOpenAnalysis}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
               style={{
-                background: isAnalysisActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isAnalysisActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isAnalysisActive ? '2px solid #7655F5' : '2px solid transparent'
+                background: isAnalysisActive ? 'rgb(var(--accent-blue)/0.2)' : 'transparent',
+                color: isAnalysisActive ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                borderLeft: isAnalysisActive ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent'
               }}
-              onMouseOver={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+              onMouseOver={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+              onMouseOut={e => { if (!isAnalysisActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
             >
-              <BarChart3 className="w-4 h-4 flex-shrink-0" style={{ color: isAnalysisActive ? '#7655F5' : '#999BBE' }} />
+              <BarChart3 className="w-4 h-4 flex-shrink-0" style={{ color: isAnalysisActive ? 'rgb(var(--accent-blue))' : 'rgb(var(--text-muted))' }} />
               <span className="truncate font-medium">Játszma elemzés</span>
-              <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(125, 105, 255, 0.2)', color: '#999BBE' }}>♟</span>
+              <span className="ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--text-muted))' }}>♟</span>
             </button>
             )}
             {onOpenEmpire && (
@@ -153,17 +153,17 @@ export default function ChannelSidebar({
               onClick={onOpenEmpire}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
               style={{
-                background: isEmpireActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isEmpireActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isEmpireActive ? '2px solid #7655F5' : '2px solid transparent'
+                background: isEmpireActive ? 'rgb(var(--accent-blue)/0.2)' : 'transparent',
+                color: isEmpireActive ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                borderLeft: isEmpireActive ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent'
               }}
-              onMouseOver={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+              onMouseOver={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+              onMouseOut={e => { if (!isEmpireActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
             >
               <span className="w-4 h-4 flex-shrink-0 text-sm leading-4 text-center">⚔️</span>
               <span className="truncate font-medium">MiskolcEmpire</span>
               {Object.values(empireSessions || {}).some((s) => s?.active) && (
-                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }} title="Valahol épp folyik egy meccs"></span>
+                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgb(var(--status-online))' }} title="Valahol épp folyik egy meccs"></span>
               )}
             </button>
             )}
@@ -172,17 +172,17 @@ export default function ChannelSidebar({
               onClick={onOpenPhobia}
               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all"
               style={{
-                background: isPhobiaActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                color: isPhobiaActive ? '#F4F3FF' : '#999BBE',
-                borderLeft: isPhobiaActive ? '2px solid #7655F5' : '2px solid transparent'
+                background: isPhobiaActive ? 'rgb(var(--accent-blue)/0.2)' : 'transparent',
+                color: isPhobiaActive ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                borderLeft: isPhobiaActive ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent'
               }}
-              onMouseOver={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-              onMouseOut={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+              onMouseOver={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+              onMouseOut={e => { if (!isPhobiaActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
             >
               <span className="w-4 h-4 flex-shrink-0 text-sm leading-4 text-center">🔦</span>
               <span className="truncate font-medium">MiskolcPhobia</span>
               {Object.values(phobiaSessions || {}).some((s) => s?.active) && (
-                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }} title="Valahol épp folyik egy szellemvadászat"></span>
+                <span className="ml-auto w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgb(var(--status-online))' }} title="Valahol épp folyik egy szellemvadászat"></span>
               )}
             </button>
             )}
@@ -192,7 +192,7 @@ export default function ChannelSidebar({
         {/* Szöveges csatornák */}
         <div>
           <div className="flex items-center justify-between px-2 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#999BBE' }}>
+            <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'rgb(var(--text-muted))' }}>
               Szobák
             </span>
           </div>
@@ -205,14 +205,14 @@ export default function ChannelSidebar({
                   onClick={() => onSelectTextChannel(ch.id)}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm transition-all group"
                   style={{
-                    background: isActive ? 'rgba(118, 85, 245, 0.2)' : 'transparent',
-                    color: isActive ? '#F4F3FF' : '#999BBE',
-                    borderLeft: isActive ? '2px solid #7655F5' : '2px solid transparent',
+                    background: isActive ? 'rgb(var(--accent-blue)/0.2)' : 'transparent',
+                    color: isActive ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                    borderLeft: isActive ? '2px solid rgb(var(--accent-blue))' : '2px solid transparent',
                   }}
-                  onMouseOver={e => { if (!isActive) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-                  onMouseOut={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+                  onMouseOver={e => { if (!isActive) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+                  onMouseOut={e => { if (!isActive) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
                 >
-                  <Hash className="w-4 h-4 flex-shrink-0" style={{ color: isActive ? '#7655F5' : '#999BBE' }} />
+                  <Hash className="w-4 h-4 flex-shrink-0" style={{ color: isActive ? 'rgb(var(--accent-blue))' : 'rgb(var(--text-muted))' }} />
                   <span className="truncate font-medium" title={ch.name}>{ch.name}</span>
                 </button>
               );
@@ -223,8 +223,8 @@ export default function ChannelSidebar({
         {/* Hangcsatornák (VoIP) */}
         <div>
           <div className="flex items-center justify-between px-2 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5" style={{ color: '#999BBE' }}>
-              <Radio className="w-3 h-3" style={{ color: '#28C997' }} />
+            <span className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'rgb(var(--text-muted))' }}>
+              <Radio className="w-3 h-3" style={{ color: 'rgb(var(--status-online))' }} />
               Hangcsatornák
             </span>
           </div>
@@ -253,12 +253,12 @@ export default function ChannelSidebar({
           {/* Direct Messages (Privát Üzenetek) Szekció */}
           {dmPartners && dmPartners.length > 0 && (
             <div className="mt-5">
-              <div className="px-2 mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider" style={{ color: '#999BBE' }}>
+              <div className="px-2 mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider" style={{ color: 'rgb(var(--text-muted))' }}>
                 <div className="flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-[#7655F5]" />
+                  <MessageSquare className="w-3.5 h-3.5 text-accent-blue" />
                   <span>Közvetlen Üzenetek</span>
                 </div>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#1B2040] text-[#999BBE]">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-surface-2 text-fg-muted">
                   {dmPartners.length}
                 </span>
               </div>
@@ -272,20 +272,20 @@ export default function ChannelSidebar({
                       onClick={() => onSelectDmPartner && onSelectDmPartner(partner)}
                       className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all text-left cursor-pointer group"
                       style={{
-                        background: isSelected ? 'linear-gradient(135deg, rgba(118, 85, 245, 0.25), rgba(83, 108, 255, 0.25))' : 'transparent',
-                        color: isSelected ? '#F4F3FF' : '#999BBE',
-                        border: isSelected ? '1px solid rgba(118, 85, 245, 0.35)' : '1px solid transparent'
+                        background: isSelected ? 'linear-gradient(135deg, rgb(var(--accent-blue)/0.25), rgb(var(--accent-cyan)/0.25))' : 'transparent',
+                        color: isSelected ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
+                        border: isSelected ? '1px solid rgb(var(--accent-blue)/0.35)' : '1px solid transparent'
                       }}
-                      onMouseOver={e => { if (!isSelected) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-                      onMouseOut={e => { if (!isSelected) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+                      onMouseOver={e => { if (!isSelected) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+                      onMouseOut={e => { if (!isSelected) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <Avatar user={partner} size="sm" status="online" badgeBorderColor="#101329" />
+                        <Avatar user={partner} size="sm" status="online" badgeBorderColor="rgb(var(--bg-base))" />
                         <span className="truncate font-medium" title={partner.username}>{partner.username}</span>
                       </div>
 
                       {partner.hasUnread && (
-                        <span className="w-2 h-2 rounded-full bg-[#E94B64] animate-pulse flex-shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-danger animate-pulse flex-shrink-0" />
                       )}
                     </button>
                   );
@@ -308,18 +308,18 @@ export default function ChannelSidebar({
       )}
 
       {/* Bottom User Bar */}
-      <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1" style={{ borderTop: '1px solid rgba(125, 105, 255, 0.12)', background: '#090A18' }}>
+      <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-x-1 gap-y-1" style={{ borderTop: '1px solid rgb(var(--accent-blue)/0.12)', background: 'rgb(var(--bg-void))' }}>
         <div 
           onClick={onOpenProfile}
           title="Kattints a profilod szerkesztéséhez"
           className="flex items-center gap-2.5 min-w-[96px] flex-1 mr-1 cursor-pointer group"
         >
-          <Avatar user={user} size="md" status="online" badgeBorderColor="#090A18" className="transition-transform group-hover:scale-105" />
+          <Avatar user={user} size="md" status="online" badgeBorderColor="rgb(var(--bg-void))" className="transition-transform group-hover:scale-105" />
           <div className="min-w-0">
-            <div className="text-sm font-semibold truncate leading-tight group-hover:text-[#7655F5] transition" title={user.username} style={{ color: '#F4F3FF' }}>
+            <div className="text-sm font-semibold truncate leading-tight group-hover:text-accent-blue transition" title={user.username} style={{ color: 'rgb(var(--text-primary))' }}>
               {user.username}
             </div>
-            <div className="text-[11px] leading-tight" style={{ color: '#28C997' }}>
+            <div className="text-[11px] leading-tight" style={{ color: 'rgb(var(--status-online))' }}>
               Online
             </div>
           </div>
@@ -331,8 +331,8 @@ export default function ChannelSidebar({
             onClick={onToggleMute}
             title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
             className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: isMuted ? '#E94B64' : '#999BBE' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'}
+            style={{ color: isMuted ? 'rgb(var(--status-danger))' : 'rgb(var(--text-muted))' }}
+            onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'}
             onMouseOut={e => e.currentTarget.style.background = 'transparent'}
           >
             {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -342,8 +342,8 @@ export default function ChannelSidebar({
             onClick={onToggleDeafen}
             title={isDeafened ? 'Süketítés feloldása' : 'Süketítés (hangok némítása)'}
             className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: isDeafened ? '#E94B64' : '#999BBE' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'}
+            style={{ color: isDeafened ? 'rgb(var(--status-danger))' : 'rgb(var(--text-muted))' }}
+            onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'}
             onMouseOut={e => e.currentTarget.style.background = 'transparent'}
           >
             <Headphones className="w-4 h-4" />
@@ -353,9 +353,9 @@ export default function ChannelSidebar({
             onClick={onOpenProfile}
             title="Profil beállítások / Szerkesztés"
             className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; e.currentTarget.style.color = '#7655F5'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; }}
+            style={{ color: 'rgb(var(--text-muted))' }}
+            onMouseOver={e => { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'; e.currentTarget.style.color = 'rgb(var(--accent-blue))'; }}
+            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; }}
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -364,9 +364,9 @@ export default function ChannelSidebar({
             onClick={onLogout}
             title="Kijelentkezés"
             className="w-10 h-10 md:w-9 md:h-9 rounded-xl flex items-center justify-center transition-all cursor-pointer"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; e.currentTarget.style.color = '#E94B64'; }}
-            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; }}
+            style={{ color: 'rgb(var(--text-muted))' }}
+            onMouseOver={e => { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'; e.currentTarget.style.color = 'rgb(var(--status-danger))'; }}
+            onMouseOut={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; }}
           >
             <LogOut className="w-4 h-4" />
           </button>

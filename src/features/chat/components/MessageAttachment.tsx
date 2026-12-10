@@ -27,7 +27,7 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
           alt={att.originalName}
           onClick={() => onOpenImage(att)}
           className="max-h-72 max-w-full rounded-xl object-contain cursor-zoom-in hover:brightness-105 transition shadow-xl"
-          style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+          style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
           loading="lazy"
         />
         <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover/att:opacity-100 transition">
@@ -36,12 +36,12 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
             download={att.originalName}
             title="Kép letöltése"
             className="p-1.5 rounded-xl text-white text-xs font-semibold shadow-md transition flex items-center gap-1"
-            style={{ background: 'rgba(9, 10, 24, 0.85)', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+            style={{ background: 'rgb(var(--bg-void)/0.85)', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
           >
             <Download className="w-3.5 h-3.5" />
           </a>
         </div>
-        <div className="text-[11px] mt-1 truncate" style={{ color: '#999BBE' }}>
+        <div className="text-[11px] mt-1 truncate" style={{ color: 'rgb(var(--text-muted))' }}>
           {att.originalName} ({formatFileSize(att.size)})
         </div>
       </div>
@@ -50,15 +50,15 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
 
   if (isVid) {
     return (
-      <div className="rounded-xl overflow-hidden max-w-md w-full shadow-xl" style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.2)' }}>
+      <div className="rounded-xl overflow-hidden max-w-md w-full shadow-xl" style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}>
         <video src={att.url} controls className="max-h-72 w-full" />
-        <div className="p-2.5 flex items-center justify-between text-xs" style={{ background: '#151832', color: '#999BBE' }}>
+        <div className="p-2.5 flex items-center justify-between text-xs" style={{ background: 'rgb(var(--surface-1))', color: 'rgb(var(--text-muted))' }}>
           <span className="truncate">{att.originalName}</span>
           <a
             href={att.downloadUrl || att.url}
             download={att.originalName}
             className="hover:underline flex items-center gap-1 font-semibold"
-            style={{ color: '#7655F5' }}
+            style={{ color: 'rgb(var(--accent-blue))' }}
           >
             <Download className="w-3.5 h-3.5" /> Letöltés
           </a>
@@ -69,17 +69,17 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
 
   if (isAud) {
     return (
-      <div className="p-3 rounded-xl max-w-md w-full space-y-2 shadow-xl" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.2)' }}>
-        <div className="flex items-center justify-between text-xs" style={{ color: '#F4F3FF' }}>
+      <div className="p-3 rounded-xl max-w-md w-full space-y-2 shadow-xl" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}>
+        <div className="flex items-center justify-between text-xs" style={{ color: 'rgb(var(--text-primary))' }}>
           <span className="truncate min-w-0 font-semibold flex items-center gap-1.5">
-            <Volume2 className="w-4 h-4 text-[#28C997]" />
+            <Volume2 className="w-4 h-4 text-online" />
             {att.originalName}
           </span>
           <a
             href={att.downloadUrl || att.url}
             download={att.originalName}
             className="hover:underline flex items-center gap-1 font-semibold"
-            style={{ color: '#7655F5' }}
+            style={{ color: 'rgb(var(--accent-blue))' }}
           >
             <Download className="w-3.5 h-3.5" />
           </a>
@@ -94,17 +94,17 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
     <div
      
       className="flex items-center justify-between gap-2 p-3 rounded-xl transition group/file shadow-md max-w-md w-full"
-      style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}
+      style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}
     >
       <div className="flex items-center gap-3 min-w-0 pr-2">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: '#1B2040' }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--surface-2))' }}>
           <FileIcon mimeType={att.mimeType} filename={att.originalName} />
         </div>
         <div className="min-w-0">
-          <div className="text-sm font-semibold truncate transition" style={{ color: '#F4F3FF' }}>
+          <div className="text-sm font-semibold truncate transition" style={{ color: 'rgb(var(--text-primary))' }}>
             {att.originalName}
           </div>
-          <div className="text-xs" style={{ color: '#999BBE' }}>
+          <div className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
             {formatFileSize(att.size)}
           </div>
         </div>
@@ -115,9 +115,9 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
         download={att.originalName}
         title={`Letöltés: ${att.originalName}`}
         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow transition flex-shrink-0 text-white"
-        style={{ background: '#1B2040', border: '1px solid rgba(125, 105, 255, 0.2)' }}
-        onMouseOver={e => e.currentTarget.style.background = '#7655F5'}
-        onMouseOut={e => e.currentTarget.style.background = '#1B2040'}
+        style={{ background: 'rgb(var(--surface-2))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
+        onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue))'}
+        onMouseOut={e => e.currentTarget.style.background = 'rgb(var(--surface-2))'}
       >
         <Download className="w-4 h-4" />
         <span>Letöltés</span>

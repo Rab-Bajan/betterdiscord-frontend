@@ -50,16 +50,16 @@ export default function ScreenShareStage({
       <div
         ref={stageRef}
         className="flex-1 w-full min-h-[40vh] sm:min-h-0 overflow-hidden relative flex items-center justify-center group rounded-xl sm:rounded-2xl"
-        style={{ background: '#090A18', border: '1px solid rgba(125, 105, 255, 0.2)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)' }}
+        style={{ background: 'rgb(var(--bg-void))', border: '1px solid rgb(var(--accent-blue)/0.2)', boxShadow: '0 8px 32px rgba(0, 0, 0, 0.6)' }}
       >
         <VideoRenderer stream={stream} isMuted={selectedSharerId === currentUserId || !!isDeafened} className="max-h-full max-w-full" />
 
-        <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl z-10" style={{ background: 'rgba(9, 10, 24, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(125, 105, 255, 0.2)' }}>
+        <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex items-center gap-1.5 sm:gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl z-10" style={{ background: 'rgb(var(--bg-void)/0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgb(var(--accent-blue)/0.2)' }}>
           <Avatar user={sharer} size="xs" />
           <span className="text-white text-[11px] sm:text-xs font-semibold truncate max-w-[120px] sm:max-w-none">
             {sharer?.username} képernyője
           </span>
-          <span className="text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded uppercase flex-shrink-0" style={{ background: '#E94B64' }}>
+          <span className="text-white text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded uppercase flex-shrink-0" style={{ background: 'rgb(var(--status-danger))' }}>
             ÉLŐ
           </span>
         </div>
@@ -69,7 +69,7 @@ export default function ScreenShareStage({
             onClick={toggleFullScreen}
             title={isFullScreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
             className="p-1.5 sm:p-2 rounded-xl text-white transition-all shadow"
-            style={{ background: 'rgba(9, 10, 24, 0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+            style={{ background: 'rgb(var(--bg-void)/0.85)', backdropFilter: 'blur(12px)', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
           >
             <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
@@ -87,9 +87,9 @@ export default function ScreenShareStage({
               onClick={() => sharing && onSelectSharer(p.id)}
               className="h-full min-w-[95px] sm:min-w-[130px] max-w-[110px] sm:max-w-[150px] p-1.5 sm:p-2 flex flex-col items-center justify-center relative cursor-pointer transition-all rounded-xl sm:rounded-2xl flex-shrink-0"
               style={{
-                background: '#151832',
-                border: selected ? '2px solid #7655F5' : sharing ? '2px solid #E94B64' : '1px solid rgba(125, 105, 255, 0.15)',
-                boxShadow: selected ? '0 0 16px rgba(118, 85, 245, 0.3)' : 'none'
+                background: 'rgb(var(--surface-1))',
+                border: selected ? '2px solid rgb(var(--accent-blue))' : sharing ? '2px solid rgb(var(--status-danger))' : '1px solid rgb(var(--accent-blue)/0.15)',
+                boxShadow: selected ? '0 0 16px rgb(var(--accent-blue)/0.3)' : 'none'
               }}
             >
               {camera ? (
@@ -98,7 +98,7 @@ export default function ScreenShareStage({
                   onDoubleClick={cameraFs.toggle}
                   title="Dupla kattintás: teljes képernyő"
                   className={`w-full flex-1 min-h-0 rounded-lg overflow-hidden border-2 transition ${p.isSpeaking ? 'speaking-ring' : ''}`}
-                  style={{ borderColor: p.isSpeaking ? '#28C997' : 'transparent', background: cameraFs.fullscreenId === `cam-${p.id}` ? '#000' : undefined }}
+                  style={{ borderColor: p.isSpeaking ? 'rgb(var(--status-online))' : 'transparent', background: cameraFs.fullscreenId === `cam-${p.id}` ? '#000' : undefined }}
                 >
                   <VideoRenderer
                     stream={camera}
@@ -109,19 +109,19 @@ export default function ScreenShareStage({
               ) : (
                 <Avatar user={p} size="sm" speaking={p.isSpeaking} />
               )}
-              <span className="text-[11px] sm:text-xs font-medium truncate mt-1 max-w-[85px] sm:max-w-[120px]" style={{ color: '#F4F3FF' }}>
+              <span className="text-[11px] sm:text-xs font-medium truncate mt-1 max-w-[85px] sm:max-w-[120px]" style={{ color: 'rgb(var(--text-primary))' }}>
                 {p.username} {p.id === currentUserId && '(Te)'}
               </span>
 
               {sharing && (
-                <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-white text-[7px] sm:text-[8px] font-bold px-1 rounded" style={{ background: '#E94B64' }}>
+                <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 text-white text-[7px] sm:text-[8px] font-bold px-1 rounded" style={{ background: 'rgb(var(--status-danger))' }}>
                   ÉLŐ
                 </span>
               )}
 
               <div className="absolute bottom-1 right-1 flex items-center gap-0.5 sm:gap-1">
-                {p.isMuted && <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3" style={{ color: '#E94B64' }} />}
-                {p.isDeafened && <Headphones className="w-2.5 h-2.5 sm:w-3 sm:h-3" style={{ color: '#E94B64' }} />}
+                {p.isMuted && <MicOff className="w-2.5 h-2.5 sm:w-3 sm:h-3" style={{ color: 'rgb(var(--status-danger))' }} />}
+                {p.isDeafened && <Headphones className="w-2.5 h-2.5 sm:w-3 sm:h-3" style={{ color: 'rgb(var(--status-danger))' }} />}
               </div>
             </div>
           );

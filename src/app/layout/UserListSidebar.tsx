@@ -36,35 +36,35 @@ export default function UserListSidebar({
         }}
         title={isSelf ? 'Kattints a profilod szerkesztéséhez' : `Kattints a privát üzenethez vele: ${u.username}`}
         className="flex items-center justify-between gap-2 px-2.5 py-2 min-h-[40px] rounded-xl group transition-all cursor-pointer"
-        onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'}
+        onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'}
         onMouseOut={e => e.currentTarget.style.background = 'transparent'}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {/* Avatar with online dot */}
-          <Avatar user={u} size="sm" status="online" badgeBorderColor="#101329" />
+          <Avatar user={u} size="sm" status="online" badgeBorderColor="rgb(var(--bg-base))" />
 
           <div className="min-w-0 flex-1">
             <div
               className="text-sm font-medium truncate flex items-center gap-1.5"
-              style={{ color: u.avatarColor || '#F4F3FF' }}
+              style={{ color: u.avatarColor || 'rgb(var(--text-primary))' }}
             >
               <span className="truncate" title={u.username}>{u.username}</span>
               {isSelf && (
-                <span className="text-[9px] px-1 py-0.2 rounded font-bold" style={{ background: 'rgba(118, 85, 245, 0.25)', color: '#7655F5' }}>
+                <span className="text-[9px] px-1 py-0.2 rounded font-bold" style={{ background: 'rgb(var(--accent-blue)/0.25)', color: 'rgb(var(--accent-blue))' }}>
                   Te
                 </span>
               )}
             </div>
-            <div className="text-[10px] leading-tight flex items-center gap-1" style={{ color: '#999BBE' }}>
+            <div className="text-[10px] leading-tight flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
               {isSelf ? (
-                <span className="text-[#7655F5] hover:underline flex items-center gap-0.5">
+                <span className="text-accent-blue hover:underline flex items-center gap-0.5">
                   <Settings className="w-2.5 h-2.5" /> Profil beállítások
                 </span>
               ) : (
                 <span>Online</span>
               )}
               {speedTest && (
-                <span className="flex items-center gap-0.5 font-medium ml-1" style={{ color: '#28C997' }}>
+                <span className="flex items-center gap-0.5 font-medium ml-1" style={{ color: 'rgb(var(--status-online))' }}>
                   <Activity className="w-2.5 h-2.5" />
                   {speedTest.ping}ms
                 </span>
@@ -74,7 +74,7 @@ export default function UserListSidebar({
         </div>
 
         {/* Action icons / Status icons */}
-        <div className="flex items-center gap-1 flex-shrink-0" style={{ color: '#999BBE' }}>
+        <div className="flex items-center gap-1 flex-shrink-0" style={{ color: 'rgb(var(--text-muted))' }}>
           {/* Privát üzenet indító gomb másoknál */}
           {!isSelf && onStartDm && (
             <button
@@ -84,8 +84,8 @@ export default function UserListSidebar({
                 onStartDm(u);
               }}
               title={`Privát üzenet küldése neki: ${u.username}`}
-              className="p-2 rounded-xl text-[#999BBE] hover:text-[#7655F5] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all cursor-pointer"
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(118, 85, 245, 0.15)'}
+              className="p-2 rounded-xl text-fg-muted hover:text-accent-blue opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all cursor-pointer"
+              onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'}
               onMouseOut={e => e.currentTarget.style.background = 'transparent'}
             >
               <MessageSquare className="w-3.5 h-3.5" />
@@ -95,14 +95,14 @@ export default function UserListSidebar({
           {u.voiceChannel && (
             <>
               {u.isScreenSharing && (
-                <span className="text-white text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5" style={{ background: '#E94B64' }} title="Képernyőt oszt meg">
+                <span className="text-white text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5" style={{ background: 'rgb(var(--status-danger))' }} title="Képernyőt oszt meg">
                   <Tv className="w-2.5 h-2.5 animate-pulse" />
                   ÉLŐ
                 </span>
               )}
-              <Volume2 className="w-3.5 h-3.5" style={{ color: '#28C997' }}><title>Hangcsatornában</title></Volume2>
-              {u.isMuted && <MicOff className="w-3.5 h-3.5" style={{ color: '#E94B64' }}><title>Némítva</title></MicOff>}
-              {u.isDeafened && <Headphones className="w-3.5 h-3.5" style={{ color: '#E94B64' }}><title>Süketítve</title></Headphones>}
+              <Volume2 className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-online))' }}><title>Hangcsatornában</title></Volume2>
+              {u.isMuted && <MicOff className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Némítva</title></MicOff>}
+              {u.isDeafened && <Headphones className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Süketítve</title></Headphones>}
             </>
           )}
         </div>
@@ -111,11 +111,11 @@ export default function UserListSidebar({
   };
 
   return (
-    <div className="w-72 max-w-full lg:w-64 flex flex-col h-full p-3 select-none flex-shrink-0 overflow-y-auto" style={{ background: '#101329', borderLeft: '1px solid rgba(125, 105, 255, 0.12)' }}>
+    <div className="w-72 max-w-full lg:w-64 flex flex-col h-full p-3 select-none flex-shrink-0 overflow-y-auto" style={{ background: 'rgb(var(--bg-base))', borderLeft: '1px solid rgb(var(--accent-blue)/0.12)' }}>
       {/* Header */}
-      <div className="mb-3 px-2 flex items-center justify-between pb-2" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+      <div className="mb-3 px-2 flex items-center justify-between pb-2" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold" style={{ color: '#F4F3FF' }}>Résztvevők</span>
+          <span className="text-xs font-bold" style={{ color: 'rgb(var(--text-primary))' }}>Résztvevők</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -123,9 +123,9 @@ export default function UserListSidebar({
             onClick={onOpenSpeedTest}
             title="Net Sebességteszt megnyitása"
             className="flex items-center gap-1 px-2.5 py-2 min-h-[36px] rounded-xl text-[11px] font-semibold transition-all"
-            style={{ background: 'rgba(118, 85, 245, 0.15)', color: '#7655F5', border: '1px solid rgba(118, 85, 245, 0.25)' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(118, 85, 245, 0.25)'}
-            onMouseOut={e => e.currentTarget.style.background = 'rgba(118, 85, 245, 0.15)'}
+            style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
+            onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.25)'}
+            onMouseOut={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'}
           >
             <Activity className="w-3 h-3" />
             <span className="hidden sm:inline">Sebesség</span>
@@ -136,7 +136,7 @@ export default function UserListSidebar({
               onClick={onClose}
               title="Panel bezárása"
               className="p-2 rounded-xl text-shark-muted hover:text-white hover:bg-shark-elevated transition"
-              style={{ color: '#999BBE' }}
+              style={{ color: 'rgb(var(--text-muted))' }}
             >
               <X className="w-5 h-5" />
             </button>
@@ -147,7 +147,7 @@ export default function UserListSidebar({
       {/* In Voice Group */}
       {inVoiceUsers.length > 0 && (
         <div className="mb-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider mb-2 px-2 flex items-center gap-1.5" style={{ color: '#28C997' }}>
+          <div className="text-[11px] font-bold uppercase tracking-wider mb-2 px-2 flex items-center gap-1.5" style={{ color: 'rgb(var(--status-online))' }}>
             <Volume2 className="w-3.5 h-3.5" />
             <span>Hangban — {inVoiceUsers.length}</span>
           </div>
@@ -159,7 +159,7 @@ export default function UserListSidebar({
 
       {/* Online Group */}
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider mb-2 px-2" style={{ color: '#999BBE' }}>
+        <div className="text-[11px] font-bold uppercase tracking-wider mb-2 px-2" style={{ color: 'rgb(var(--text-muted))' }}>
           Online — {otherOnlineUsers.length}
         </div>
         <div className="space-y-0.5">

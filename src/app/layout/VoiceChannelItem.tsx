@@ -47,14 +47,14 @@ export default function VoiceChannelItem({
         }}
         className="w-full flex items-center justify-between px-3 py-2.5 md:py-2 rounded-xl text-sm transition-all group"
         style={{
-          background: isConnectedHere ? 'rgba(40, 201, 151, 0.12)' : 'transparent',
-          color: isConnectedHere ? '#28C997' : '#999BBE',
+          background: isConnectedHere ? 'rgb(var(--status-online)/0.12)' : 'transparent',
+          color: isConnectedHere ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))',
         }}
-        onMouseOver={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'rgba(125, 105, 255, 0.08)'; e.currentTarget.style.color = '#F4F3FF'; } }}
-        onMouseOut={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#999BBE'; } }}
+        onMouseOver={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
+        onMouseOut={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-          <Volume2 className="w-4 h-4 flex-shrink-0" style={{ color: isConnectedHere ? '#28C997' : '#999BBE' }} />
+          <Volume2 className="w-4 h-4 flex-shrink-0" style={{ color: isConnectedHere ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))' }} />
           <span className="truncate font-medium" title={vc.name}>{vc.name}</span>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0 ml-1.5">
@@ -62,7 +62,7 @@ export default function VoiceChannelItem({
           {sessions.browser?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(83, 108, 255, 0.2)', color: '#536CFF', border: '1px solid rgba(83, 108, 255, 0.4)' }}
+              style={{ background: 'rgb(var(--accent-cyan)/0.2)', color: 'rgb(var(--accent-cyan))', border: '1px solid rgb(var(--accent-cyan)/0.4)' }}
               title={`Közös Böngésző folyamatban (${sessions.browser?.title || 'Böngésző'})`}
             >
               <span>🌐</span>
@@ -71,7 +71,7 @@ export default function VoiceChannelItem({
           {sessions.watch?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(233, 75, 100, 0.2)', color: '#E94B64', border: '1px solid rgba(233, 75, 100, 0.4)' }}
+              style={{ background: 'rgb(var(--status-danger)/0.2)', color: 'rgb(var(--status-danger))', border: '1px solid rgb(var(--status-danger)/0.4)' }}
               title={`Közös YouTube folyamatban (${sessions.watch?.title || 'YouTube'})`}
             >
               <span>🔴</span>
@@ -80,7 +80,7 @@ export default function VoiceChannelItem({
           {sessions.casino?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(245, 176, 65, 0.2)', color: '#F5B041', border: '1px solid rgba(245, 176, 65, 0.4)' }}
+              style={{ background: 'rgb(var(--status-warn)/0.2)', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
               title={`3D Kaszinó folyamatban (${sessions.casino?.startedBy})`}
             >
               <span>🎰</span>
@@ -89,7 +89,7 @@ export default function VoiceChannelItem({
           {sessions.chess?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(118, 85, 245, 0.2)', color: '#7655F5', border: '1px solid rgba(118, 85, 245, 0.4)' }}
+              style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(var(--accent-blue)/0.4)' }}
               title={`1v1 Sakk folyamatban (${sessions.chess?.startedBy})`}
             >
               <span>♟️</span>
@@ -98,7 +98,7 @@ export default function VoiceChannelItem({
           {sessions.empire?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(40, 201, 151, 0.2)', color: '#28C997', border: '1px solid rgba(40, 201, 151, 0.4)' }}
+              style={{ background: 'rgb(var(--status-online)/0.2)', color: 'rgb(var(--status-online))', border: '1px solid rgb(var(--status-online)/0.4)' }}
               title={`MiskolcEmpire folyamatban (${sessions.empire?.startedBy})`}
             >
               <span>⚔️</span>
@@ -107,14 +107,14 @@ export default function VoiceChannelItem({
           {sessions.phobia?.active && (
             <span
               className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgba(245, 176, 65, 0.2)', color: '#F5B041', border: '1px solid rgba(245, 176, 65, 0.4)' }}
+              style={{ background: 'rgb(var(--status-warn)/0.2)', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
               title={`MiskolcPhobia folyamatban (${sessions.phobia?.startedBy || 'Szellemvadászat'})`}
             >
               <span>🔦</span>
             </span>
           )}
           {participants.length > 0 && (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'rgba(125, 105, 255, 0.15)', color: '#999BBE' }}>
+            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--text-muted))' }}>
               {participants.length}
             </span>
           )}
@@ -131,15 +131,15 @@ export default function VoiceChannelItem({
                 key={p.id}
                 className="flex items-center justify-between py-1 px-1.5 rounded-lg text-xs transition-all"
                 style={{
-                  background: p.isSpeaking ? 'rgba(40, 201, 151, 0.08)' : 'transparent',
-                  color: p.isSpeaking ? '#F4F3FF' : '#999BBE',
+                  background: p.isSpeaking ? 'rgb(var(--status-online)/0.08)' : 'transparent',
+                  color: p.isSpeaking ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
                 }}
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                   {/* Avatar with speaking ring */}
                   <Avatar user={p} size="xs" speaking={p.isSpeaking} />
                   <span className="truncate font-medium" title={p.username}>
-                    {p.username} {isSelf && <span className="text-[10px]" style={{ color: '#999BBE' }}>(Te)</span>}
+                    {p.username} {isSelf && <span className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>(Te)</span>}
                   </span>
                 </div>
 
@@ -147,13 +147,13 @@ export default function VoiceChannelItem({
                 <div className="flex items-center gap-1.5 flex-shrink-0 ml-1">
 
                   {p.isScreenSharing && (
-                    <span className="text-white text-[9px] font-bold px-1 py-0.5 rounded leading-none flex items-center gap-0.5" style={{ background: '#E94B64' }}>
+                    <span className="text-white text-[9px] font-bold px-1 py-0.5 rounded leading-none flex items-center gap-0.5" style={{ background: 'rgb(var(--status-danger))' }}>
                       <Radio className="w-2.5 h-2.5 animate-pulse" />
                       ÉLŐ
                     </span>
                   )}
-                  {p.isMuted && <MicOff className="w-3.5 h-3.5" style={{ color: '#E94B64' }}><title>Mikrofon némítva</title></MicOff>}
-                  {p.isDeafened && <Headphones className="w-3.5 h-3.5" style={{ color: '#E94B64' }}><title>Süketítve</title></Headphones>}
+                  {p.isMuted && <MicOff className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Mikrofon némítva</title></MicOff>}
+                  {p.isDeafened && <Headphones className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Süketítve</title></Headphones>}
                 </div>
               </div>
             );

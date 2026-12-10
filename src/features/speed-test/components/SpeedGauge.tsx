@@ -39,15 +39,15 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         {testState === 'idle' ? (
           <>
-            <Wifi className="w-10 h-10 mb-1" style={{ color: '#7655F5' }} />
-            <span className="text-xs font-medium" style={{ color: '#999BBE' }}>Készen áll</span>
+            <Wifi className="w-10 h-10 mb-1" style={{ color: 'rgb(var(--accent-blue))' }} />
+            <span className="text-xs font-medium" style={{ color: 'rgb(var(--text-muted))' }}>Készen áll</span>
           </>
         ) : testState === 'completed' ? (
           <>
             <span className="text-3xl font-extrabold text-white tracking-tight">
               {downloadResult}
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#28C997' }}>
+            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'rgb(var(--status-online))' }}>
               Mbps DL
             </span>
           </>
@@ -56,7 +56,7 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
             <span className="text-3xl font-extrabold text-white tracking-tight">
               {currentSpeed > 0 ? currentSpeed : '...'}
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider animate-pulse" style={{ color: '#7655F5' }}>
+            <span className="text-xs font-bold uppercase tracking-wider animate-pulse" style={{ color: 'rgb(var(--accent-blue))' }}>
               {testState === 'ping' ? 'Pingelés...' : 'Mbps'}
             </span>
           </>

@@ -25,17 +25,17 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
       <div
         className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4 shadow-xl"
         style={{
-          background: 'linear-gradient(135deg, rgba(118, 85, 245, 0.2), rgba(83, 108, 255, 0.2))',
-          border: '1px solid rgba(125, 105, 255, 0.3)'
+          background: 'linear-gradient(135deg, rgb(var(--accent-blue)/0.2), rgb(var(--accent-cyan)/0.2))',
+          border: '1px solid rgb(var(--accent-blue)/0.3)'
         }}
       >
-        <Globe className="w-8 h-8 text-[#7655F5]" />
+        <Globe className="w-8 h-8 text-accent-blue" />
       </div>
 
-      <h2 className="text-xl sm:text-2xl font-bold mb-2 text-[#F4F3FF]">
+      <h2 className="text-xl sm:text-2xl font-bold mb-2 text-fg">
         Közös Böngésző (Shared Browser)
       </h2>
-      <p className="text-xs sm:text-sm text-[#999BBE] mb-6 max-w-md">
+      <p className="text-xs sm:text-sm text-fg-muted mb-6 max-w-md">
         Böngésszetek együtt bármilyen nyilvános weboldalt valós időben! Mindenki ugyanazt látja, és közösen irányíthatjátok.
       </p>
 
@@ -49,9 +49,9 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
             placeholder="https://en.wikipedia.org"
             className="flex-1 min-w-0 px-4 py-3 rounded-xl text-sm font-medium outline-none transition"
             style={{
-              background: '#151832',
-              color: '#F4F3FF',
-              border: '1px solid rgba(125, 105, 255, 0.25)'
+              background: 'rgb(var(--surface-1))',
+              color: 'rgb(var(--text-primary))',
+              border: '1px solid rgb(var(--accent-blue)/0.25)'
             }}
           />
           <button
@@ -59,7 +59,7 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
             disabled={isStarting}
             className="flex-shrink-0 px-4 sm:px-6 py-3 rounded-xl font-bold text-sm text-white shadow-lg transition active:scale-95 disabled:opacity-60"
             style={{
-              background: 'linear-gradient(135deg, #7655F5, #536CFF)'
+              background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))'
             }}
           >
             {isStarting ? 'Indítás...' : 'Indítás'}
@@ -69,7 +69,7 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
 
       {/* Ajánlott weboldalak */}
       <div className="w-full">
-        <p className="text-xs font-semibold text-[#999BBE] uppercase tracking-wider mb-3">
+        <p className="text-xs font-semibold text-fg-muted uppercase tracking-wider mb-3">
           Gyors indítás
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -83,9 +83,9 @@ export default function BrowserStartPanel({ addressInput, setAddressInput, onAdd
               }}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition hover:scale-105"
               style={{
-                background: '#151832',
-                color: '#F4F3FF',
-                border: '1px solid rgba(125, 105, 255, 0.15)'
+                background: 'rgb(var(--surface-1))',
+                color: 'rgb(var(--text-primary))',
+                border: '1px solid rgb(var(--accent-blue)/0.15)'
               }}
             >
               <span>{site.icon}</span>

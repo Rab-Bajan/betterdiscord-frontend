@@ -19,7 +19,7 @@ export default function CallAvatar({ peer, size = 112, rings = false, level = 0,
         <span
           key={d}
           className="call-ring absolute inset-0 rounded-full"
-          style={{ border: '2px solid rgba(118, 85, 245, 0.55)', animationDelay: `${d}s` }}
+          style={{ border: '2px solid rgb(var(--accent-blue)/0.55)', animationDelay: `${d}s` }}
         />
       ))}
       <Avatar
@@ -29,7 +29,7 @@ export default function CallAvatar({ peer, size = 112, rings = false, level = 0,
         style={{
           boxShadow: speaking || glow > 0.08
             ? `0 0 0 3px rgba(40, 201, 151, ${0.55 + glow * 0.4}), 0 0 ${18 + glow * 46}px ${4 + glow * 14}px rgba(40, 201, 151, ${0.2 + glow * 0.35})`
-            : '0 0 0 3px rgba(125, 105, 255, 0.35), 0 12px 40px rgba(0,0,0,0.5)'
+            : '0 0 0 3px rgb(var(--accent-blue)/0.35), 0 12px 40px rgba(0,0,0,0.5)'
         }}
       />
     </div>

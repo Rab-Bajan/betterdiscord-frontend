@@ -20,7 +20,7 @@ export default function DMCallButton({ partner, onCall, disabled, disabledReason
       title={disabled ? disabledReason : `Hanghívás: @${partner.username}`}
       aria-label={`Hanghívás indítása: ${partner.username}`}
       className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-w-[40px] min-h-[40px] flex-shrink-0 rounded-xl text-xs font-semibold text-white transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
-      style={{ background: 'linear-gradient(135deg, #28C997, #28C997)', boxShadow: disabled ? 'none' : '0 4px 14px rgba(40, 201, 151, 0.3)' }}
+      style={{ background: 'linear-gradient(135deg, rgb(var(--status-online)), rgb(var(--status-online)))', boxShadow: disabled ? 'none' : '0 4px 14px rgb(var(--status-online)/0.3)' }}
     >
       <Phone className="w-3.5 h-3.5" />
       <span className="hidden sm:inline">Hívás</span>

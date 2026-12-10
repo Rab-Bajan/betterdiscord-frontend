@@ -70,14 +70,14 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
     <>
       {/* Quick emoji drawer */}
       {showEmojiPicker && (
-        <div className="absolute bottom-20 right-2 sm:right-6 max-w-[calc(100%-1rem)] overflow-x-auto scrollbar-none rounded-2xl p-2 shadow-2xl flex gap-1 sm:gap-1.5 z-20" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.25)' }}>
+        <div className="absolute bottom-20 right-2 sm:right-6 max-w-[calc(100%-1rem)] overflow-x-auto scrollbar-none rounded-2xl p-2 shadow-2xl flex gap-1 sm:gap-1.5 z-20" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}>
           {QUICK_EMOJIS.map((emoji) => (
             <button
               key={emoji}
               type="button"
               onClick={() => addEmoji(emoji)}
               className="text-xl p-2 rounded-xl transition transform hover:scale-125 flex-shrink-0"
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'}
+              onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'}
               onMouseOut={e => e.currentTarget.style.background = 'transparent'}
             >
               {emoji}
@@ -90,22 +90,22 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
       <div className="px-2 pb-2 sm:px-5 sm:pb-5 pb-safe flex-shrink-0 w-full min-w-0">
         {/* KÜLDÉS ELŐTTI CSATOLMÁNYOK SÁVJA */}
         {upload.pendingAttachments.length > 0 && (
-          <div className="rounded-t-2xl px-4 py-2 flex items-center gap-2 overflow-x-auto" style={{ background: '#151832', borderTop: '1px solid rgba(125, 105, 255, 0.2)', borderLeft: '1px solid rgba(125, 105, 255, 0.2)', borderRight: '1px solid rgba(125, 105, 255, 0.2)' }}>
+          <div className="rounded-t-2xl px-4 py-2 flex items-center gap-2 overflow-x-auto" style={{ background: 'rgb(var(--surface-1))', borderTop: '1px solid rgb(var(--accent-blue)/0.2)', borderLeft: '1px solid rgb(var(--accent-blue)/0.2)', borderRight: '1px solid rgb(var(--accent-blue)/0.2)' }}>
             {upload.pendingAttachments.map((att) => (
               <div
                 key={att.id}
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs flex-shrink-0 relative group"
-                style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+                style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
               >
                 <FileIcon mimeType={att.mimeType} filename={att.originalName} />
                 <span className="max-w-[140px] truncate font-medium">{att.originalName}</span>
-                <span className="text-[10px] font-mono" style={{ color: '#999BBE' }}>({formatFileSize(att.size)})</span>
+                <span className="text-[10px] font-mono" style={{ color: 'rgb(var(--text-muted))' }}>({formatFileSize(att.size)})</span>
                 <button
                   type="button"
                   onClick={() => upload.removeAttachment(att.id)}
                   title="Csatolmány törlése"
                   className="w-4 h-4 rounded-full flex items-center justify-center transition ml-1"
-                  style={{ background: 'rgba(233, 75, 100, 0.2)', color: '#E94B64' }}
+                  style={{ background: 'rgb(var(--status-danger)/0.2)', color: 'rgb(var(--status-danger))' }}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -116,7 +116,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
 
         {/* Feltöltési állapot jelző */}
         {upload.isUploading && (
-          <div className="rounded-t-2xl px-4 py-2 text-xs flex items-center gap-2 animate-pulse" style={{ background: 'rgba(118, 85, 245, 0.15)', color: '#7655F5', border: '1px solid rgba(118, 85, 245, 0.3)' }}>
+          <div className="rounded-t-2xl px-4 py-2 text-xs flex items-center gap-2 animate-pulse" style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(var(--accent-blue)/0.3)' }}>
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
             <span>Fájl(ok) feltöltése folyamatban a szerverre...</span>
           </div>
@@ -125,9 +125,9 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
         {showPreview && hasMarkup(inputText) && (
           <div
             className="px-4 py-2 mb-2 rounded-2xl max-h-40 overflow-y-auto"
-            style={{ background: '#101329', border: '1px solid rgba(125, 105, 255, 0.15)', color: '#F4F3FF' }}
+            style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--text-primary))' }}
           >
-            <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: '#999BBE' }}>Előnézet</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Előnézet</div>
             <MessageContent text={inputText} className="text-sm" />
           </div>
         )}
@@ -138,8 +138,8 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
             upload.pendingAttachments.length > 0 || upload.isUploading ? 'rounded-b-2xl' : 'rounded-2xl'
           }`}
           style={{
-            background: '#151832',
-            border: '1px solid rgba(125, 105, 255, 0.2)',
+            background: 'rgb(var(--surface-1))',
+            border: '1px solid rgb(var(--accent-blue)/0.2)',
           }}
         >
           <FormatToolbar
@@ -166,9 +166,9 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
             onClick={() => upload.fileInputRef.current?.click()}
             title="Fájl csatolása (vagy húzd ide a fájlokat az ablakba)"
             className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition flex-shrink-0"
-            style={{ background: '#1B2040', color: '#999BBE', border: '1px solid rgba(125, 105, 255, 0.15)' }}
-            onMouseOver={e => { e.currentTarget.style.background = '#7655F5'; e.currentTarget.style.color = '#fff'; }}
-            onMouseOut={e => { e.currentTarget.style.background = '#1B2040'; e.currentTarget.style.color = '#999BBE'; }}
+            style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-muted))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}
+            onMouseOver={e => { e.currentTarget.style.background = 'rgb(var(--accent-blue))'; e.currentTarget.style.color = '#fff'; }}
+            onMouseOut={e => { e.currentTarget.style.background = 'rgb(var(--surface-2))'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; }}
           >
             <Plus className="w-5 h-5" />
           </button>
@@ -187,7 +187,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
                 : `Üzenet ide: #${channel ? channel.name : 'csatorna'} (Húzz ide fájlt is)...`
             }
             className="flex-1 bg-transparent outline-none text-sm min-w-0 resize-none py-2 leading-5 select-text"
-            style={{ color: '#F4F3FF' }}
+            style={{ color: 'rgb(var(--text-primary))' }}
           />
 
           <button
@@ -195,9 +195,9 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
             onClick={() => setShowEmojiPicker(!showEmojiPicker)}
             title="Emoji hozzáadása"
             className="transition p-2 sm:p-1.5 rounded-lg flex-shrink-0 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center"
-            style={{ color: '#999BBE' }}
-            onMouseOver={e => e.currentTarget.style.color = '#F5B041'}
-            onMouseOut={e => e.currentTarget.style.color = '#999BBE'}
+            style={{ color: 'rgb(var(--text-muted))' }}
+            onMouseOver={e => e.currentTarget.style.color = 'rgb(var(--status-warn))'}
+            onMouseOut={e => e.currentTarget.style.color = 'rgb(var(--text-muted))'}
           >
             <Smile className="w-5 h-5" />
           </button>
@@ -207,7 +207,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
             disabled={(!inputText.trim() && upload.pendingAttachments.length === 0) || upload.isUploading}
             title="Üzenet küldése (Enter)"
             className="w-10 h-10 sm:w-9 sm:h-9 rounded-xl text-white flex items-center justify-center transition shadow-lg flex-shrink-0 disabled:opacity-40"
-            style={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)', boxShadow: '0 2px 12px rgba(118, 85, 245, 0.3)' }}
+            style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))', boxShadow: '0 2px 12px rgb(var(--accent-blue)/0.3)' }}
           >
             <Send className="w-4 h-4" />
           </button>

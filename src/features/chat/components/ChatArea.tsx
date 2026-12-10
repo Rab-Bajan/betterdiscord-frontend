@@ -110,18 +110,18 @@ export default function ChatArea({
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       className="flex-1 flex flex-col h-full relative min-w-0"
-      style={{ background: '#090A18' }}
+      style={{ background: 'rgb(var(--bg-void))' }}
     >
       {/* DRAG & DROP OVERLAY */}
       {isDragging && (
-        <div className="absolute inset-0 z-50 backdrop-blur-md border-4 border-dashed rounded-2xl m-3 flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-150" style={{ background: 'rgba(9, 10, 24, 0.9)', borderColor: '#7655F5' }}>
-          <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4 animate-bounce" style={{ background: 'rgba(118, 85, 245, 0.2)', color: '#7655F5' }}>
+        <div className="absolute inset-0 z-50 backdrop-blur-md border-4 border-dashed rounded-2xl m-3 flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-150" style={{ background: 'rgb(var(--bg-void)/0.9)', borderColor: 'rgb(var(--accent-blue))' }}>
+          <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4 animate-bounce" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))' }}>
             <UploadCloud className="w-10 h-10" />
           </div>
           <h2 className="text-xl font-extrabold text-white tracking-wide">
             Húzd ide a fájlokat a feltöltéshez!
           </h2>
-          <p className="text-xs mt-1" style={{ color: '#999BBE' }}>
+          <p className="text-xs mt-1" style={{ color: 'rgb(var(--text-muted))' }}>
             Képek, videók, archívumok vagy dokumentumok (max 100 MB)
           </p>
         </div>
@@ -149,14 +149,14 @@ export default function ChatArea({
       {/* Messages Scroll Area */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 sm:px-5 py-4 space-y-1">
         {/* Welcome block */}
-        <div className="pt-6 pb-4" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
-          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 shadow-lg" style={{ background: 'rgba(118, 85, 245, 0.15)', border: '1px solid rgba(118, 85, 245, 0.3)', color: '#7655F5' }}>
+        <div className="pt-6 pb-4" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 shadow-lg" style={{ background: 'rgb(var(--accent-blue)/0.15)', border: '1px solid rgb(var(--accent-blue)/0.3)', color: 'rgb(var(--accent-blue))' }}>
             {isDm ? <span className="text-2xl">💬</span> : <Hash className="w-7 h-7" />}
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold break-words" style={{ color: '#F4F3FF' }}>
+          <h1 className="text-xl sm:text-2xl font-bold break-words" style={{ color: 'rgb(var(--text-primary))' }}>
             {isDm ? `Beszélgetés vele: @${dmPartner?.username || 'Partner'}` : `Üdv a #${channel ? channel.name : 'csatornában'}!`}
           </h1>
-          <p className="text-sm mt-1" style={{ color: '#999BBE' }}>
+          <p className="text-sm mt-1" style={{ color: 'rgb(var(--text-muted))' }}>
             {isDm 
               ? `Ez a közvetlen, privát beszélgetésed vele: @${dmPartner?.username}. Az itt küldött üzeneteket és csatolmányokat csak ti ketten látjátok.`
               : `Ez a #${channel ? channel.name : 'csatorna'} kezdete. Küldj üzenetet vagy húzz ide fájlokat a megosztáshoz!`}
