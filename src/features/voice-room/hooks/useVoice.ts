@@ -15,6 +15,8 @@ export interface VoiceApi extends VoiceState {
   toggleMute: () => void;
   toggleDeafen: () => void;
   toggleScreenShare: () => Promise<void>;
+  /** When the current room was joined (Date.now()), for the room timer; null outside a room. */
+  joinedAt: number | null;
 }
 
 export function useVoice(socket: SocketLike, callbacks: VoiceSessionCallbacks = {}): VoiceApi {
@@ -32,6 +34,12 @@ export function useVoice(socket: SocketLike, callbacks: VoiceSessionCallbacks = 
 
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
 
+  // Frontend-only join time: restarts whenever the active room changes.
+  const joinRef = useRef<{ channel: string | null; at: number | null }>({ channel: null, at: null });
+  if (joinRef.current.channel !== state.activeVoiceChannel) {
+    joinRef.current = { channel: state.activeVoiceChannel, at: state.activeVoiceChannel ? Date.now() : null };
+  }
+
   // A játékok (pl. MiskolcPhobia) ezeket effektek függőségeként használják: stabil referencia kell
   const stable = useMemo(() => ({
     setPeerVolume: (peerId: string, volume: number) => session.setPeerVolume(peerId, volume),
@@ -45,5 +53,5 @@ export function useVoice(socket: SocketLike, callbacks: VoiceSessionCallbacks = 
     toggleScreenShare: () => session.toggleScreenShare()
   }), [session]);
 
-  return { ...state, ...stable };
+  return { ...state, ...stable, joinedAt: joinRef.current.at };
 }

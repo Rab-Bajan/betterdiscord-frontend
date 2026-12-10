@@ -35,6 +35,8 @@ interface VoiceRoomViewProps {
   voice: VoiceApi;
   activities: RoomActivitiesApi;
   onOpenSpeedTest: () => void;
+  /** Optional: the control bar shows a settings button only when given. */
+  onOpenSettings?: (() => void) | undefined;
   onClose: () => void;
   onOpenMobileSidebar: () => void;
 }
@@ -48,6 +50,7 @@ export default function VoiceRoomView({
   voice,
   activities,
   onOpenSpeedTest,
+  onOpenSettings,
   onClose,
   onOpenMobileSidebar
 }: VoiceRoomViewProps) {
@@ -246,7 +249,7 @@ export default function VoiceRoomView({
         );
       default:
         return (
-          <div className="flex-1 flex flex-col min-h-0 overflow-hidden p-2 sm:p-4">
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-3 pb-2 sm:px-7 sm:pb-0">
             {sharers.activeStream ? (
               <ScreenShareStage
                 participants={participants}
@@ -278,6 +281,9 @@ export default function VoiceRoomView({
         channel={channel}
         participantCount={participants.length}
         sharerCount={sharers.screenSharers.length}
+        joinedAt={voice.joinedAt}
+        ping={participants.find((p) => p.id === currentUserId)?.speedTest?.ping}
+        onStartCasino={activities.startCasino}
         subView={subView}
         onChangeView={setSubView}
         whiteboardCount={whiteboards.length}
@@ -334,17 +340,12 @@ export default function VoiceRoomView({
         isCameraOn={isCameraOn}
         onToggleCamera={voice.toggleCamera}
         whiteboardCount={whiteboards.length}
-        casinoActive={!!casinoSession?.active}
         watchActive={!!watchState?.active}
-        chessActive={!!chessSession?.active}
-        empireActive={!!empireSession?.active}
-        browserActive={!!browserSession?.active}
-        gameActive={!!gameSession}
         onToggleMute={voice.toggleMute}
         onToggleDeafen={voice.toggleDeafen}
         onToggleScreenShare={voice.toggleScreenShare}
-        onStartCasino={activities.startCasino}
         onOpenSpeedTest={onOpenSpeedTest}
+        onOpenSettings={onOpenSettings}
         onDisconnect={voice.leaveChannel}
       />
     </div>
