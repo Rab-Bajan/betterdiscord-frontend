@@ -118,7 +118,7 @@ export default function ChatArea({
           <div className="w-20 h-20 rounded-2xl flex items-center justify-center mb-4 animate-bounce" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))' }}>
             <UploadCloud className="w-10 h-10" />
           </div>
-          <h2 className="text-xl font-extrabold text-white tracking-wide">
+          <h2 className="text-xl font-extrabold text-fg tracking-wide">
             Húzd ide a fájlokat a feltöltéshez!
           </h2>
           <p className="text-xs mt-1" style={{ color: 'rgb(var(--text-muted))' }}>

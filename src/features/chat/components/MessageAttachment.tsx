@@ -26,8 +26,8 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
           src={att.url}
           alt={att.originalName}
           onClick={() => onOpenImage(att)}
-          className="max-h-72 max-w-full rounded-xl object-contain cursor-zoom-in hover:brightness-105 transition shadow-xl"
-          style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
+          className="max-h-72 max-w-full rounded-2xl object-contain cursor-zoom-in hover:brightness-105 transition shadow-xl"
+          style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(255 255 255/0.08)' }}
           loading="lazy"
         />
         <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover/att:opacity-100 transition">
@@ -35,7 +35,7 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
             href={att.downloadUrl || att.url}
             download={att.originalName}
             title="Kép letöltése"
-            className="p-1.5 rounded-xl text-white text-xs font-semibold shadow-md transition flex items-center gap-1"
+            className="p-1.5 rounded-xl text-fg text-xs font-semibold shadow-md transition flex items-center gap-1"
             style={{ background: 'rgb(var(--bg-void)/0.85)', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
           >
             <Download className="w-3.5 h-3.5" />
@@ -93,8 +93,8 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
   return (
     <div
      
-      className="flex items-center justify-between gap-2 p-3 rounded-xl transition group/file shadow-md max-w-md w-full"
-      style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}
+      className="flex items-center justify-between gap-2 p-3 rounded-2xl transition group/file max-w-md w-full backdrop-blur-xl"
+      style={{ background: 'rgb(var(--surface-1)/0.55)', border: '1px solid rgb(255 255 255/0.08)' }}
     >
       <div className="flex items-center gap-3 min-w-0 pr-2">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--surface-2))' }}>
@@ -114,7 +114,7 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
         href={att.downloadUrl || att.url}
         download={att.originalName}
         title={`Letöltés: ${att.originalName}`}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow transition flex-shrink-0 text-white"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shadow transition flex-shrink-0 text-fg hover:text-on-accent"
         style={{ background: 'rgb(var(--surface-2))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
         onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--accent-blue))'}
         onMouseOut={e => e.currentTarget.style.background = 'rgb(var(--surface-2))'}

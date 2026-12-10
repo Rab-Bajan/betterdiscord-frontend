@@ -22,12 +22,12 @@ export default function ImageLightbox({ image, onClose }: ImageLightboxProps) {
           className="max-w-full max-h-[82vh] object-contain rounded-2xl shadow-2xl"
           style={{ border: '1px solid rgb(var(--accent-blue)/0.25)' }}
         />
-        <div className="mt-3 flex items-center justify-between w-full text-white text-xs px-2">
+        <div className="mt-3 flex items-center justify-between w-full text-fg text-xs px-2">
           <span className="truncate font-semibold">{image.originalName}</span>
           <a
             href={image.downloadUrl || image.url}
             download={image.originalName}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold shadow transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold shadow transition text-on-accent"
             style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
           >
             <Download className="w-4 h-4" />
@@ -36,7 +36,7 @@ export default function ImageLightbox({ image, onClose }: ImageLightboxProps) {
         </div>
         <button
           onClick={() => onClose()}
-          className="absolute -top-3 -right-3 w-8 h-8 rounded-full flex items-center justify-center transition shadow-lg text-white"
+          className="absolute -top-3 -right-3 w-8 h-8 rounded-full flex items-center justify-center transition shadow-lg text-fg"
           style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.3)' }}
           onMouseOver={e => e.currentTarget.style.background = 'rgb(var(--status-danger))'}
           onMouseOut={e => e.currentTarget.style.background = 'rgb(var(--bg-base))'}
