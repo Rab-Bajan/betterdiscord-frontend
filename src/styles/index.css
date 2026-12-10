@@ -50,16 +50,16 @@ html, body {
 
 /* Avatar speaking ring: an overlay, so it never shifts layout */
 @keyframes avatar-speak-pulse {
-  0%, 100% { box-shadow: 0 0 6px rgb(var(--status-online)/0.45); }
-  50% { box-shadow: 0 0 12px rgb(var(--status-online)/0.8); }
+  0%, 100% { box-shadow: 0 0 6px rgb(var(--accent-cyan)/0.45); }
+  50% { box-shadow: 0 0 12px rgb(var(--accent-cyan)/0.8); }
 }
 
 .avatar-speaking {
   position: absolute;
   inset: 0;
-  border: 2px solid rgb(var(--status-online));
+  border: 2px solid rgb(var(--accent-cyan));
   border-radius: 9999px;
-  box-shadow: 0 0 10px rgb(var(--status-online)/0.6);
+  box-shadow: 0 0 10px rgb(var(--accent-cyan)/0.6);
   animation: avatar-speak-pulse 1.2s ease-in-out infinite;
   pointer-events: none;
 }
@@ -67,19 +67,19 @@ html, body {
 /* Speaking pulse animation - purple themed */
 @keyframes speak-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgb(var(--status-online)/0.7);
+    box-shadow: 0 0 0 0 rgb(var(--accent-cyan)/0.7);
   }
   70% {
-    box-shadow: 0 0 0 8px rgb(var(--status-online)/0);
+    box-shadow: 0 0 0 8px rgb(var(--accent-cyan)/0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgb(var(--status-online)/0);
+    box-shadow: 0 0 0 0 rgb(var(--accent-cyan)/0);
   }
 }
 
 .speaking-ring {
   animation: speak-pulse 1.2s infinite;
-  border-color: rgb(var(--status-online)) !important;
+  border-color: rgb(var(--accent-cyan)) !important;
 }
 
 /* Floating reaction animation for Watch Together */
