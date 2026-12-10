@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Volume2 } from 'lucide-react';
+import { Download, Volume2, Paperclip } from 'lucide-react';
 import type { Attachment } from '../../../shared/types';
 import { formatFileSize } from '../lib/fileDisplay';
 import FileIcon from './FileIcon';
@@ -21,13 +21,12 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
 
   if (isImg) {
     return (
-      <div className="relative group/att inline-block max-w-md max-w-full">
+      <div className="relative group/att inline-flex flex-col max-w-full sm:max-w-sm rounded-2xl overflow-hidden bg-surface-1/70 border border-white/[0.08] shadow-xl">
         <img
           src={att.url}
           alt={att.originalName}
           onClick={() => onOpenImage(att)}
-          className="max-h-72 max-w-full rounded-2xl object-contain cursor-zoom-in hover:brightness-105 transition shadow-xl"
-          style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(255 255 255/0.08)' }}
+          className="max-h-72 w-full object-cover cursor-zoom-in hover:brightness-105 transition bg-void"
           loading="lazy"
         />
         <div className="absolute top-2 right-2 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover/att:opacity-100 transition">
@@ -41,8 +40,10 @@ export default function MessageAttachment({ att, onOpenImage }: MessageAttachmen
             <Download className="w-3.5 h-3.5" />
           </a>
         </div>
-        <div className="text-[11px] mt-1 truncate" style={{ color: 'rgb(var(--text-muted))' }}>
-          {att.originalName} ({formatFileSize(att.size)})
+        <div className="flex items-center gap-2 px-3 py-2 text-xs text-fg-muted min-w-0 max-md:hidden">
+          <Paperclip className="w-3.5 h-3.5 flex-shrink-0" />
+          <span className="truncate">{att.originalName}</span>
+          <span className="flex-shrink-0">· {formatFileSize(att.size)}</span>
         </div>
       </div>
     );

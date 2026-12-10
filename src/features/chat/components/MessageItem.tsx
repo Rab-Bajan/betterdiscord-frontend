@@ -11,6 +11,8 @@ import MessageAttachment from './MessageAttachment';
 
 interface MessageItemProps {
   msg: ChatMessage;
+  /** Author is a (currently online) admin. */
+  isAdmin?: boolean;
   isDm: boolean;
   currentUsername: string | null | undefined;
   dmPartner: CallPartner | null;
@@ -25,6 +27,7 @@ interface MessageItemProps {
 // Egy csevegőüzenet: szerző, idő, tartalom, csatolmányok és műveletek
 export default function MessageItem({
   msg,
+  isAdmin = false,
   isDm,
   currentUsername,
   dmPartner,
@@ -35,7 +38,6 @@ export default function MessageItem({
   onOpenImage
 }: MessageItemProps) {
   const authorName = msg.username || msg.senderUsername || (msg.isSystem ? 'Rendszer' : 'Felhasználó');
-  const authorAvatarColor = msg.avatarColor || msg.senderAvatarColor || 'rgb(var(--accent-blue))';
   const authorAvatarUrl = msg.avatarUrl || msg.senderAvatarUrl || null;
 
   // Hívás-esemény: rendszerüzenet a beszélgetésben, "Hívás újra" gombbal
@@ -54,14 +56,16 @@ export default function MessageItem({
   // Megemlítés: az üzenet a saját @nevemet tartalmazza (meleg kiemelés)
   const isMention = !!currentUsername && !!msg.text && msg.text.toLowerCase().includes(`@${currentUsername.toLowerCase()}`);
   const accent = msg.isSystem ? 'rgb(var(--accent-blue))' : isMention ? 'rgb(var(--status-warn))' : 'transparent';
-  const tint = msg.isSystem ? 'rgb(var(--accent-blue)/0.08)' : isMention ? 'rgb(var(--status-warn)/0.07)' : 'transparent';
+  const tint = msg.isSystem ? 'rgb(var(--accent-blue)/0.08)' : isMention ? 'rgb(var(--status-warn)/0.08)' : undefined;
+  // Mobilon a saját üzenet jobbra igazított, színátmenetes buborék (avatar és név nélkül)
+  const isOwn = !msg.isSystem && !!currentUsername && authorName.toLowerCase() === currentUsername.toLowerCase();
 
   return (
     <div
-      className="relative flex items-start gap-3 sm:gap-4 px-2 sm:px-4 py-2 rounded-xl group transition-all min-w-0"
-      style={{ background: tint, borderLeft: `3px solid ${accent}` }}
-      onMouseOver={e => { if (tint === 'transparent') e.currentTarget.style.background = 'rgb(var(--surface-2)/0.35)'; }}
-      onMouseOut={e => { if (tint === 'transparent') e.currentTarget.style.background = 'transparent'; }}
+      className={`relative flex items-start gap-2.5 md:gap-3.5 px-1 md:px-4 py-1.5 md:py-2.5 rounded-2xl group transition-colors min-w-0 ${
+        tint ? 'md:border-l-[3px]' : 'md:hover:bg-surface-2/35'
+      } ${isOwn ? 'max-md:flex-row-reverse' : ''}`}
+      style={tint ? { background: tint, borderColor: accent } : undefined}
     >
       {/* Üzenet műveletek */}
       {msg.text && !msg.removedByAdmin && (
@@ -74,24 +78,32 @@ export default function MessageItem({
       )}
 
       {/* Avatar */}
-      <Avatar username={authorName} avatarUrl={authorAvatarUrl} avatarColor={msg.avatarColor || msg.senderAvatarColor} size="md" className="mt-0.5" />
+      <Avatar username={authorName} avatarUrl={authorAvatarUrl} avatarColor={msg.avatarColor || msg.senderAvatarColor} size={40} className={`flex-shrink-0 ${isOwn ? 'max-md:hidden' : ''}`} />
 
-      {/* Message Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-x-2 gap-y-0 flex-wrap min-w-0">
+      {/* Message Content (mobilon buborék) */}
+      <div className={`min-w-0 max-md:max-w-[82%] max-md:rounded-2xl max-md:px-3 max-md:py-2 md:flex-1 ${
+        isOwn
+          ? 'max-md:bg-accent-grad max-md:text-on-accent max-md:shadow-[0_6px_20px_-8px_rgb(var(--accent-blue)/0.6)]'
+          : 'max-md:bg-surface-1/80 max-md:border max-md:border-white/[0.08]'
+      }`}>
+        <div className={`flex items-baseline gap-x-2 gap-y-0 flex-wrap min-w-0 ${isOwn ? 'max-md:hidden' : ''}`}>
           <span
-            className="font-bold text-sm hover:underline cursor-pointer truncate max-w-[60%] sm:max-w-xs"
+            className="font-bold text-[13px] md:text-[15px] hover:underline cursor-pointer truncate max-w-[60%] sm:max-w-xs text-fg max-md:text-accent-ice"
             title={authorName}
-            style={{ color: authorAvatarColor }}
           >
             {authorName}
           </span>
+          {isAdmin && !msg.isSystem && (
+            <span className="text-[9px] font-bold px-1.5 py-px rounded-md text-accent-cyan bg-accent-cyan/15 border border-accent-cyan/30 uppercase tracking-[0.08em] whitespace-nowrap self-center">
+              Admin
+            </span>
+          )}
           {msg.isSystem && (
             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-accent-cyan bg-accent-cyan/15 border border-accent-cyan/30 uppercase tracking-wider whitespace-nowrap">
               Rendszer
             </span>
           )}
-          <span className="text-[11px] whitespace-nowrap text-fg-faint">{msg.timestamp}</span>
+          <span className="text-xs whitespace-nowrap text-fg-faint">{msg.timestamp}</span>
           {isDm && canReport && !msg.removedByAdmin && !msg.isSystem &&
             authorName.toLowerCase() !== (currentUsername || '').toLowerCase() && (
               <button
@@ -117,7 +129,7 @@ export default function MessageItem({
 
         {/* Szöveges tartalom ha van */}
         {msg.text && (
-          <MessageContent text={msg.text} className="text-sm mt-0.5" />
+          <MessageContent text={msg.text} className="text-[15px] leading-relaxed md:mt-0.5" />
         )}
 
         {/* CSATOLT FÁJLOK MEGJELENÍTÉSE */}

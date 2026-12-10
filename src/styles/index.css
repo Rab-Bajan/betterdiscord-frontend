@@ -237,7 +237,7 @@ body {
 }
 .md-codeblock pre {
   margin: 0;
-  padding: 10px 12px;
+  padding: 8px 14px 12px;
   overflow-x: auto;
   white-space: pre;
   overflow-wrap: normal;
@@ -246,7 +246,8 @@ body {
   line-height: 1.5;
   color: rgb(var(--text-primary));
 }
-.md-codeblock-lang { padding: 7px 12px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; color: rgb(var(--accent-ice)); border-bottom: 1px solid rgb(var(--border-subtle) / 0.7); background: rgb(var(--surface-1) / 0.6); }
+.md-codeblock-lang { display: flex; align-items: center; gap: 7px; padding: 9px 14px 2px; font-size: 0.75rem; font-weight: 500; color: rgb(var(--text-muted)); }
+.md-codeblock-lang svg { width: 14px; height: 14px; color: rgb(var(--accent-cyan)); }
 .md-codeblock-copy { position: absolute; top: 5px; right: 6px; padding: 3px 7px; border-radius: 7px; font-size: 0.6875rem; font-weight: 600; background: rgb(var(--surface-2)); color: rgb(var(--text-primary)); border: 1px solid rgb(var(--accent-blue)/0.25); }
 .md-codeblock-hidden { filter: blur(9px); user-select: none; pointer-events: none; }
 .md-codeblock-reveal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: rgb(var(--text-primary)); background: rgb(var(--surface-1)/0.45); }
