@@ -282,7 +282,7 @@ export default function BrowserView({
             <AlertCircle className="w-4 h-4 text-danger flex-shrink-0" />
             <span>{errorMessage}</span>
           </div>
-          <button onClick={() => setErrorMessage(null)} className="p-2 rounded-xl text-white hover:text-white/80 flex-shrink-0">✕</button>
+          <button onClick={() => setErrorMessage(null)} className="p-2 rounded-xl text-on-accent hover:opacity-80 flex-shrink-0">✕</button>
         </div>
       )}
 
@@ -380,7 +380,7 @@ export default function BrowserView({
                     <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
                   </svg>
                   <span
-                    className="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow-md truncate max-w-[100px]"
+                    className="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-bold text-on-accent shadow-md truncate max-w-[100px]"
                     style={{ background: cursor.color || 'rgb(var(--accent-blue))' }}
                   >
                     {cursor.username}

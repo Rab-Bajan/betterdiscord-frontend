@@ -112,7 +112,7 @@ export default function BrowserToolbar({
           <button
             type="submit"
             disabled={isActive && !canInteract}
-            className="absolute right-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-white transition"
+            className="absolute right-1.5 px-3 py-1 rounded-lg text-xs font-semibold text-on-accent transition"
             style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
           >
             Ugrás
@@ -174,7 +174,7 @@ export default function BrowserToolbar({
             {isController ? (
               <button
                 onClick={onReleaseControl}
-                className="px-2.5 py-1 rounded-xl text-xs font-bold text-white transition"
+                className="px-2.5 py-1 rounded-xl text-xs font-bold text-on-accent transition"
                 style={{ background: 'rgb(var(--status-danger))' }}
               >
                 Leadás
@@ -182,7 +182,7 @@ export default function BrowserToolbar({
             ) : (
               <button
                 onClick={onTakeControl}
-                className="px-2.5 py-1 rounded-xl text-xs font-bold text-white transition shadow"
+                className="px-2.5 py-1 rounded-xl text-xs font-bold text-on-accent transition shadow"
                 style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
               >
                 Átvétel
@@ -230,7 +230,7 @@ export default function BrowserToolbar({
           <button
             onClick={onStop}
             title="Közös böngésző bezárása mindenkinek"
-            className="p-2 rounded-xl transition flex-shrink-0 text-white"
+            className="p-2 rounded-xl transition flex-shrink-0 text-on-accent"
             style={{ background: 'rgb(var(--status-danger))' }}
           >
             <Power className="w-4 h-4" />

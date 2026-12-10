@@ -35,15 +35,15 @@ interface WhiteboardToolbarProps {
 // Paint eszköztár: eszközök, színpaletta, vonalvastagság
 export default function WhiteboardToolbar({ tool, setTool, color, setColor, size, setSize }: WhiteboardToolbarProps) {
   return (
-    <div className="bg-shark-panel/95 border-b border-shark-card px-3 sm:px-4 py-2 flex items-center justify-between gap-3 sm:gap-4 flex-nowrap overflow-x-auto scrollbar-none sm:flex-wrap sm:overflow-visible z-10 shadow">
+    <div className="bg-surface-1/55 backdrop-blur-xl border-b border-white/[0.08] px-3 sm:px-4 py-2 flex items-center justify-between gap-3 sm:gap-4 flex-nowrap overflow-x-auto scrollbar-none sm:flex-wrap sm:overflow-visible z-10 shadow">
       {/* Eszközök: Ecset, Radír, Vonal, Téglalap, Kör */}
-      <div className="flex items-center gap-1 bg-shark-bg/70 p-1 rounded-lg flex-shrink-0">
+      <div className="flex items-center gap-1 bg-ground/70 p-1 rounded-lg flex-shrink-0">
         <button
           type="button"
           onClick={() => setTool('brush')}
           title="Szabadkézi Ecset"
           className={`p-2 rounded-md transition ${
-            tool === 'brush' ? 'bg-shark-purple text-white shadow' : 'text-shark-muted hover:text-white'
+            tool === 'brush' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
           }`}
         >
           <Paintbrush className="w-4 h-4" />
@@ -54,7 +54,7 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
           onClick={() => setTool('eraser')}
           title="Radír"
           className={`p-2 rounded-md transition ${
-            tool === 'eraser' ? 'bg-shark-purple text-white shadow' : 'text-shark-muted hover:text-white'
+            tool === 'eraser' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
           }`}
         >
           <Eraser className="w-4 h-4" />
@@ -65,7 +65,7 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
           onClick={() => setTool('line')}
           title="Egyenes vonal"
           className={`p-2 rounded-md transition ${
-            tool === 'line' ? 'bg-shark-purple text-white shadow' : 'text-shark-muted hover:text-white'
+            tool === 'line' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
           }`}
         >
           <Minus className="w-4 h-4" />
@@ -76,7 +76,7 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
           onClick={() => setTool('rect')}
           title="Téglalap"
           className={`p-2 rounded-md transition ${
-            tool === 'rect' ? 'bg-shark-purple text-white shadow' : 'text-shark-muted hover:text-white'
+            tool === 'rect' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
           }`}
         >
           <Square className="w-4 h-4" />
@@ -87,7 +87,7 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
           onClick={() => setTool('circle')}
           title="Kör"
           className={`p-2 rounded-md transition ${
-            tool === 'circle' ? 'bg-shark-purple text-white shadow' : 'text-shark-muted hover:text-white'
+            tool === 'circle' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
           }`}
         >
           <Circle className="w-4 h-4" />
@@ -106,19 +106,19 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
             }}
             className={`w-6 h-6 rounded-full transition-transform border border-black/40 flex items-center justify-center ${
               color === c && tool !== 'eraser'
-                ? 'scale-125 ring-2 ring-white ring-offset-1 ring-offset-shark-card'
+                ? 'scale-125 ring-2 ring-fg ring-offset-1 ring-offset-surface-2'
                 : 'hover:scale-110 opacity-90'
             }`}
             style={{ backgroundColor: c }}
           >
             {color === c && tool !== 'eraser' && (
-              <Check className={`w-3 h-3 ${c === '#ffffff' || c === '#eab308' ? 'text-black' : 'text-white'}`} />
+              <Check className={`w-3 h-3 ${c === '#ffffff' || c === '#eab308' ? 'text-black' : 'text-on-accent'}`} />
             )}
           </button>
         ))}
 
         {/* Egyedi színválasztó */}
-        <label className="relative cursor-pointer flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-shark-red via-shark-purple to-shark-blue border border-white/30 hover:scale-110 transition-transform">
+        <label className="relative cursor-pointer flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-danger via-accent-blue to-accent-cyan border border-line hover:scale-110 transition-transform">
           <input
             type="color"
             value={color}
@@ -129,12 +129,12 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
             className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
             title="Egyedi szín választása"
           />
-          <Palette className="w-3 h-3 text-white pointer-events-none" />
+          <Palette className="w-3 h-3 text-on-accent pointer-events-none" />
         </label>
       </div>
 
       {/* Vonal vastagság választó */}
-      <div className="flex items-center gap-1 bg-shark-bg/70 px-2 py-1 rounded-lg flex-shrink-0">
+      <div className="flex items-center gap-1 bg-ground/70 px-2 py-1 rounded-lg flex-shrink-0">
         {PRESET_SIZES.map((s) => (
           <button
             key={s.size}
@@ -143,8 +143,8 @@ export default function WhiteboardToolbar({ tool, setTool, color, setColor, size
             title={`${s.label} (${s.size}px)`}
             className={`px-2 py-1 text-xs rounded transition font-medium ${
               size === s.size
-                ? 'bg-shark-elevated text-white font-bold'
-                : 'text-shark-muted hover:text-white'
+                ? 'bg-surface-3 text-on-accent font-bold'
+                : 'text-fg-muted hover:text-fg'
             }`}
           >
             {s.label}
