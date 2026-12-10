@@ -17,7 +17,7 @@ describe('describeCallEvent', () => {
 
   it('describes a completed call from both sides (caller matched case-insensitively)', () => {
     expect(describeCallEvent({ ...ev, status: 'completed' }, 'anna')).toEqual({
-      Icon: PhoneOutgoing, color: '#28C997', title: 'Hanghívás · 01:15', sub: 'Te hívtad'
+      Icon: PhoneOutgoing, color: 'rgb(var(--status-online))', title: 'Hanghívás · 01:15', sub: 'Te hívtad'
     });
     expect(describeCallEvent({ ...ev, status: 'completed' }, 'Bela')).toMatchObject({ Icon: PhoneIncoming, sub: 'Anna hívott' });
   });

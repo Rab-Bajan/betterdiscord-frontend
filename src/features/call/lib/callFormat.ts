@@ -25,19 +25,19 @@ export function describeCallEvent(ev: CallEvent, myUsername: string | null | und
   const iAmCaller = (ev.callerUsername || '').toLowerCase() === (myUsername || '').toLowerCase();
   switch (ev.status) {
     case 'completed':
-      return { Icon: iAmCaller ? PhoneOutgoing : PhoneIncoming, color: '#28C997',
+      return { Icon: iAmCaller ? PhoneOutgoing : PhoneIncoming, color: 'rgb(var(--status-online))',
         title: `Hanghívás · ${formatDuration(ev.durationSec)}`, sub: iAmCaller ? 'Te hívtad' : `${ev.callerUsername} hívott` };
     case 'declined':
-      return { Icon: PhoneOff, color: '#E94B64', title: 'Elutasított hanghívás',
+      return { Icon: PhoneOff, color: 'rgb(var(--status-danger))', title: 'Elutasított hanghívás',
         sub: iAmCaller ? `${ev.calleeUsername} elutasította` : 'Elutasítottad' };
     case 'busy':
-      return { Icon: PhoneMissed, color: '#F5B041', title: iAmCaller ? 'Foglalt' : 'Nem fogadott hanghívás',
+      return { Icon: PhoneMissed, color: 'rgb(var(--status-warn))', title: iAmCaller ? 'Foglalt' : 'Nem fogadott hanghívás',
         sub: iAmCaller ? `${ev.calleeUsername} másik hívásban volt` : `${ev.callerUsername} hívott, de másik hívásban voltál` };
     case 'failed':
-      return { Icon: PhoneOff, color: '#F5B041', title: 'Sikertelen hanghívás',
+      return { Icon: PhoneOff, color: 'rgb(var(--status-warn))', title: 'Sikertelen hanghívás',
         sub: iAmCaller ? 'A kapcsolat nem jött létre' : `${ev.callerUsername} hívott` };
     default: // missed
-      return { Icon: PhoneMissed, color: '#E94B64',
+      return { Icon: PhoneMissed, color: 'rgb(var(--status-danger))',
         title: 'Nem fogadott hanghívás',
         sub: iAmCaller
           ? (ev.endReason === 'offline' ? `${ev.calleeUsername} nem volt elérhető` : `${ev.calleeUsername} nem vette fel`)

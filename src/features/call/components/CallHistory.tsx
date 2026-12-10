@@ -37,7 +37,7 @@ export default function CallHistory({ socket, partner, myUsername, onCallAgain, 
             const { Icon, color, title, sub } = describeCallEvent({ ...c, endReason: null }, myUsername);
             return (
               <div key={c.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-2/50 border border-white/[0.06]">
-                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${color}22`, color }}>
+                <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}>
                   <Icon style={{ width: 16, height: 16 }} />
                 </div>
                 <div className="min-w-0 flex-1">

@@ -17,7 +17,7 @@ export default function CallEventMessage({ msg, myUsername, partner, onCallAgain
   const { Icon, color, title, sub } = describeCallEvent(ev, myUsername);
   return (
     <div className="flex items-center gap-2 sm:gap-3 mx-0 sm:mx-3 my-1 px-3 sm:px-3.5 py-2.5 rounded-2xl min-w-0 bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl" role="status">
-      <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `${color}22`, color }}>
+      <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color }}>
         <Icon className="w-4.5 h-4.5" style={{ width: 18, height: 18 }} />
       </div>
       <div className="min-w-0 flex-1">
