@@ -357,6 +357,7 @@ export default function App() {
               onEditProfile={() => auth.setIsProfileModalOpen(true)}
               callApi={callApi}
               onOpenSpeedTest={openSpeedTest}
+              lastSpeedTest={server.onlineUsers.find((u) => u.id === currentUser?.id)?.speedTest}
               onOpenAdmin={currentUser?.isAdmin ? () => setIsAdminOpen(true) : undefined}
               onLogout={() => { setSettingsOpen(false); handleLogout(); }}
               onClose={() => { if (!auth.isProfileModalOpen && !speedTest.isOpen && !isAdminOpen) setSettingsOpen(false); }}
