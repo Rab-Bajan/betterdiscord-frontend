@@ -1,29 +1,96 @@
-import React, { type ReactNode } from 'react';
-import { Volume2, Minimize2, Radio, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu } from 'lucide-react';
+import React, { useEffect, useState, type ReactNode } from 'react';
+import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow } from 'lucide-react';
+import { Button, IconButton } from '../../../shared/ui/controls';
 import type { VoiceChannel } from '../../chat/types';
 import type { RoomSubView } from '../types';
 
-// Nézetváltó fül. `live`: a szobában épp fut az adott tevékenység, de nem azt nézzük.
-interface ModeTabProps {
-  active: boolean;
-  live?: boolean;
-  onClick: () => void;
-  children: ReactNode;
+// Eltelt idő a csatlakozás óta: 1:24:07 / 4:07
+function RoomTimer({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return <span className="tabular-nums">{h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`}</span>;
 }
 
-function ModeTab({ active, live = false, onClick, children }: ModeTabProps) {
+// A saját legutóbbi sebességteszt pingjéből: minőség felirat, szín, ikon
+function quality(ping: number) {
+  if (ping < 60) return { label: 'Kiváló', tone: 'text-online', Icon: SignalHigh };
+  if (ping < 120) return { label: 'Jó', tone: 'text-warn', Icon: SignalMedium };
+  return { label: 'Gyenge', tone: 'text-danger', Icon: SignalLow };
+}
+
+interface ViewItem {
+  view: RoomSubView;
+  label: string;
+  icon: ReactNode;
+  live?: boolean;
+  badge?: number;
+}
+
+// Tevékenységek menü: minden nézet (játékok, böngésző, aktivitások) egy helyen
+function ActivitiesMenu({ items, subView, onSelect }: { items: ViewItem[]; subView: RoomSubView; onSelect: (view: RoomSubView) => void }) {
+  const [open, setOpen] = useState(false);
+  const liveCount = items.filter((i) => i.live).length;
+  const current = items.find((i) => i.view === subView && i.view !== 'stage');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition flex-shrink-0 whitespace-nowrap border ${
-        active ? 'bg-accent-grad text-on-accent border-transparent shadow-[0_4px_14px_-4px_rgb(var(--accent-blue)/0.6)]'
-          : live ? 'bg-accent-cyan/10 text-accent-cyan border-accent-cyan/30'
-          : 'text-fg-muted border-transparent hover:text-fg hover:bg-surface-2'
-      }`}
-    >
-      {children}
-    </button>
+    <div className="relative flex-shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Tevékenységek és játékok"
+        aria-label="Tevékenységek és játékok"
+        className={`relative inline-flex items-center justify-center gap-2 h-10 min-w-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-semibold transition border focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow ${
+          current ? 'bg-accent-grad text-on-accent border-transparent' : 'bg-surface-2/70 text-fg border-white/10 hover:bg-surface-3/80'
+        }`}
+      >
+        <LayoutGrid className="w-4 h-4" />
+        <span className="hidden lg:inline">{current ? current.label : 'Tevékenységek'}</span>
+        {liveCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-online text-on-accent text-[10px] font-bold flex items-center justify-center">
+            {liveCount}
+          </span>
+        )}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div role="menu" className="absolute right-0 top-full mt-2 z-50 w-60 max-h-[70vh] overflow-y-auto p-1.5 rounded-2xl bg-surface-1/95 border border-white/[0.08] backdrop-blur-xl shadow-[0_16px_48px_-12px_rgb(var(--bg-void)/0.9)]">
+            {items.map((item) => (
+              <button
+                key={item.view}
+                type="button"
+                role="menuitem"
+                onClick={() => { onSelect(item.view); setOpen(false); }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-xl text-sm text-left transition ${
+                  item.view === subView ? 'bg-accent-blue/20 text-fg font-semibold' : 'text-fg-muted hover:text-fg hover:bg-surface-2'
+                }`}
+              >
+                <span className="w-5 flex justify-center flex-shrink-0">{item.icon}</span>
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.badge ? <span className="text-[10px] px-1.5 rounded-full font-bold bg-online text-on-accent">{item.badge}</span> : null}
+                {item.live && <span className="w-2 h-2 rounded-full animate-pulse bg-online" title="Fut" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -31,6 +98,10 @@ interface RoomTopBarProps {
   channel: VoiceChannel | undefined;
   participantCount: number;
   sharerCount: number;
+  /** Join time for the room timer. */
+  joinedAt: number | null;
+  /** Own latest speed-test ping (ms), if any. */
+  ping: number | undefined;
   subView: RoomSubView;
   onChangeView: (view: RoomSubView) => void;
   whiteboardCount: number;
@@ -42,6 +113,7 @@ interface RoomTopBarProps {
   sweepersActive: boolean;
   browserActive: boolean;
   gameActive: boolean;
+  onStartCasino: () => void;
   onClose: () => void;
   onOpenMobileSidebar?: (() => void) | undefined;
 }
@@ -50,6 +122,8 @@ export default function RoomTopBar({
   channel,
   participantCount,
   sharerCount,
+  joinedAt,
+  ping,
   subView,
   onChangeView,
   whiteboardCount,
@@ -61,167 +135,76 @@ export default function RoomTopBar({
   sweepersActive,
   browserActive,
   gameActive,
+  onStartCasino,
   onClose,
   onOpenMobileSidebar
 }: RoomTopBarProps) {
-  const stageActive = subView === 'stage';
+  const q = ping !== undefined ? quality(ping) : null;
+  const emoji = (e: string) => <span className="text-sm leading-none">{e}</span>;
+  const items: ViewItem[] = [
+    { view: 'stage', label: 'Szoba', icon: <LayoutGrid className="w-4 h-4" /> },
+    { view: 'game', label: 'Játékok', icon: <Gamepad2 className="w-4 h-4" />, live: gameActive },
+    { view: 'browser', label: 'Böngésző', icon: <Globe className="w-4 h-4" />, live: browserActive },
+    { view: 'whiteboard', label: 'Közös Paint', icon: <Paintbrush className="w-4 h-4" />, badge: whiteboardCount },
+    { view: 'code', label: 'Kód Editor', icon: <Code2 className="w-4 h-4" /> },
+    { view: 'casino', label: '3D Kaszinó', icon: emoji('🎰'), live: casinoActive },
+    { view: 'watch', label: 'YouTube', icon: emoji('🔴'), live: watchActive },
+    { view: 'chess', label: 'Sakk', icon: emoji('♟️'), live: chessActive },
+    { view: 'empire', label: 'MiskolcEmpire', icon: emoji('⚔️'), live: empireActive },
+    { view: 'phobia', label: 'MiskolcPhobia', icon: emoji('🔦'), live: phobiaActive },
+    { view: 'sweepers', label: 'MiskolcSweepers', icon: emoji('🧹'), live: sweepersActive }
+  ];
+  // A kaszinó megnyitása (ha még nem fut) el is indítja, ahogy korábban az alsó sáv gombja
+  const select = (view: RoomSubView) => {
+    onChangeView(view);
+    if (view === 'casino' && subView !== 'casino' && !casinoActive) onStartCasino();
+  };
 
   return (
-    <div className="min-h-14 py-2 px-3 sm:px-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between flex-shrink-0 z-10 gap-2 min-w-0 w-full" style={{ background: 'rgb(var(--bg-void)/0.4)' }}>
-      <div className="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-shrink-0 sm:max-w-[40%]">
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          {onOpenMobileSidebar && (
-            <button
-              type="button"
-              onClick={onOpenMobileSidebar}
-              title="Csatornák megnyitása"
-              className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl md:hidden transition flex-shrink-0 bg-surface-2/70 text-accent-ice border border-white/10"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-          )}
-          <span className="w-9 h-9 rounded-xl bg-accent-grad text-on-accent flex items-center justify-center flex-shrink-0"><Volume2 className="w-5 h-5" /></span>
-          <span className="font-bold truncate text-sm sm:text-lg text-fg">
-            {channel ? channel.name : 'Hangcsatorna'}
-          </span>
-          <span className="text-xs px-2 py-0.5 rounded-full font-semibold hidden sm:flex items-center gap-1 flex-shrink-0 bg-online/10 border border-online/35 text-online">
-            <Radio className="w-3 h-3 animate-pulse" />
-            ÉLŐ
-          </span>
-          <span className="text-xs px-2 py-0.5 rounded-full font-medium hidden sm:inline-block flex-shrink-0 bg-surface-2/70 border border-white/10 text-fg-muted">
-            👥 {participantCount}{channel?.userLimit ? `/${channel.userLimit}` : ''}
+    <div className="px-3 pt-2 pb-1 sm:px-7 sm:pt-5 sm:pb-3 flex items-center gap-2 sm:gap-3 flex-shrink-0 z-10 min-w-0 w-full">
+      <IconButton label="Vissza a csevegéshez (Hangkapcsolat megmarad)" onClick={onClose} className="sm:hidden flex-shrink-0">
+        <ChevronDown className="w-5 h-5" />
+      </IconButton>
+
+      <span className="hidden sm:flex w-11 h-11 rounded-xl bg-accent-grad text-on-accent items-center justify-center flex-shrink-0 shadow-[0_6px_20px_-6px_rgb(var(--accent-cyan)/0.6)]">
+        <Volume2 className="w-5 h-5" />
+      </span>
+      <div className="flex-1 min-w-0 text-center sm:text-left">
+        <div className="font-bold truncate text-base sm:text-xl leading-tight text-fg">{channel ? channel.name : 'Hangcsatorna'}</div>
+        <div className="mt-0.5 flex items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-[13px] text-online sm:text-fg-muted min-w-0 whitespace-nowrap">
+          <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-online flex-shrink-0" aria-hidden="true" />
+          {joinedAt !== null && <RoomTimer since={joinedAt} />}
+          {q && <span className={`sm:hidden ${q.tone}`}>· {q.label} kapcsolat</span>}
+          <span className={`truncate ${q ? 'hidden sm:inline' : ''}`}>
+            {joinedAt !== null && '· '}{participantCount}{channel?.userLimit ? `/${channel.userLimit}` : ''} résztvevő
           </span>
           {sharerCount > 0 && (
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold hidden md:flex items-center gap-1 flex-shrink-0 bg-danger/15 text-danger border border-danger/35">
-              <Tv className="w-3 h-3 animate-pulse" />
-              Közvetítés ({sharerCount})
+            <span className="hidden sm:inline-flex items-center gap-1 text-danger font-semibold flex-shrink-0">
+              · <Tv className="w-3 h-3" /> Közvetítés ({sharerCount})
             </span>
           )}
         </div>
-
-        <button
-          onClick={onClose}
-          title="Vissza a csevegéshez (Hangkapcsolat megmarad)"
-          className="flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition flex-shrink-0 sm:hidden bg-surface-2/70 text-fg border border-white/10"
-        >
-          <Minimize2 className="w-3.5 h-3.5" />
-          <span>Csevegés</span>
-        </button>
       </div>
 
-      <div className="flex items-center gap-1 p-1 rounded-2xl overflow-x-auto min-w-0 max-w-full scrollbar-none flex-nowrap bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl">
-        <button
-          onClick={() => onChangeView('stage')}
-          className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold flex items-center gap-1.5 transition flex-shrink-0 whitespace-nowrap ${stageActive ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg hover:bg-surface-2'}`}
+      {q && (
+        <span
+          className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold text-fg bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex-shrink-0"
+          title="A legutóbbi sebességteszted alapján"
         >
-          <LayoutGrid className="w-3.5 h-3.5" />
-          <span>Szoba</span>
-        </button>
-
-        <ModeTab
-          active={subView === 'game'}
-          live={gameActive}
-          onClick={() => onChangeView('game')}
-        >
-          <Gamepad2 className="w-3.5 h-3.5" />
-          <span>Játékok</span>
-          {gameActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'browser'}
-          live={browserActive}
-          onClick={() => onChangeView('browser')}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>Böngésző</span>
-          {browserActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab active={subView === 'whiteboard'} onClick={() => onChangeView('whiteboard')}>
-          <Paintbrush className="w-3.5 h-3.5" />
-          <span>Közös Paint</span>
-          {whiteboardCount > 0 && (
-            <span className="text-on-accent text-[10px] px-1.5 rounded-full font-bold bg-online">
-              {whiteboardCount}
-            </span>
-          )}
-        </ModeTab>
-
-        <ModeTab active={subView === 'code'} onClick={() => onChangeView('code')}>
-          <Code2 className="w-3.5 h-3.5" />
-          <span>Kód Editor</span>
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'casino'}
-          live={casinoActive}
-          onClick={() => onChangeView('casino')}
-        >
-          <span className="text-xs">🎰</span>
-          <span>3D Kaszinó</span>
-          {casinoActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'watch'}
-          live={watchActive}
-          onClick={() => onChangeView('watch')}
-        >
-          <span className="text-xs">🔴</span>
-          <span>YouTube</span>
-          {watchActive && <span className="w-2 h-2 rounded-full animate-ping bg-danger"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'chess'}
-          live={chessActive}
-          onClick={() => onChangeView('chess')}
-        >
-          <span className="text-xs">♟️</span>
-          <span>Sakk</span>
-          {chessActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'empire'}
-          live={empireActive}
-          onClick={() => onChangeView('empire')}
-        >
-          <span className="text-xs">⚔️</span>
-          <span>MiskolcEmpire</span>
-          {empireActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'phobia'}
-          live={phobiaActive}
-          onClick={() => onChangeView('phobia')}
-        >
-          <span className="text-xs">🔦</span>
-          <span>MiskolcPhobia</span>
-          {phobiaActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'sweepers'}
-          live={sweepersActive}
-          onClick={() => onChangeView('sweepers')}
-        >
-          <span className="text-xs">🧹</span>
-          <span>MiskolcSweepers</span>
-          {sweepersActive && <span className="w-2 h-2 rounded-full animate-pulse bg-online"></span>}
-        </ModeTab>
-      </div>
-
-      <button
-        onClick={onClose}
-        title="Vissza a csevegéshez (Hangkapcsolat megmarad)"
-        className="hidden sm:flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition flex-shrink-0 bg-surface-2/70 text-fg border border-white/10 hover:bg-surface-3"
-      >
-        <Minimize2 className="w-3.5 h-3.5" />
+          <q.Icon className={`w-4 h-4 ${q.tone}`} />
+          {q.label} · {ping} ms
+        </span>
+      )}
+      <ActivitiesMenu items={items} subView={subView} onSelect={select} />
+      <Button kind="glass" onClick={onClose} title="Vissza a csevegéshez (Hangkapcsolat megmarad)" className="hidden sm:inline-flex flex-shrink-0">
+        <Minimize2 className="w-4 h-4" />
         <span>Csevegés nézet</span>
-      </button>
+      </Button>
+      {onOpenMobileSidebar && (
+        <IconButton label="Csatornák megnyitása" onClick={onOpenMobileSidebar} className="md:hidden flex-shrink-0">
+          <Menu className="w-5 h-5" />
+        </IconButton>
+      )}
     </div>
   );
 }

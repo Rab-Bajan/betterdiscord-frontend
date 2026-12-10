@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Mic, MicOff, Headphones, PhoneOff, Monitor, MonitorOff, Video, VideoOff, Paintbrush, Activity, Code2, Globe } from 'lucide-react';
+import { Mic, MicOff, Headphones, PhoneOff, Monitor, MonitorOff, Video, VideoOff, PenTool, Gauge, Code2, Tv, Settings } from 'lucide-react';
 import type { RoomSubView } from '../types';
 
 type Tone = 'rest' | 'active' | 'danger' | 'live';
@@ -9,17 +9,19 @@ const TONE: Record<Tone, string> = {
   danger: 'bg-danger/15 text-danger border-danger/40 hover:bg-danger/25',
   live: 'bg-accent-cyan/10 text-accent-cyan border-accent-cyan/40 animate-pulse'
 };
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow';
 
-// Az alsó sáv egységes, kerek üveg gombja (a felirat csak címkeként/tooltipként él).
+// Az alsó sáv kerek üveg gombja. Mobilon kör, asztalin lekerekített négyzet (Figma 02 / 08).
 interface ControlButtonProps {
   onClick?: (() => void) | undefined;
   title: string;
   icon: ReactNode;
   tone?: Tone;
   pressed?: boolean;
+  className?: string;
 }
 
-function ControlButton({ onClick, title, icon, tone = 'rest', pressed }: ControlButtonProps) {
+function ControlButton({ onClick, title, icon, tone = 'rest', pressed, className = '' }: ControlButtonProps) {
   return (
     <button
       type="button"
@@ -27,14 +29,30 @@ function ControlButton({ onClick, title, icon, tone = 'rest', pressed }: Control
       title={title}
       aria-label={title}
       aria-pressed={pressed}
-      className={`flex items-center justify-center w-11 h-11 sm:w-[52px] sm:h-[52px] rounded-2xl border backdrop-blur transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow ${TONE[tone]}`}
+      className={`flex items-center justify-center w-14 h-14 rounded-full sm:w-[52px] sm:h-[52px] sm:rounded-2xl border backdrop-blur transition flex-shrink-0 ${FOCUS} ${TONE[tone]} ${className}`}
     >
       {icon}
     </button>
   );
 }
 
-const Divider = () => <span className="w-px h-8 bg-white/10 mx-0.5 flex-shrink-0" aria-hidden="true" />;
+// Tevékenység gomb: mobilon feliratos csempe (Rajztábla / Kód / Watch / Net Teszt), asztalin ikon gomb
+function ActivityButton({ onClick, title, label, icon, tone = 'rest' }: { onClick?: (() => void) | undefined; title: string; label: string; icon: ReactNode; tone?: Tone }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`flex flex-col items-center justify-center gap-1 h-14 rounded-xl sm:w-[52px] sm:h-[52px] sm:rounded-2xl border backdrop-blur transition flex-shrink-0 ${FOCUS} ${TONE[tone]}`}
+    >
+      {icon}
+      <span className="text-[10px] font-semibold leading-none sm:sr-only">{label}</span>
+    </button>
+  );
+}
+
+const Divider = () => <span className="hidden sm:block w-px h-8 bg-white/10 mx-1 flex-shrink-0" aria-hidden="true" />;
 
 // Egy tevékenység gombja: kiválasztva / fut a háttérben / alap
 const activityTone = (selected: boolean, live: boolean): Tone => (selected ? 'active' : live ? 'live' : 'rest');
@@ -48,17 +66,12 @@ interface RoomControlBarProps {
   isCameraOn: boolean;
   onToggleCamera: () => void;
   whiteboardCount: number;
-  casinoActive: boolean;
   watchActive: boolean;
-  chessActive: boolean;
-  empireActive: boolean;
-  browserActive: boolean;
-  gameActive: boolean;
   onToggleMute: () => void;
   onToggleDeafen: () => void;
   onToggleScreenShare: () => void;
-  onStartCasino: () => void;
   onOpenSpeedTest?: (() => void) | undefined;
+  onOpenSettings?: (() => void) | undefined;
   onDisconnect: () => void;
 }
 
@@ -71,114 +84,96 @@ export default function RoomControlBar({
   isCameraOn,
   onToggleCamera,
   whiteboardCount,
-  casinoActive,
   watchActive,
-  chessActive,
-  empireActive,
-  browserActive,
   onToggleMute,
   onToggleDeafen,
   onToggleScreenShare,
-  onStartCasino,
   onOpenSpeedTest,
+  onOpenSettings,
   onDisconnect
 }: RoomControlBarProps) {
-  const isPaint = subView === 'whiteboard';
-  const isCode = subView === 'code';
-
-  const toggleCasino = () => {
-    onToggleView('casino');
-    if (subView !== 'casino' && !casinoActive) onStartCasino?.();
-  };
-
   const ico = 'w-5 h-5';
-  const emoji = (e: string) => <span className="text-lg leading-none">{e}</span>;
+  const leave = 'Kapcsolat bontása (Kilépés)';
   return (
-    <div className="p-2 sm:p-4 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-shrink-0 w-full max-w-full">
-      <div className="mx-auto flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 min-w-0 max-w-full rounded-3xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl shadow-[0_12px_40px_-12px_rgb(var(--bg-void)/0.8)]">
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto scrollbar-none">
-        <ControlButton
-          onClick={onToggleMute}
-          title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
-          tone={isMuted ? 'danger' : 'active'}
-          pressed={isMuted}
-          icon={isMuted ? <MicOff className={ico} /> : <Mic className={ico} />}
-        />
-        <ControlButton
-          onClick={onToggleDeafen}
-          title={isDeafened ? 'Süketítés feloldása' : 'Süketítés'}
-          tone={isDeafened ? 'danger' : 'rest'}
-          pressed={isDeafened}
-          icon={<Headphones className={ico} />}
-        />
-        <ControlButton
-          onClick={onToggleCamera}
-          title={isCameraOn ? 'Kamera kikapcsolása' : 'Kamera bekapcsolása'}
-          tone={isCameraOn ? 'active' : 'rest'}
-          pressed={isCameraOn}
-          icon={isCameraOn ? <Video className={ico} /> : <VideoOff className={ico} />}
-        />
-        <ControlButton
-          onClick={onToggleScreenShare}
-          title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása (Go Live)'}
-          tone={isScreenSharing ? 'active' : 'rest'}
-          pressed={isScreenSharing}
-          icon={isScreenSharing ? <MonitorOff className={ico} /> : <Monitor className={ico} />}
-        />
-        <Divider />
-        <ControlButton
-          onClick={() => onToggleView('browser')}
-          title={browserActive ? 'Közös Böngésző megnyitása' : 'Közös Böngésző indítása'}
-          tone={activityTone(subView === 'browser', browserActive)}
-          icon={<Globe className={ico} />}
-        />
-        <ControlButton
-          onClick={() => onToggleView('whiteboard')}
-          title={`Közös Paint Rajztábla${whiteboardCount > 0 ? ` (${whiteboardCount})` : ''}`}
-          tone={isPaint ? 'active' : 'rest'}
-          icon={<Paintbrush className={ico} />}
-        />
-        <ControlButton
-          onClick={() => onToggleView('code')}
-          title="Közös Kód Editor"
-          tone={isCode ? 'active' : 'rest'}
-          icon={<Code2 className={ico} />}
-        />
-        <ControlButton
-          onClick={toggleCasino}
-          title={casinoActive ? '3D Velvet Room Kaszinó megnyitása' : '3D Kaszinó indítása'}
-          tone={activityTone(subView === 'casino', casinoActive)}
-          icon={emoji('🎰')}
-        />
-        <ControlButton
-          onClick={() => onToggleView('watch')}
-          title={watchActive ? 'Közös YouTube megnyitása' : 'Közös YouTube videó indítása'}
-          tone={activityTone(subView === 'watch', watchActive)}
-          icon={emoji('🔴')}
-        />
-        <ControlButton
-          onClick={() => onToggleView('chess')}
-          title={chessActive ? 'Sakk aréna megnyitása' : '1v1 Sakk parti indítása'}
-          tone={activityTone(subView === 'chess', chessActive)}
-          icon={emoji('♟️')}
-        />
-        <ControlButton
-          onClick={() => onToggleView('empire')}
-          title={empireActive ? 'MiskolcEmpire megnyitása' : 'MiskolcEmpire indítása'}
-          tone={activityTone(subView === 'empire', empireActive)}
-          icon={emoji('⚔️')}
-        />
-        <ControlButton onClick={onOpenSpeedTest} title="Net Sebességteszt (Speed Test)" icon={<Activity className={ico} />} />
+    <div className="sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-shrink-0 w-full max-w-full">
+      <div className="w-full sm:w-auto sm:mx-auto flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-2 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-2 min-w-0 max-w-full rounded-t-3xl sm:rounded-3xl bg-surface-1/80 sm:bg-surface-1/55 border border-b-0 sm:border-b border-white/[0.08] backdrop-blur-xl shadow-[0_-12px_40px_-12px_rgb(var(--bg-void)/0.8)] sm:shadow-[0_12px_40px_-12px_rgb(var(--bg-void)/0.8)]">
+        <span className="sm:hidden mx-auto w-10 h-1 rounded-full bg-white/20" aria-hidden="true" />
+        <div className="flex items-center justify-between sm:justify-start sm:gap-2">
+          <ControlButton
+            onClick={onToggleMute}
+            title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
+            tone={isMuted ? 'danger' : 'active'}
+            pressed={isMuted}
+            icon={isMuted ? <MicOff className={ico} /> : <Mic className={ico} />}
+          />
+          <ControlButton
+            onClick={onToggleDeafen}
+            title={isDeafened ? 'Süketítés feloldása' : 'Süketítés'}
+            tone={isDeafened ? 'danger' : 'rest'}
+            pressed={isDeafened}
+            icon={<Headphones className={ico} />}
+          />
+          <ControlButton
+            onClick={onToggleCamera}
+            title={isCameraOn ? 'Kamera kikapcsolása' : 'Kamera bekapcsolása'}
+            tone={isCameraOn ? 'active' : 'rest'}
+            pressed={isCameraOn}
+            icon={isCameraOn ? <Video className={ico} /> : <VideoOff className={ico} />}
+          />
+          <ControlButton
+            onClick={onToggleScreenShare}
+            title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása (Go Live)'}
+            tone={isScreenSharing ? 'active' : 'rest'}
+            pressed={isScreenSharing}
+            icon={isScreenSharing ? <MonitorOff className={ico} /> : <Monitor className={ico} />}
+          />
+          <ControlButton
+            onClick={onDisconnect}
+            title={leave}
+            icon={<PhoneOff className={ico} />}
+            className="sm:hidden !bg-danger !text-on-accent !border-transparent shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)]"
+          />
         </div>
+        <Divider />
+        <div className="grid grid-cols-4 gap-2 sm:flex">
+          <ActivityButton
+            onClick={() => onToggleView('whiteboard')}
+            title={`Közös Paint Rajztábla${whiteboardCount > 0 ? ` (${whiteboardCount})` : ''}`}
+            label="Rajztábla"
+            tone={subView === 'whiteboard' ? 'active' : 'rest'}
+            icon={<PenTool className={ico} />}
+          />
+          <ActivityButton
+            onClick={() => onToggleView('code')}
+            title="Közös Kód Editor"
+            label="Kód"
+            tone={subView === 'code' ? 'active' : 'rest'}
+            icon={<Code2 className={ico} />}
+          />
+          <ActivityButton
+            onClick={() => onToggleView('watch')}
+            title={watchActive ? 'Közös YouTube megnyitása' : 'Közös YouTube videó indítása'}
+            label="Watch"
+            tone={activityTone(subView === 'watch', watchActive)}
+            icon={<Tv className={ico} />}
+          />
+          <ActivityButton onClick={onOpenSpeedTest} title="Net Sebességteszt (Speed Test)" label="Net Teszt" icon={<Gauge className={ico} />} />
+        </div>
+        {onOpenSettings && (
+          <>
+            <Divider />
+            <ControlButton onClick={onOpenSettings} title="Beállítások" icon={<Settings className={ico} />} className="hidden sm:flex" />
+          </>
+        )}
         <Divider />
         <button
           type="button"
           onClick={onDisconnect}
-          title="Kapcsolat bontása (Kilépés)"
-          className="flex items-center justify-center gap-2 h-11 sm:h-[52px] px-3 sm:px-5 rounded-2xl bg-danger text-on-accent font-semibold text-sm shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110 transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow"
+          title={leave}
+          className={`hidden sm:flex items-center justify-center gap-2 h-[52px] px-5 rounded-2xl bg-danger text-on-accent font-semibold text-sm shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110 transition flex-shrink-0 ${FOCUS}`}
         >
           <PhoneOff className={ico} />
-          <span className="hidden sm:inline">Kilépés</span>
+          <span>Kilépés</span>
         </button>
       </div>
     </div>
