@@ -397,21 +397,23 @@ function NotificationsBody() {
           {RINGTONES.map((r) => {
             const on = settings.ringtone === r.id;
             return (
-              <div key={r.id} role="radio" aria-checked={on} aria-label={r.label} tabIndex={on ? 0 : -1}
-                onClick={() => update({ ringtone: r.id })}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); update({ ringtone: r.id }); } }}
-                className={cx('flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition', FOCUS, on
-                  ? 'border-glow bg-accent-blue/15 shadow-[0_6px_22px_-10px_rgb(var(--accent-blue)/0.8)]' : 'border-line bg-surface-1/60 hover:border-glow/60')}>
-                <button type="button" aria-label={`${r.label} meghallgatása`} onClick={(e) => { e.stopPropagation(); previewRingtone(r.id); }}
-                  className={cx('flex items-center justify-center w-9 h-9 shrink-0 rounded-full transition active:scale-90', FOCUS,
+              <div key={r.id} className="relative">
+                <div role="radio" aria-checked={on} aria-label={r.label} tabIndex={on ? 0 : -1}
+                  onClick={() => update({ ringtone: r.id })}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); update({ ringtone: r.id }); } }}
+                  className={cx('flex items-center gap-3 pl-[3.75rem] pr-3 py-2.5 rounded-xl border cursor-pointer transition', FOCUS, on
+                    ? 'border-glow bg-accent-blue/15 shadow-[0_6px_22px_-10px_rgb(var(--accent-blue)/0.8)]' : 'border-line bg-surface-1/60 hover:border-glow/60')}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-fg truncate">{r.label}</span>
+                    <span className="block text-[11px] text-fg-muted truncate">{on ? 'Kiválasztva' : 'Meghallgatás'}</span>
+                  </span>
+                  <AudioLines className={cx('w-5 h-5 shrink-0', on ? 'text-accent-cyan' : 'text-fg-faint')} aria-hidden="true" />
+                </div>
+                <button type="button" aria-label={`${r.label} meghallgatása`} onClick={() => previewRingtone(r.id)}
+                  className={cx('absolute left-3 top-1/2 -translate-y-1/2 flex items-center justify-center w-9 h-9 shrink-0 rounded-full transition active:scale-90', FOCUS,
                     on ? 'bg-accent-grad text-on-accent' : 'bg-surface-3 text-fg-muted hover:text-fg')}>
                   <Volume2 className="w-4 h-4" aria-hidden="true" />
                 </button>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-fg truncate">{r.label}</span>
-                  <span className="block text-[11px] text-fg-muted truncate">{on ? 'Kiválasztva' : 'Meghallgatás'}</span>
-                </span>
-                <AudioLines className={cx('w-5 h-5 shrink-0', on ? 'text-accent-cyan' : 'text-fg-faint')} aria-hidden="true" />
               </div>
             );
           })}
@@ -453,9 +455,11 @@ function ArenaBody() {
     if (!waiting) return undefined;
     // Capture phase, so the key never reaches the page's Esc-to-close or the chat behind it.
     const onKey = (e: globalThis.KeyboardEvent) => {
+      setWaiting(null);
+      // Tab and typing in a field are not bindings: let them through and cancel.
+      if (e.code === 'Tab' || (e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      setWaiting(null);
       if (e.code === 'Escape') return;
       setS((cur) => ({ ...cur, bindings: saveArenaBinding(cur.bindings, waiting, e.code) }));
       flash();
@@ -484,7 +488,7 @@ function ArenaBody() {
           {ACTIONS.filter((a) => shown('Billentyűk', [ARENA_KEY_LABELS[a]])).map((a) => {
             const on = waiting === a;
             return (
-              <button key={a} type="button" onClick={() => setWaiting(on ? null : a)} aria-pressed={on}
+              <button key={a} type="button" onClick={() => setWaiting(on ? null : a)} onBlur={() => { if (on) setWaiting(null); }} aria-pressed={on}
                 aria-label={`${ARENA_KEY_LABELS[a]}: ${on ? 'nyomj gombot' : keyCapLabel(s.bindings[a])}`}
                 className={cx('flex items-center justify-between gap-2 min-w-0 h-10 pl-3 pr-1.5 rounded-xl border text-xs transition', FOCUS,
                   on ? 'border-glow bg-accent-blue/15' : 'border-line bg-surface-2/60 hover:border-glow/60')}>

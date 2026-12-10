@@ -251,10 +251,10 @@ interface MobileProps {
   ctxFor: CtxFor;
 }
 
-function MobileRow({ icon: Icon, label, value, danger, onClick }:
-  { icon: React.ComponentType<{ className?: string }>; label: string; value?: string; danger?: boolean; onClick: () => void }) {
+function MobileRow({ icon: Icon, label, value, danger, onClick, view }:
+  { icon: React.ComponentType<{ className?: string }>; label: string; value?: string; danger?: boolean; onClick: () => void; view?: string }) {
   return (
-    <button type="button" onClick={onClick}
+    <button type="button" data-view={view} onClick={onClick}
       className={cx('w-full flex items-center gap-3 px-4 min-h-[52px] text-left border-t border-line/60 first:border-t-0', FOCUS, danger ? 'text-danger' : 'text-fg')}>
       <Icon className={cx('w-[18px] h-[18px] shrink-0', danger ? 'text-danger' : 'text-accent-ice')} />
       <span className="flex-1 text-[15px] font-medium">{label}</span>
@@ -272,14 +272,22 @@ function Mobile({ props, available, view, setView, themeLabel, ctxFor }: MobileP
   const { currentUser, onClose, onLogout, onOpenAdmin } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const def = view ? available.find((d) => d.id === view) : undefined;
-  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [view]);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const lastView = useRef(view);
+  // The clicked button unmounts on open/close, so move focus to the back button or the row we came from.
+  useEffect(() => {
+    scrollRef.current?.scrollTo(0, 0);
+    if (view) backRef.current?.focus();
+    else if (lastView.current) scrollRef.current?.querySelector<HTMLElement>(`[data-view="${lastView.current}"]`)?.focus();
+    lastView.current = view;
+  }, [view]);
 
   return (
     <div ref={scrollRef} className="flex-1 overflow-y-auto pt-safe pb-safe">
       <div className="px-4 pt-5 pb-10 max-w-xl mx-auto">
         {def ? (
           <>
-            <button type="button" onClick={() => setView(null)} className={cx('flex items-center gap-1 text-sm font-medium text-accent-ice rounded', FOCUS)}>
+            <button ref={backRef} type="button" onClick={() => setView(null)} className={cx('flex items-center gap-1 text-sm font-medium text-accent-ice rounded', FOCUS)}>
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />Beállítások
             </button>
             <h1 className="text-[28px] font-extrabold tracking-tight text-fg mt-1">{def.label}</h1>
@@ -297,7 +305,7 @@ function Mobile({ props, available, view, setView, themeLabel, ctxFor }: MobileP
               <IconButton label="Bezárás" onClick={onClose}><X className="w-5 h-5" /></IconButton>
             </div>
             {currentUser && (
-              <button type="button" onClick={() => setView('profile')}
+              <button type="button" data-view="profile" onClick={() => setView('profile')}
                 className={cx('w-full flex items-center gap-3 mt-4 p-3.5 rounded-2xl bg-surface-1/60 border border-line text-left', FOCUS)}>
                 <Avatar user={currentUser} size="lg" status="online" />
                 <span className="flex-1 min-w-0">
@@ -312,7 +320,7 @@ function Mobile({ props, available, view, setView, themeLabel, ctxFor }: MobileP
                 <GroupLabel>{g}</GroupLabel>
                 <GlassPanel className="rounded-2xl overflow-hidden">
                   {available.filter((d) => d.group === g).map((d) => (
-                    <MobileRow key={d.id} icon={d.icon} label={d.mobileLabel ?? d.label} value={d.id === 'appearance' ? themeLabel : undefined} onClick={() => setView(d.id)} />
+                    <MobileRow key={d.id} icon={d.icon} label={d.mobileLabel ?? d.label} value={d.id === 'appearance' ? themeLabel : undefined} view={d.id} onClick={() => setView(d.id)} />
                   ))}
                 </GlassPanel>
               </div>
@@ -320,7 +328,7 @@ function Mobile({ props, available, view, setView, themeLabel, ctxFor }: MobileP
             <div className="mt-6">
               <GroupLabel>Fiók</GroupLabel>
               <GlassPanel className="rounded-2xl overflow-hidden">
-                {onOpenAdmin && <MobileRow icon={ShieldCheck} label="Admin panel" onClick={() => setView('admin')} />}
+                {onOpenAdmin && <MobileRow icon={ShieldCheck} label="Admin panel" view="admin" onClick={() => setView('admin')} />}
                 <MobileRow icon={LogOut} label="Kijelentkezés" danger onClick={onLogout} />
               </GlassPanel>
             </div>

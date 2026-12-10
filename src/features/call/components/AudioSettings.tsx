@@ -17,13 +17,13 @@ interface ToggleRowProps {
 
 function Toggle({ checked, onChange, label, hint }: ToggleRowProps) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2">
+    <label className="flex items-center justify-between gap-4 py-2 cursor-pointer">
       <span className="min-w-0">
         <span className="block text-sm font-medium text-fg">{label}</span>
         {hint && <span className="block text-[11px] text-fg-muted">{hint}</span>}
       </span>
       <SwitchControl checked={checked} onChange={onChange} label={label} />
-    </div>
+    </label>
   );
 }
 
