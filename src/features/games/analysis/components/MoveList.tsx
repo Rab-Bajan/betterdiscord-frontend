@@ -40,8 +40,8 @@ function MoveCell({ move, active, onSelect }: MoveCellProps) {
       onClick={() => onSelect(move.ply)}
       title={`${info.label}${clock ? ` · hátralévő idő: ${clock}` : ''}`}
       className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-sm font-semibold text-left transition min-w-0"
-      style={{ background: active ? '#7655F5' : 'transparent', color: active ? '#fff' : '#F4F3FF' }}
-      onMouseOver={(e) => { if (!active) e.currentTarget.style.background = 'rgba(125, 105, 255, 0.15)'; }}
+      style={{ background: active ? 'rgb(var(--accent-blue))' : 'transparent', color: active ? '#fff' : 'rgb(var(--text-primary))' }}
+      onMouseOver={(e) => { if (!active) e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.15)'; }}
       onMouseOut={(e) => { if (!active) e.currentTarget.style.background = 'transparent'; }}
     >
       <Badge id={move.classification} />
@@ -74,7 +74,7 @@ export default function MoveList({ moves, currentPly, onSelect }: MoveListProps)
     <div ref={containerRef} className="overflow-y-auto relative" role="table" aria-label="Lépéslista" style={{ maxHeight: '100%' }}>
       {rows.map(([white, black], index) => (
         <div key={index} role="row" className="grid items-center" style={{ gridTemplateColumns: '34px 1fr 1fr' }}>
-          <span className="text-xs text-right pr-2 tabular-nums" style={{ color: '#999BBE' }} role="cell">{index + 1}.</span>
+          <span className="text-xs text-right pr-2 tabular-nums" style={{ color: 'rgb(var(--text-muted))' }} role="cell">{index + 1}.</span>
           <MoveCell move={white} active={white?.ply === currentPly} onSelect={onSelect} />
           <MoveCell move={black} active={black?.ply === currentPly} onSelect={onSelect} />
         </div>

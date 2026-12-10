@@ -38,7 +38,7 @@ export default function TouchControls({ clientRef }: { clientRef: RefObject<Game
     onTouchEnd: (e: TouchEvent) => { e.preventDefault(); e.stopPropagation(); const controls = touch(); if (controls) controls[key] = false; }
   });
   const round = 'w-14 h-14 rounded-full flex items-center justify-center text-xs font-extrabold text-white';
-  const glass = { background: 'rgba(118,85,245,0.45)', border: '1px solid rgba(255,255,255,0.3)' };
+  const glass = { background: 'rgb(var(--accent-blue)/0.45)', border: '1px solid rgba(255,255,255,0.3)' };
 
   return (
     <div

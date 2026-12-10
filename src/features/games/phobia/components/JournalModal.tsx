@@ -146,7 +146,7 @@ export default function JournalModal({
         className="w-full max-w-4xl h-[92vh] max-h-[750px] rounded-2xl flex flex-col overflow-hidden shadow-2xl relative"
         style={{
           background: 'linear-gradient(145deg, #181926, #0e101a)',
-          border: '2px solid rgba(125, 105, 255, 0.3)',
+          border: '2px solid rgb(var(--accent-blue)/0.3)',
           boxShadow: '0 25px 60px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.1)'
         }}
       >
@@ -154,8 +154,8 @@ export default function JournalModal({
         <div
           className="h-16 px-4 sm:px-6 flex items-center justify-between flex-shrink-0"
           style={{
-            background: 'linear-gradient(90deg, #101329, #1b1e38)',
-            borderBottom: '1px solid rgba(125, 105, 255, 0.15)'
+            background: 'linear-gradient(90deg, rgb(var(--bg-base)), #1b1e38)',
+            borderBottom: '1px solid rgb(var(--accent-blue)/0.15)'
           }}
         >
           <div className="flex items-center gap-3">
@@ -184,7 +184,7 @@ export default function JournalModal({
         {/* Tab Navigation */}
         <div
           className="flex items-center px-4 sm:px-6 gap-2 border-b overflow-x-auto scrollbar-none flex-shrink-0"
-          style={{ background: '#121425', borderColor: 'rgba(125, 105, 255, 0.1)' }}
+          style={{ background: '#121425', borderColor: 'rgb(var(--accent-blue)/0.1)' }}
         >
           <button
             onClick={() => setActiveTab('evidence')}

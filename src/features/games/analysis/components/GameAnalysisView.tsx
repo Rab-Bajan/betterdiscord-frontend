@@ -22,15 +22,15 @@ export default function GameAnalysisView({ onClose }: { onClose: () => void }) {
   const { phase, imported, progress, result, error } = analysis;
 
   const headerButton = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition';
-  const headerStyle = { background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' };
+  const headerStyle = { background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.2)' };
 
   return (
-    <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden select-none" style={{ background: '#090A18' }}>
-      <div className="min-h-14 py-2 px-3 sm:px-5 flex items-center justify-between gap-2 flex-shrink-0" style={{ background: '#101329', borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+    <div className="flex-1 flex flex-col h-full min-w-0 overflow-hidden select-none" style={{ background: 'rgb(var(--bg-void))' }}>
+      <div className="min-h-14 py-2 px-3 sm:px-5 flex items-center justify-between gap-2 flex-shrink-0" style={{ background: 'rgb(var(--bg-base))', borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
         <div className="flex items-center gap-2 min-w-0">
-          <BarChart3 className="w-5 h-5 flex-shrink-0" style={{ color: '#7655F5' }} />
-          <h1 className="font-bold truncate text-sm sm:text-base" style={{ color: '#F4F3FF' }}>Játszma elemzés</h1>
-          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold hidden sm:inline" style={{ background: 'rgba(125, 105, 255, 0.15)', color: '#999BBE' }}>Stockfish 19</span>
+          <BarChart3 className="w-5 h-5 flex-shrink-0" style={{ color: 'rgb(var(--accent-blue))' }} />
+          <h1 className="font-bold truncate text-sm sm:text-base" style={{ color: 'rgb(var(--text-primary))' }}>Játszma elemzés</h1>
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-bold hidden sm:inline" style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--text-muted))' }}>Stockfish 19</span>
         </div>
         <div className="flex items-center gap-2">
           {phase === 'done' && (
