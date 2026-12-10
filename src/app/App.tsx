@@ -269,6 +269,7 @@ export default function App() {
         {currentUser?.isAdmin && (
           <>
             <button
+              hidden={settingsOpen}
               onClick={() => setIsAdminOpen(true)}
               title="Admin menü"
               className="fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full shadow-lg transition active:scale-95"
