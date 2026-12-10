@@ -18,7 +18,8 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
           cx="96"
           cy="96"
           r="80"
-          stroke="#1B2040"
+          stroke="currentColor"
+          className="text-surface-3"
           strokeWidth="12"
           fill="transparent"
         />
@@ -26,13 +27,13 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
           cx="96"
           cy="96"
           r="80"
-          stroke="#7655F5"
+          stroke="currentColor"
           strokeWidth="12"
           fill="transparent"
           strokeDasharray={2 * Math.PI * 80}
           strokeDashoffset={2 * Math.PI * 80 * (1 - progress / 100)}
           strokeLinecap="round"
-          className="transition-all duration-300"
+          className="text-accent-blue transition-all duration-300"
         />
       </svg>
 
@@ -44,7 +45,7 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
           </>
         ) : testState === 'completed' ? (
           <>
-            <span className="text-3xl font-extrabold text-white tracking-tight">
+            <span className="text-3xl font-extrabold text-fg tracking-tight">
               {downloadResult}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'rgb(var(--status-online))' }}>
@@ -53,7 +54,7 @@ export default function SpeedGauge({ testState, progress, currentSpeed, download
           </>
         ) : (
           <>
-            <span className="text-3xl font-extrabold text-white tracking-tight">
+            <span className="text-3xl font-extrabold text-fg tracking-tight">
               {currentSpeed > 0 ? currentSpeed : '...'}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider animate-pulse" style={{ color: 'rgb(var(--accent-blue))' }}>

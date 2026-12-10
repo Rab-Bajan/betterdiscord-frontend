@@ -31,7 +31,7 @@ export default function SpeedTestRequestToast({ requesterName, onAccept, onDismi
       <div className="flex items-center gap-2 sm:ml-2">
         <button
           onClick={onAccept}
-          className="px-3 py-2 rounded-xl text-white text-xs font-semibold transition"
+          className="px-3 py-2 rounded-xl text-on-accent text-xs font-semibold transition"
           style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
         >
           Mérés Most

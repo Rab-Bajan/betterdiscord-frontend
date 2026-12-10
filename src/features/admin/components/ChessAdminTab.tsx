@@ -74,7 +74,7 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
 
       <div className="rounded-xl p-3 flex items-center gap-2" style={card}>
         <strong className="text-sm flex-1" style={{ color: 'rgb(var(--text-primary))' }}>Ki következik?</strong>
-        <select className="px-2.5 py-1.5 rounded-lg text-sm outline-none text-white" style={inputStyle} value={turn} onChange={(e) => setTurn(e.target.value)}>
+        <select className="px-2.5 py-1.5 rounded-lg text-sm outline-none text-fg" style={inputStyle} value={turn} onChange={(e) => setTurn(e.target.value)}>
           <option value="w">Fehér</option>
           <option value="b">Fekete</option>
         </select>
