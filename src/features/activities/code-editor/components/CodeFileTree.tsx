@@ -33,7 +33,7 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
       <div className="w-full">
         {!isRoot && (
           <div
-            className={`flex items-center justify-between py-1 px-2 rounded-md hover:bg-surface-3/60 cursor-pointer group text-xs text-fg transition`}
+            className={`flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-surface-3/60 cursor-pointer group text-[13px] text-fg transition`}
             style={{ paddingLeft: `${depth * 12 + 6}px` }}
             onClick={() => onToggleFolder(node.id)}
           >
@@ -112,10 +112,10 @@ export default function CodeFileTree({ node, depth = 0, ...handlers }: CodeFileT
   const isActive = node.id === activeFileId;
   return (
     <div
-      className={`flex items-center justify-between py-1 px-2 rounded-md cursor-pointer group text-xs transition ${
+      className={`flex items-center justify-between py-1.5 px-2 rounded-lg cursor-pointer group text-[13px] border transition ${
         isActive
-          ? 'bg-accent-blue/15 border border-accent-blue/40 text-fg font-medium'
-          : 'text-fg-muted hover:bg-surface-3/50 hover:text-fg'
+          ? 'bg-accent-blue/15 border-accent-blue/50 text-fg font-semibold'
+          : 'border-transparent text-fg-muted hover:bg-surface-3/50 hover:text-fg'
       }`}
       style={{ paddingLeft: `${depth * 12 + 18}px` }}
       onClick={() => onOpenFile(node)}

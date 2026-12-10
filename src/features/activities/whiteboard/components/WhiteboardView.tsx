@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect, type PointerEvent } from 'react';
-import { Paintbrush, Plus, Trash2, Download, X, Users } from 'lucide-react';
+import { PenTool, Plus, Trash2, Download, X } from 'lucide-react';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
 import { isRecord, stringField } from '../../../../shared/lib/guards';
-import type { CurrentUser } from '../../../../shared/types';
+import type { CurrentUser, PresenceUser } from '../../../../shared/types';
+import { Button, IconButton } from '../../../../shared/ui/controls';
+import ActivityHeader from '../../ActivityHeader';
 import type { Whiteboard } from '../../../voice-room/types';
 import {
   VIRTUAL_HEIGHT, VIRTUAL_WIDTH, drawStroke, isShapeTool, parseStroke, toVirtual, toolPen,
@@ -21,7 +23,11 @@ interface WhiteboardViewProps {
   onCreateBoard: (title: string) => void;
   onDeleteBoard: (boardId: string) => void;
   onClose: () => void;
+  /** Room members for the header avatar stack. */
+  participants?: PresenceUser[];
 }
+
+const CURSOR_MS = 1500;
 
 export default function WhiteboardView({
   channelId,
@@ -32,7 +38,8 @@ export default function WhiteboardView({
   onSelectBoard,
   onCreateBoard,
   onDeleteBoard,
-  onClose
+  onClose,
+  participants = []
 }: WhiteboardViewProps) {
   const [tool, setTool] = useState<WhiteboardTool>('brush');
   const [color, setColor] = useState('#5865F2');
@@ -40,6 +47,9 @@ export default function WhiteboardView({
   const [newBoardTitle, setNewBoardTitle] = useState('');
   const [showNewBoardModal, setShowNewBoardModal] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<string | null>(null);
+  // Last stroke end per remote drawer, shown as a name tag (Figma cursors)
+  const [cursors, setCursors] = useState<Record<string, Point>>({});
+  const cursorTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const mainCanvasRef = useRef<HTMLCanvasElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -94,7 +104,15 @@ export default function WhiteboardView({
       const stroke = isRecord(payload) ? parseStroke(payload.stroke) : null;
       if (!isActiveBoard(payload) || !stroke || !mainCanvasRef.current) return;
       drawStroke(mainContext(), stroke);
-      showDrawer(stringField(payload, 'senderName') ?? '', 1200);
+      const sender = stringField(payload, 'senderName') ?? '';
+      showDrawer(sender, 1200);
+      if (sender) {
+        setCursors((prev) => ({ ...prev, [sender]: { x: stroke.x1, y: stroke.y1 } }));
+        clearTimeout(cursorTimersRef.current[sender]);
+        cursorTimersRef.current[sender] = setTimeout(() => {
+          setCursors(({ [sender]: _gone, ...rest }) => rest);
+        }, CURSOR_MS);
+      }
     };
 
     const handleBoardCleared = (payload: unknown) => {
@@ -112,6 +130,9 @@ export default function WhiteboardView({
       socket.off('whiteboard:stroke', handleRemoteStroke);
       socket.off('whiteboard:cleared', handleBoardCleared);
       if (drawerTimeoutRef.current) clearTimeout(drawerTimeoutRef.current);
+      Object.values(cursorTimersRef.current).forEach(clearTimeout);
+      cursorTimersRef.current = {};
+      setCursors({});
     };
   }, [activeBoardId, channelId, socket]);
 
@@ -201,9 +222,10 @@ export default function WhiteboardView({
     }
   };
 
+  const activeBoard = whiteboards.find((b) => b.id === activeBoardId);
+
   const handleDownload = () => {
     if (!mainCanvasRef.current) return;
-    const activeBoard = whiteboards.find((b) => b.id === activeBoardId);
     const link = document.createElement('a');
     link.download = `${activeBoard ? activeBoard.title : 'paint_rajz'}.png`;
     link.href = mainCanvasRef.current.toDataURL('image/png');
@@ -216,162 +238,130 @@ export default function WhiteboardView({
     setShowNewBoardModal(false);
   };
 
+  const subtitle = activeDrawer
+    ? `${activeDrawer} épp rajzol...`
+    : [activeBoard?.title ?? 'Nincs megnyitott tábla', participants.length > 0 && `${participants.length} alkotó élőben`, activeBoard && 'automatikus mentés']
+      .filter(Boolean).join(' · ');
+
   return (
-    <div className="flex-1 flex flex-col bg-ground h-full relative select-none">
-      {/* 1. Header & Tábla fülek (Tabs) */}
-      <div className="bg-surface-1/55 backdrop-blur-xl border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 flex-shrink-0 z-20">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 flex-1 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-fg mr-2 flex-shrink-0">
-            <Paintbrush className="w-4 h-4 text-accent-blue" />
-            <span className="hidden sm:inline">Közös Paint</span>
-          </div>
+    <div className="flex-1 flex flex-col h-full min-h-0 relative select-none">
+      <ActivityHeader icon={<PenTool />} title="Rajztábla" subtitle={subtitle} onBack={onClose} participants={participants}>
+        <Button kind="glass" onClick={() => setShowNewBoardModal(true)} title="Új Rajztábla Indítása" className="px-3 sm:px-4">
+          <Plus className="w-4 h-4" />
+          <span className="hidden sm:inline">Új tábla</span>
+        </Button>
+      </ActivityHeader>
 
-          {/* Tábla Fülek */}
-          {whiteboards.map((b) => {
-            const isActive = b.id === activeBoardId;
-            return (
-              <div
-                key={b.id}
-                onClick={() => onSelectBoard(b.id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition flex-shrink-0 ${
-                  isActive
-                    ? 'bg-accent-grad text-on-accent shadow-sm'
-                    : 'bg-surface-1 hover:bg-surface-3 text-fg-muted hover:text-fg'
-                }`}
-              >
-                <span className="truncate max-w-[130px]">{b.title}</span>
-                {b.creatorName && (
-                  <span className="text-[10px] opacity-70 truncate">
-                    ({b.creatorName})
-                  </span>
-                )}
-                {/* Bezárás gomb a fülön */}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (window.confirm(`Biztosan törölni szeretnéd a(z) "${b.title}" táblát mindenkitől?`)) {
-                      onDeleteBoard(b.id);
-                    }
-                  }}
-                  title="Tábla törlése"
-                  className="w-4 h-4 rounded-full hover:bg-black/30 flex items-center justify-center transition ml-1"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            );
-          })}
-
-          {/* Új tábla indítása gomb */}
-          <button
-            type="button"
-            onClick={() => setShowNewBoardModal(true)}
-            title="Új Rajztábla Indítása"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-accent-grad hover:brightness-110 text-on-accent transition flex-shrink-0 shadow"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Új Rajztábla</span>
-          </button>
-        </div>
-
-        {/* Jobb oldali műveletek */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {activeDrawer && (
-            <div className="hidden md:flex items-center gap-1.5 text-xs text-online bg-online/10 px-2.5 py-1 rounded-full animate-pulse border border-online/30">
-              <span className="w-2 h-2 rounded-full bg-online" />
-              <span>{activeDrawer} épp rajzol...</span>
-            </div>
-          )}
-
-          {activeBoardId && (
-            <>
-              <button
-                type="button"
-                onClick={handleDownload}
-                title="Kép letöltése PNG-ként"
-                className="p-1.5 rounded bg-surface-1 hover:bg-surface-3 text-fg transition"
-              >
-                <Download className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleClearBoard}
-                title="Vászon törlése (Mindenkinek törli)"
-                className="p-1.5 rounded bg-surface-1 hover:bg-danger/80 text-fg hover:text-fg transition"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            title="Bezárás (Vissza a szoba nézethez)"
-            className="p-1.5 rounded bg-surface-1 hover:bg-surface-3 text-fg-muted hover:text-fg transition"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Paint Eszköztár (Toolbar) */}
-      {activeBoardId ? (
-        <WhiteboardToolbar tool={tool} setTool={setTool} color={color} setColor={setColor} size={size} setSize={setSize} />
-      ) : null}
-
-      {/* 3. Fő Rajzfelület (Interactive Canvas) */}
-      <div className="flex-1 min-h-0 p-3 sm:p-5 flex items-center justify-center overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex flex-col sm:flex-row gap-3 px-3 sm:px-4 pb-3">
+        {/* Paint eszköztár (függőleges sín) */}
         {activeBoardId ? (
-          <div
-            className="w-full h-full max-w-[1400px] max-h-[850px] relative bg-white rounded-xl shadow-2xl overflow-hidden border border-line"
-            style={{ aspectRatio: `${VIRTUAL_WIDTH} / ${VIRTUAL_HEIGHT}` }}
-          >
-            {/* Alap vászon (mindenki rajzai) */}
-            <canvas
-              ref={mainCanvasRef}
-              width={VIRTUAL_WIDTH}
-              height={VIRTUAL_HEIGHT}
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            />
+          <WhiteboardToolbar tool={tool} setTool={setTool} color={color} setColor={setColor} size={size} setSize={setSize}>
+            <IconButton label="Kép letöltése PNG-ként" onClick={handleDownload} className="flex-shrink-0 !bg-transparent !border-transparent">
+              <Download className="w-4 h-4" />
+            </IconButton>
+            <IconButton label="Vászon törlése (Mindenkinek törli)" onClick={handleClearBoard} className="flex-shrink-0 !bg-transparent !border-transparent hover:!text-danger">
+              <Trash2 className="w-4 h-4" />
+            </IconButton>
+          </WhiteboardToolbar>
+        ) : null}
 
-            {/* Előnézet vászon (alakzat húzás közben) + eseménykezelő */}
-            <canvas
-              ref={previewCanvasRef}
-              width={VIRTUAL_WIDTH}
-              height={VIRTUAL_HEIGHT}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerLeave={handlePointerUp}
-              className="absolute inset-0 w-full h-full cursor-crosshair touch-none"
-            />
-          </div>
-        ) : (
-          /* Ha még nincs létrehozott tábla a szobában */
-          <div className="text-center p-8 bg-surface-1 rounded-2xl border border-line max-w-md shadow-2xl">
-            <div className="w-20 h-20 rounded-3xl bg-accent-blue/20 text-accent-blue flex items-center justify-center mx-auto mb-4">
-              <Paintbrush className="w-10 h-10" />
+        {/* Színpad: pontrács, tábla fülek, vászon */}
+        <div
+          className="flex-1 min-h-0 min-w-0 relative rounded-3xl border border-white/[0.08] bg-ground/80 overflow-hidden flex flex-col"
+          style={{ backgroundImage: 'radial-gradient(rgb(var(--text-muted)/0.16) 1px, transparent 1px)', backgroundSize: '22px 22px' }}
+        >
+          {whiteboards.length > 0 && (
+            <div className="flex items-center gap-1 m-3 mb-0 p-1 self-start max-w-[calc(100%-1.5rem)] rounded-xl bg-surface-1/70 border border-white/[0.08] backdrop-blur-xl overflow-x-auto scrollbar-none flex-shrink-0">
+              {whiteboards.map((b) => {
+                const isActive = b.id === activeBoardId;
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => onSelectBoard(b.id)}
+                    className={`flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg text-xs font-semibold cursor-pointer transition flex-shrink-0 ${
+                      isActive ? 'bg-accent-blue/20 text-fg' : 'text-fg-muted hover:text-fg hover:bg-surface-3/60'
+                    }`}
+                  >
+                    <span className="truncate max-w-[130px]">{b.title}</span>
+                    {b.creatorName && <span className="text-[10px] font-normal opacity-70 truncate">({b.creatorName})</span>}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`Biztosan törölni szeretnéd a(z) "${b.title}" táblát mindenkitől?`)) {
+                          onDeleteBoard(b.id);
+                        }
+                      }}
+                      title="Tábla törlése"
+                      aria-label={`${b.title} tábla törlése`}
+                      className="w-5 h-5 rounded-md hover:bg-surface-3 flex items-center justify-center transition"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
-            <h3 className="text-xl font-bold text-fg mb-2">
-              Közös Paint & Rajztábla
-            </h3>
-            <p className="text-sm text-fg-muted mb-6 leading-relaxed">
-              Még nincs megnyitott rajztábla ebben a hangcsatornában.
-              Indíts egy újat, amibe minden szobában lévő társad valós időben belerajzolhat!
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowNewBoardModal(true)}
-              className="px-6 py-3 rounded-lg bg-accent-grad hover:brightness-110 text-on-accent font-semibold text-sm transition shadow-lg flex items-center gap-2 mx-auto"
-            >
-              <Plus className="w-5 h-5" />
-              <span>Első Rajztábla Indítása</span>
-            </button>
+          )}
+
+          <div className="flex-1 min-h-0 p-3 sm:p-5 flex items-center justify-center overflow-hidden" style={{ containerType: 'size' }}>
+            {activeBoardId ? (
+              <div
+                className="relative bg-white rounded-2xl shadow-2xl overflow-hidden ring-1 ring-white/10"
+                style={{ aspectRatio: `${VIRTUAL_WIDTH} / ${VIRTUAL_HEIGHT}`, width: `min(100cqw, calc(100cqh * ${VIRTUAL_WIDTH / VIRTUAL_HEIGHT}))` }}
+              >
+                {/* Alap vászon (mindenki rajzai) */}
+                <canvas
+                  ref={mainCanvasRef}
+                  width={VIRTUAL_WIDTH}
+                  height={VIRTUAL_HEIGHT}
+                  className="absolute inset-0 w-full h-full pointer-events-none"
+                />
+
+                {/* Előnézet vászon (alakzat húzás közben) + eseménykezelő */}
+                <canvas
+                  ref={previewCanvasRef}
+                  width={VIRTUAL_WIDTH}
+                  height={VIRTUAL_HEIGHT}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerLeave={handlePointerUp}
+                  className="absolute inset-0 w-full h-full cursor-crosshair touch-none"
+                />
+
+                {/* Távoli rajzolók névcímkéi */}
+                {Object.entries(cursors).map(([name, p]) => (
+                  <span
+                    key={name}
+                    className="absolute pointer-events-none px-1.5 py-0.5 rounded-md bg-accent-cyan text-on-accent text-[10px] font-bold shadow-md whitespace-nowrap transition-all duration-100"
+                    style={{ left: `${(p.x / VIRTUAL_WIDTH) * 100}%`, top: `${(p.y / VIRTUAL_HEIGHT) * 100}%`, transform: 'translate(6px, 6px)' }}
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              /* Ha még nincs létrehozott tábla a szobában */
+              <div className="text-center p-8 bg-surface-1/70 backdrop-blur-xl rounded-3xl border border-white/[0.08] max-w-md shadow-2xl">
+                <div className="w-16 h-16 rounded-2xl bg-accent-blue/15 border border-accent-blue/40 text-accent-blue flex items-center justify-center mx-auto mb-4">
+                  <PenTool className="w-8 h-8" />
+                </div>
+                <h3 className="text-xl font-bold text-fg mb-2">
+                  Közös Paint & Rajztábla
+                </h3>
+                <p className="text-sm text-fg-muted mb-6 leading-relaxed">
+                  Még nincs megnyitott rajztábla ebben a hangcsatornában.
+                  Indíts egy újat, amibe minden szobában lévő társad valós időben belerajzolhat!
+                </p>
+                <Button onClick={() => setShowNewBoardModal(true)} className="mx-auto">
+                  <Plus className="w-5 h-5" />
+                  <span>Első Rajztábla Indítása</span>
+                </Button>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* Új Tábla Modal */}

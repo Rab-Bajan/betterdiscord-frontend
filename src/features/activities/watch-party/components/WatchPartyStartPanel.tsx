@@ -11,7 +11,7 @@ interface WatchPartyStartPanelProps {
 export default function WatchPartyStartPanel({ inputUrl, setInputUrl, onStartMedia }: WatchPartyStartPanelProps) {
   return (
     /* KEZDŐ INDÍTÓ KÉPERNYŐ */
-    <div className="flex-1 min-h-0 flex flex-col items-center [justify-content:safe_center] p-6 text-center relative overflow-y-auto bg-void">
+    <div className="flex-1 min-h-0 flex flex-col items-center [justify-content:safe_center] p-6 text-center relative overflow-y-auto bg-ground/80">
       <div className="max-w-xl w-full flex flex-col items-center gap-6 p-8 rounded-3xl bg-surface-1/95 border border-accent-blue/20 shadow-2xl backdrop-blur-2xl">
         <div className="w-20 h-20 rounded-3xl bg-accent-grad flex items-center justify-center text-4xl shadow-xl shadow-[rgb(var(--status-danger))]/30 border border-white/20 animate-pulse">
           🔴

@@ -1,7 +1,9 @@
-import React from 'react';
-import { Paintbrush, Eraser, Minus, Square, Circle, Check, Palette } from 'lucide-react';
+import React, { type ReactNode } from 'react';
+import { PenTool, Eraser, Minus, Square, Circle, Palette } from 'lucide-react';
+import { IconButton } from '../../../../shared/ui/controls';
 import type { WhiteboardTool } from '../lib/strokes';
 
+// Pen colours are stroke data (canvas art), not theme tokens
 const PRESET_COLORS = [
   '#000000',
   '#ffffff',
@@ -17,10 +19,18 @@ const PRESET_COLORS = [
 ];
 
 const PRESET_SIZES = [
-  { label: 'Vékony', size: 3 },
-  { label: 'Közepes', size: 8 },
-  { label: 'Vastag', size: 18 },
-  { label: 'Extra', size: 32 }
+  { label: 'Vékony', size: 3, dot: 4 },
+  { label: 'Közepes', size: 8, dot: 7 },
+  { label: 'Vastag', size: 18, dot: 10 },
+  { label: 'Extra', size: 32, dot: 14 }
+];
+
+const TOOLS: ReadonlyArray<{ id: WhiteboardTool; title: string; Icon: typeof PenTool }> = [
+  { id: 'brush', title: 'Szabadkézi Ecset', Icon: PenTool },
+  { id: 'eraser', title: 'Radír', Icon: Eraser },
+  { id: 'line', title: 'Egyenes vonal', Icon: Minus },
+  { id: 'rect', title: 'Téglalap', Icon: Square },
+  { id: 'circle', title: 'Kör', Icon: Circle }
 ];
 
 interface WhiteboardToolbarProps {
@@ -30,127 +40,98 @@ interface WhiteboardToolbarProps {
   setColor: (color: string) => void;
   size: number;
   setSize: (size: number) => void;
+  /** Board actions at the end of the rail (download, clear). */
+  children?: ReactNode;
 }
 
-// Paint eszköztár: eszközök, színpaletta, vonalvastagság
-export default function WhiteboardToolbar({ tool, setTool, color, setColor, size, setSize }: WhiteboardToolbarProps) {
+const Divider = () => <span className="flex-shrink-0 w-px h-6 sm:w-7 sm:h-px bg-white/10 mx-1 sm:mx-0 sm:my-1.5" />;
+
+// Figma 04: vertical glass rail (horizontal on mobile) — tools, swatches, sizes, actions
+export default function WhiteboardToolbar({ tool, setTool, color, setColor, size, setSize, children }: WhiteboardToolbarProps) {
+  const pickColor = (c: string) => {
+    setColor(c);
+    if (tool === 'eraser') setTool('brush');
+  };
+
   return (
-    <div className="bg-surface-1/55 backdrop-blur-xl border-b border-white/[0.08] px-3 sm:px-4 py-2 flex items-center justify-between gap-3 sm:gap-4 flex-nowrap overflow-x-auto scrollbar-none sm:flex-wrap sm:overflow-visible z-10 shadow">
-      {/* Eszközök: Ecset, Radír, Vonal, Téglalap, Kör */}
-      <div className="flex items-center gap-1 bg-ground/70 p-1 rounded-lg flex-shrink-0">
-        <button
-          type="button"
-          onClick={() => setTool('brush')}
-          title="Szabadkézi Ecset"
-          className={`p-2 rounded-md transition ${
-            tool === 'brush' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
-          }`}
+    <div className="flex sm:flex-col items-center gap-1 p-2 rounded-3xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex-shrink-0 overflow-x-auto sm:overflow-x-hidden sm:overflow-y-auto scrollbar-none">
+      {TOOLS.map(({ id, title, Icon }) => (
+        <IconButton
+          key={id}
+          label={title}
+          active={tool === id}
+          onClick={() => setTool(id)}
+          className={`flex-shrink-0 ${tool === id ? 'shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]' : '!bg-transparent !border-transparent'}`}
         >
-          <Paintbrush className="w-4 h-4" />
-        </button>
+          <Icon className="w-4 h-4" />
+        </IconButton>
+      ))}
 
-        <button
-          type="button"
-          onClick={() => setTool('eraser')}
-          title="Radír"
-          className={`p-2 rounded-md transition ${
-            tool === 'eraser' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Eraser className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTool('line')}
-          title="Egyenes vonal"
-          className={`p-2 rounded-md transition ${
-            tool === 'line' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Minus className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTool('rect')}
-          title="Téglalap"
-          className={`p-2 rounded-md transition ${
-            tool === 'rect' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Square className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTool('circle')}
-          title="Kör"
-          className={`p-2 rounded-md transition ${
-            tool === 'circle' ? 'bg-accent-grad text-on-accent shadow' : 'text-fg-muted hover:text-fg'
-          }`}
-        >
-          <Circle className="w-4 h-4" />
-        </button>
-      </div>
+      <Divider />
 
       {/* Színpaletta */}
-      <div className="flex items-center gap-1.5 flex-nowrap sm:flex-wrap flex-shrink-0">
-        {PRESET_COLORS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => {
-              setColor(c);
-              if (tool === 'eraser') setTool('brush');
-            }}
-            className={`w-6 h-6 rounded-full transition-transform border border-black/40 flex items-center justify-center ${
-              color === c && tool !== 'eraser'
-                ? 'scale-125 ring-2 ring-fg ring-offset-1 ring-offset-surface-2'
-                : 'hover:scale-110 opacity-90'
-            }`}
-            style={{ backgroundColor: c }}
-          >
-            {color === c && tool !== 'eraser' && (
-              <Check className={`w-3 h-3 ${c === '#ffffff' || c === '#eab308' ? 'text-black' : 'text-on-accent'}`} />
-            )}
-          </button>
-        ))}
+      <div className="flex sm:grid sm:grid-cols-2 gap-1.5 flex-shrink-0 p-0.5">
+        {PRESET_COLORS.map((c) => {
+          const selected = color === c && tool !== 'eraser';
+          return (
+            <button
+              key={c}
+              type="button"
+              onClick={() => pickColor(c)}
+              title={c}
+              aria-label={`Szín: ${c}`}
+              aria-pressed={selected}
+              className={`w-6 h-6 rounded-full border border-white/20 transition-transform ${
+                selected ? 'ring-2 ring-accent-cyan ring-offset-2 ring-offset-surface-1 scale-110' : 'hover:scale-110'
+              }`}
+              style={{ backgroundColor: c }}
+            />
+          );
+        })}
 
         {/* Egyedi színválasztó */}
-        <label className="relative cursor-pointer flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-danger via-accent-blue to-accent-cyan border border-line hover:scale-110 transition-transform">
+        <label
+          className="relative cursor-pointer flex items-center justify-center w-6 h-6 rounded-full bg-gradient-to-tr from-danger via-accent-blue to-accent-cyan border border-white/20 hover:scale-110 transition-transform"
+          title="Egyedi szín választása"
+        >
           <input
             type="color"
             value={color}
-            onChange={(e) => {
-              setColor(e.target.value);
-              if (tool === 'eraser') setTool('brush');
-            }}
+            onChange={(e) => pickColor(e.target.value)}
             className="opacity-0 absolute inset-0 cursor-pointer w-full h-full"
-            title="Egyedi szín választása"
+            aria-label="Egyedi szín választása"
           />
           <Palette className="w-3 h-3 text-on-accent pointer-events-none" />
         </label>
       </div>
 
-      {/* Vonal vastagság választó */}
-      <div className="flex items-center gap-1 bg-ground/70 px-2 py-1 rounded-lg flex-shrink-0">
-        {PRESET_SIZES.map((s) => (
-          <button
-            key={s.size}
-            type="button"
-            onClick={() => setSize(s.size)}
-            title={`${s.label} (${s.size}px)`}
-            className={`px-2 py-1 text-xs rounded transition font-medium ${
-              size === s.size
-                ? 'bg-surface-3 text-on-accent font-bold'
-                : 'text-fg-muted hover:text-fg'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <Divider />
+
+      {/* Vonal vastagság */}
+      <div className="flex sm:grid sm:grid-cols-2 gap-0.5 flex-shrink-0">
+      {PRESET_SIZES.map((s) => (
+        <button
+          key={s.size}
+          type="button"
+          onClick={() => setSize(s.size)}
+          title={`${s.label} (${s.size}px)`}
+          aria-label={`${s.label} vonal (${s.size}px)`}
+          aria-pressed={size === s.size}
+          className={`w-7 h-7 flex-shrink-0 rounded-lg flex items-center justify-center transition ${
+            size === s.size ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg hover:bg-surface-2/70'
+          }`}
+        >
+          <span className="rounded-full bg-current" style={{ width: s.dot, height: s.dot }} />
+        </button>
+      ))}
       </div>
+
+      {children && (
+        <>
+          <Divider />
+          {children}
+        </>
+      )}
     </div>
   );
 }

@@ -46,11 +46,7 @@ export default function BrowserToolbar({
 
   return (
     <div
-      className="rounded-2xl p-2 sm:p-3 mb-2 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 flex-shrink-0 shadow-lg"
-      style={{
-        background: 'rgb(var(--surface-1))',
-        border: '1px solid rgb(var(--accent-blue)/0.18)'
-      }}
+      className="rounded-2xl p-2 mb-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 flex-shrink-0 bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl"
     >
       {/* Navigációs gombok és Címsor */}
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 min-w-0">

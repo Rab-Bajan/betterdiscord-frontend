@@ -26,12 +26,13 @@ import {
   X,
   Code2,
   Copy,
-  Check,
-  Info
+  Check
 } from 'lucide-react';
 import { stringField } from '../../../../shared/lib/guards';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
-import type { CurrentUser } from '../../../../shared/types';
+import type { CurrentUser, PresenceUser } from '../../../../shared/types';
+import { Button, IconButton } from '../../../../shared/ui/controls';
+import ActivityHeader from '../../ActivityHeader';
 import { escapeHtml, getLanguageFromFilename, insertIndent } from '../lib/editorText';
 import CodeFileIcon from './CodeFileIcon';
 import CodeFileTree, { type CodeNodeType } from './CodeFileTree';
@@ -47,7 +48,12 @@ interface CodeEditorViewProps {
   treeData: CodeTreeNode | null;
   onLocalChange?: (fileId: string, content: string) => void;
   onClose: () => void;
+  /** Room members for the header avatar stack. */
+  participants?: PresenceUser[];
 }
+
+const LINE_HEIGHT = 24; // leading-6
+const CODE_PAD = 12; // p-3
 
 export default function CodeEditorView({
   channelId,
@@ -55,7 +61,8 @@ export default function CodeEditorView({
   currentUser,
   treeData,
   onLocalChange,
-  onClose
+  onClose,
+  participants = []
 }: CodeEditorViewProps) {
   const [openFiles, setOpenFiles] = useState<string[]>([]);
   const [showTree, setShowTree] = useState(false); // Fájlfa kapcsoló kis képernyőn (csak megjelenítés)
@@ -63,6 +70,7 @@ export default function CodeEditorView({
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({ root: true, 'folder-src': true });
   const [activeEditorNotification, setActiveEditorNotification] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [caret, setCaret] = useState({ line: 1, col: 1 });
 
   // Modals for Create/Rename
   const [createModal, setCreateModal] = useState<CreateModalState>({ isOpen: false, type: 'file', parentId: 'root' });
@@ -72,6 +80,7 @@ export default function CodeEditorView({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const lineHighlightRef = useRef<HTMLDivElement>(null);
   const notificationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeFileNode = useMemo(() => {
@@ -90,6 +99,8 @@ export default function CodeEditorView({
       setOpenFiles([firstFile.id]);
     }
   }, [treeData]);
+
+  useEffect(() => setCaret({ line: 1, col: 1 }), [activeFileId]);
 
   // Más által törölt fájlok fülei és az aktív fájl takarítása
   useEffect(() => {
@@ -132,6 +143,15 @@ export default function CodeEditorView({
     if (lineNumbersRef.current) {
       lineNumbersRef.current.scrollTop = scrollTop;
     }
+    if (lineHighlightRef.current) {
+      lineHighlightRef.current.style.transform = `translateY(${-scrollTop}px)`;
+    }
+  };
+
+  // Kurzor pozíció (Ln, Col) az állapotsávhoz és az aktív sor kiemeléséhez
+  const updateCaret = (e: { currentTarget: HTMLTextAreaElement }) => {
+    const before = e.currentTarget.value.slice(0, e.currentTarget.selectionStart).split('\n');
+    setCaret({ line: before.length, col: (before[before.length - 1]?.length ?? 0) + 1 });
   };
 
   // Kódszerkesztés esemény
@@ -283,55 +303,33 @@ export default function CodeEditorView({
     setModalInput(node.name);
   };
 
+  const editorSubtitle = activeEditorNotification
+    ?? ['Valós idejű szinkronizáció aktív', participants.length > 0 && `${participants.length} szerkesztő`].filter(Boolean).join(' · ');
+
   return (
-    <div className="flex-1 flex flex-col bg-ground h-full relative select-none overflow-hidden">
-      {/* 1. Felső Fejléc */}
-      <div className="h-12 border-b border-white/[0.08] px-4 flex items-center justify-between bg-surface-1/55 backdrop-blur-xl flex-shrink-0 z-20">
-        <div className="flex items-center gap-2 truncate min-w-0">
-          <button
-            type="button"
-            onClick={() => setShowTree((v) => !v)}
-            title="Fájlfa megjelenítése / elrejtése"
-            className="md:hidden p-2 -ml-2 rounded-xl bg-surface-3 text-fg flex-shrink-0"
-          >
-            <Folder className="w-4 h-4" />
-          </button>
-          <Code2 className="w-5 h-5 text-accent-blue flex-shrink-0" />
-          <span className="font-bold text-fg truncate">
-            Közös Kód Editor (Valós idejű megosztás)
-          </span>
-          <span className="text-xs bg-accent-blue/20 text-accent-blue px-2 py-0.5 rounded-full font-semibold hidden sm:inline-block">
-            Szerkesztő Mód
-          </span>
-        </div>
+    <div className="flex-1 flex flex-col h-full min-h-0 relative select-none overflow-hidden">
+      {/* 1. Fejléc */}
+      <ActivityHeader icon={<Code2 />} title="Kód Editor" subtitle={editorSubtitle} onBack={onClose} participants={participants}>
+        <IconButton label="Fájlfa megjelenítése / elrejtése" active={showTree} onClick={() => setShowTree((v) => !v)} className="md:hidden">
+          <Folder className="w-4 h-4" />
+        </IconButton>
+        <Button kind="glass" onClick={handleCopyCode} disabled={!activeFileNode} title="Kód másolása" className="px-3 sm:px-4">
+          {copied ? <Check className="w-4 h-4 text-online" /> : <Copy className="w-4 h-4" />}
+          <span className="hidden sm:inline">{copied ? 'Másolva!' : 'Másolás'}</span>
+        </Button>
+        <Button kind="glass" onClick={handleDownloadFile} disabled={!activeFileNode} title="Fájl letöltése gépre" className="px-3 sm:px-4">
+          <Download className="w-4 h-4" />
+          <span className="hidden sm:inline">Letöltés</span>
+        </Button>
+      </ActivityHeader>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {activeEditorNotification && (
-            <div className="flex items-center gap-1.5 text-xs text-online bg-online/10 px-2.5 py-1 rounded-full animate-pulse border border-online/30">
-              <span className="w-2 h-2 rounded-full bg-online" />
-              <span>{activeEditorNotification}</span>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={onClose}
-            title="Bezárás (Vissza a szoba nézethez)"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-1 hover:bg-surface-3 text-fg text-xs font-semibold transition"
-          >
-            <X className="w-4 h-4" />
-            <span className="hidden sm:inline">Bezárás</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Fő Munkaterület: Bal oldalon Fájlfa, Jobb oldalon Kódszerkesztő */}
-      <div className="flex-1 flex min-h-0 overflow-hidden relative">
+      {/* 2. Munkaterület panel: bal oldalon Fájlfa, jobb oldalon Kódszerkesztő */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative mx-3 sm:mx-4 mb-3 rounded-3xl border border-white/[0.08] bg-ground/80 backdrop-blur-xl">
         {/* Bal Oldal: Fájlkezelő Explorer */}
-        <div className={`${showTree ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl' : 'hidden'} md:flex md:static w-60 max-w-[80%] bg-surface-1 border-r border-line flex-col flex-shrink-0 select-none`}>
-          <div className="p-2.5 border-b border-line flex items-center justify-between text-xs font-bold text-fg-muted uppercase tracking-wider">
+        <div className={`${showTree ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl bg-surface-1' : 'hidden'} md:flex md:static md:bg-surface-1/30 w-64 max-w-[80%] border-r border-white/[0.06] flex-col flex-shrink-0 select-none`}>
+          <div className="h-12 px-4 flex items-center justify-between text-[11px] font-bold text-fg-faint uppercase tracking-[0.14em] flex-shrink-0">
             <span>Fájlok & Mappák</span>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -339,7 +337,8 @@ export default function CodeEditorView({
                   setModalInput('');
                 }}
                 title="Új fájl létrehozása a gyökérben"
-                className="p-1 hover:bg-surface-3 text-fg-muted hover:text-fg rounded transition"
+                aria-label="Új fájl létrehozása a gyökérben"
+                className="p-1.5 hover:bg-surface-3 text-fg-muted hover:text-fg rounded-lg transition"
               >
                 <FilePlus className="w-4 h-4" />
               </button>
@@ -350,7 +349,8 @@ export default function CodeEditorView({
                   setModalInput('');
                 }}
                 title="Új mappa létrehozása a gyökérben"
-                className="p-1 hover:bg-surface-3 text-fg-muted hover:text-fg rounded transition"
+                aria-label="Új mappa létrehozása a gyökérben"
+                className="p-1.5 hover:bg-surface-3 text-fg-muted hover:text-fg rounded-lg transition"
               >
                 <FolderPlus className="w-4 h-4" />
               </button>
@@ -358,7 +358,7 @@ export default function CodeEditorView({
           </div>
 
           {/* Fájlfa lista */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
+          <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
             <CodeFileTree
               node={treeData}
               expandedFolders={expandedFolders}
@@ -370,17 +370,12 @@ export default function CodeEditorView({
               onDelete={handleDeleteNode}
             />
           </div>
-
-          <div className="p-2 border-t border-line/50 text-[11px] text-fg-muted flex items-center gap-1">
-            <Info className="w-3.5 h-3.5 flex-shrink-0 text-accent-blue" />
-            <span>Kód futtatás letiltva</span>
-          </div>
         </div>
 
         {/* Jobb Oldal: Szerkesztő Felület */}
-        <div className="flex-1 flex flex-col min-w-0 bg-ground overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* Fülek sávja (Open Tabs) */}
-          <div className="h-10 bg-surface-1/60 border-b border-line flex items-center px-2 gap-1 overflow-x-auto scrollbar-none flex-shrink-0">
+          <div className="h-12 border-b border-white/[0.06] flex items-end px-2 gap-1 overflow-x-auto scrollbar-none flex-shrink-0">
             {openFiles.map((fileId) => {
               const fileNode = findNode(treeData, fileId);
               if (!fileNode) return null;
@@ -390,71 +385,58 @@ export default function CodeEditorView({
                 <div
                   key={fileId}
                   onClick={() => setActiveFileId(fileId)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-t-md text-xs font-medium cursor-pointer transition flex-shrink-0 border-t-2 ${
+                  className={`h-10 flex items-center gap-2 px-3 rounded-t-xl text-[13px] cursor-pointer transition flex-shrink-0 border-t-2 ${
                     isActive
-                      ? 'bg-ground text-fg border-accent-blue'
-                      : 'text-fg-muted hover:bg-surface-1 hover:text-fg border-transparent'
+                      ? 'bg-surface-1/70 text-fg font-semibold border-accent-cyan'
+                      : 'text-fg-muted font-medium hover:text-fg border-transparent'
                   }`}
                 >
                   <CodeFileIcon filename={fileNode.name} />
-                  <span className="truncate max-w-[140px]">{fileNode.name}</span>
+                  <span className="truncate max-w-[160px]">{fileNode.name}</span>
                   <button
                     type="button"
                     onClick={(e) => handleCloseTab(fileId, e)}
+                    title="Fül bezárása"
+                    aria-label={`${fileNode.name} bezárása`}
                     className="p-0.5 rounded hover:bg-surface-3 text-fg-muted hover:text-fg"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               );
             })}
-
-            {activeFileNode && (
-              <div className="ml-auto flex items-center gap-1.5 pr-2">
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  title="Kód másolása"
-                  className="p-1 rounded hover:bg-surface-3 text-fg-muted hover:text-fg transition flex items-center gap-1 text-xs"
-                >
-                  {copied ? <Check className="w-3.5 h-3.5 text-online" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span className="hidden md:inline">{copied ? 'Másolva!' : 'Másolás'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDownloadFile}
-                  title="Fájl letöltése gépre"
-                  className="p-1 rounded hover:bg-surface-3 text-fg-muted hover:text-fg transition flex items-center gap-1 text-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Letöltés</span>
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Kódszerkesztő Törzs */}
           {activeFileNode ? (
             <div className="flex-1 flex flex-col min-h-0 relative">
               <div className="flex-1 flex min-h-0 overflow-hidden relative font-mono text-sm">
+                {/* Aktív sor kiemelés (a görgetéssel együtt mozog) */}
+                <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                  <div
+                    ref={lineHighlightRef}
+                    className="absolute left-0 right-0 bg-accent-blue/[0.07] border-y border-accent-blue/10"
+                    style={{ top: CODE_PAD + (caret.line - 1) * LINE_HEIGHT, height: LINE_HEIGHT }}
+                  />
+                </div>
+
                 {/* Sorszámok oszlopa */}
                 <div
                   ref={lineNumbersRef}
-                  className="w-12 bg-ground/90 border-r border-line/50 py-3 text-right pr-3 text-fg-muted/40 select-none overflow-hidden leading-6"
+                  className="w-14 py-3 text-right pr-4 text-fg-faint select-none overflow-hidden leading-6 relative"
                 >
                   {Array.from({ length: lineCount }, (_, i) => (
-                    <div key={i + 1}>{i + 1}</div>
+                    <div key={i + 1} className={i + 1 === caret.line ? 'text-fg' : undefined}>{i + 1}</div>
                   ))}
                 </div>
 
                 {/* Kódréteg és Textarea réteg szinkronban */}
-                <div className="flex-1 relative overflow-hidden bg-void/60">
+                <div className="flex-1 relative overflow-hidden">
                   {/* Szintaxis kiemelt háttérréteg */}
                   <pre
                     ref={preRef}
                     aria-hidden="true"
-                    className="absolute inset-0 m-0 p-3 overflow-hidden pointer-events-none leading-6 whitespace-pre font-mono"
+                    className="absolute inset-0 m-0 p-3 overflow-hidden pointer-events-none leading-6 whitespace-pre font-mono !bg-transparent"
                     dangerouslySetInnerHTML={{ __html: highlightedCode + '<br/>' }}
                   />
 
@@ -465,37 +447,38 @@ export default function CodeEditorView({
                     onChange={handleCodeChange}
                     onKeyDown={handleKeyDown}
                     onScroll={handleScroll}
+                    onSelect={updateCaret}
                     spellCheck="false"
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
+                    aria-label={`${activeFileNode.name} szerkesztése`}
                     className="absolute inset-0 w-full h-full m-0 p-3 bg-transparent text-transparent caret-fg outline-none resize-none leading-6 whitespace-pre font-mono selection:bg-accent-blue/40 overflow-auto"
                   />
                 </div>
               </div>
 
               {/* Alsó Státusz Sáv */}
-              <div className="h-7 bg-surface-1 border-t border-line px-3 flex items-center justify-between gap-4 text-xs text-fg-muted flex-shrink-0 select-none overflow-x-auto scrollbar-none whitespace-nowrap [&>*]:flex-shrink-0">
-                <div className="flex items-center gap-3">
-                  <span>Nyelv: <strong className="text-fg capitalize">{getLanguageFromFilename(activeFileNode.name)}</strong></span>
-                  <span>•</span>
-                  <span>Sorok: {lineCount}</span>
-                  <span>•</span>
-                  <span>Karakterek: {(activeFileNode.content || '').length}</span>
+              <div className="h-8 bg-surface-1/40 border-t border-white/[0.06] px-4 flex items-center justify-between gap-4 text-xs text-fg-muted flex-shrink-0 select-none overflow-x-auto scrollbar-none whitespace-nowrap [&>*]:flex-shrink-0">
+                <div className="flex items-center gap-4">
+                  <span className="flex items-center gap-1.5 text-online font-semibold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-online" />
+                    Valós idejű szinkronizáció aktív
+                  </span>
+                  <span className="text-fg-faint">Kód futtatás letiltva</span>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] bg-accent-blue/20 text-accent-blue px-1.5 py-0.2 rounded font-semibold">
-                    UTF-8
-                  </span>
-                  <span>Valós idejű szinkronizáció aktív</span>
+                <div className="flex items-center gap-4">
+                  <span>Ln {caret.line}, Col {caret.col}</span>
+                  <span>UTF-8</span>
+                  <span>Nyelv: <strong className="text-fg capitalize">{getLanguageFromFilename(activeFileNode.name)}</strong></span>
                 </div>
               </div>
             </div>
           ) : (
             /* Üres állapot */
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none">
-              <div className="w-16 h-16 rounded-2xl bg-surface-1 flex items-center justify-center text-accent-blue mb-3 shadow">
+              <div className="w-16 h-16 rounded-2xl bg-accent-blue/15 border border-accent-blue/40 flex items-center justify-center text-accent-blue mb-3">
                 <Code2 className="w-8 h-8" />
               </div>
               <h3 className="text-lg font-bold text-fg mb-1">
@@ -504,17 +487,15 @@ export default function CodeEditorView({
               <p className="text-xs text-fg-muted max-w-sm mb-4">
                 Válassz ki egy fájlt a bal oldali fájlfából a szerkesztéshez, vagy hozz létre egy újat a <strong>+</strong> gombokkal!
               </p>
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   setCreateModal({ isOpen: true, type: 'file', parentId: 'root' });
                   setModalInput('uj_script.js');
                 }}
-                className="px-4 py-2 rounded-lg bg-accent-grad hover:brightness-110 text-on-accent text-xs font-semibold transition shadow flex items-center gap-1.5"
               >
                 <FilePlus className="w-4 h-4" />
                 <span>Új Fájl Létrehozása</span>
-              </button>
+              </Button>
             </div>
           )}
         </div>
