@@ -62,7 +62,7 @@ function Pill({ active, onClick, children, disabled }: PillProps): JSX.Element {
       onClick={onClick}
       disabled={disabled}
       className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all enabled:hover:brightness-125 disabled:opacity-40"
-      style={{ background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))', color: active ? '#fff' : '#c9cdea', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
+      style={{ background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))', color: active ? 'rgb(var(--on-accent))' : 'rgb(var(--text-muted))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
     >
       {children}
     </button>
@@ -107,7 +107,7 @@ function MatchCard({ match, onJoin, busy, highlight }: MatchCardProps): JSX.Elem
         onClick={() => onJoin(match.roomId)}
         disabled={busy || full || match.status === 'ended'}
         className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-40"
-        style={{ background: 'linear-gradient(135deg,rgb(var(--status-online)),#1fa57c)', color: '#06281f' }}
+        style={{ background: 'rgb(var(--status-online))', color: 'rgb(var(--bg-void))' }}
       >
         {full ? 'Megtelt' : match.status === 'playing' ? 'Belépés' : 'Csatlakozás'}
       </button>
@@ -145,7 +145,7 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
           </div>
         ))}
         {Array.from({ length: Math.max(0, (summary.maxPlayers || 0) - (summary.players?.length || 0)) }).map((_, i) => (
-          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgba(21,24,50,0.5)', color: '#6b6f95', border: '1px dashed rgb(var(--accent-blue)/0.2)' }}>Üres hely...</div>
+          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgb(var(--surface-1)/0.5)', color: 'rgb(var(--text-faint))', border: '1px dashed rgb(var(--accent-blue)/0.2)' }}>Üres hely...</div>
         ))}
       </div>
       {isHost ? (
