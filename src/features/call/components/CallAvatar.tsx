@@ -28,8 +28,8 @@ export default function CallAvatar({ peer, size = 112, rings = false, level = 0,
         className="relative rounded-full transition-shadow duration-100"
         style={{
           boxShadow: speaking || glow > 0.08
-            ? `0 0 0 3px rgba(40, 201, 151, ${0.55 + glow * 0.4}), 0 0 ${18 + glow * 46}px ${4 + glow * 14}px rgba(40, 201, 151, ${0.2 + glow * 0.35})`
-            : '0 0 0 3px rgb(var(--accent-blue)/0.35), 0 12px 40px rgba(0,0,0,0.5)'
+            ? `0 0 0 3px rgb(var(--accent-cyan) / ${0.55 + glow * 0.4}), 0 0 ${18 + glow * 46}px ${4 + glow * 14}px rgb(var(--accent-cyan) / ${0.2 + glow * 0.35})`
+            : '0 0 0 3px rgb(var(--accent-blue)/0.35), 0 12px 40px rgb(var(--bg-void)/0.5)'
         }}
       />
     </div>

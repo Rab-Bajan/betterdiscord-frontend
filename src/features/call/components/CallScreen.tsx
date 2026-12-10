@@ -133,7 +133,7 @@ export default function CallScreen({ call, controls, minimized, onToggleMinimize
     return (
       <div
         className="call-pop fixed left-1/2 -translate-x-1/2 z-[95] flex items-center gap-2 sm:gap-3 pl-2 pr-2 sm:pr-3 py-2 rounded-full max-w-[calc(100vw-1rem)]"
-        style={{ top: 'max(0.75rem, env(safe-area-inset-top))', background: 'rgb(var(--surface-1)/0.92)', border: '1px solid rgb(var(--accent-blue)/0.3)', backdropFilter: 'blur(14px)', boxShadow: '0 12px 40px rgba(0,0,0,0.5)' }}
+        style={{ top: 'max(0.75rem, env(safe-area-inset-top))', background: 'rgb(var(--surface-1)/0.7)', border: '1px solid rgb(var(--border-glow)/0.35)', backdropFilter: 'blur(20px)', boxShadow: '0 12px 40px -8px rgb(var(--bg-void)/0.8)' }}
       >
         <CallAvatar peer={call.peer} size={34} level={levels.remote} speaking={speaking} />
         <div className="min-w-0 flex-1 leading-tight">
@@ -142,17 +142,16 @@ export default function CallScreen({ call, controls, minimized, onToggleMinimize
         </div>
         <button type="button" onClick={controls.onToggleMute} aria-label={call.muted ? 'Némítás feloldása' : 'Némítás'}
           className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-90"
-          style={{ background: call.muted ? 'rgb(var(--text-primary))' : 'rgba(255,255,255,0.1)', color: call.muted ? 'rgb(var(--bg-base))' : 'rgb(var(--text-primary))' }}>
+          style={{ background: call.muted ? 'rgb(var(--text-primary))' : 'rgb(var(--surface-3)/0.8)', color: call.muted ? 'rgb(var(--bg-base))' : 'rgb(var(--text-primary))' }}>
           {call.muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
         </button>
         <button type="button" onClick={controls.onEnd} aria-label="Hívás befejezése"
-          className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-white transition active:scale-90"
-          style={{ background: 'linear-gradient(135deg, rgb(var(--status-danger)), rgb(var(--status-danger)))' }}>
+          className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center text-white transition active:scale-90 bg-danger shadow-[0_6px_18px_-6px_rgb(var(--status-danger)/0.7)]">
           <PhoneOff className="w-4 h-4" />
         </button>
         <button type="button" onClick={onToggleMinimize} aria-label="Hívás megnyitása"
           className="w-10 h-10 flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-90"
-          style={{ background: 'rgba(255,255,255,0.1)', color: 'rgb(var(--text-primary))' }}>
+          style={{ background: 'rgb(var(--surface-3)/0.8)', color: 'rgb(var(--text-primary))' }}>
           <Maximize2 className="w-4 h-4" />
         </button>
       </div>
@@ -178,12 +177,12 @@ export default function CallScreen({ call, controls, minimized, onToggleMinimize
         </div>
         {live && (
           <button type="button" onClick={onToggleMinimize} aria-label="Hívás kicsinyítése"
-            className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center flex-shrink-0 rounded-xl transition hover:bg-white/10" style={{ color: 'rgb(var(--text-primary))' }}>
+            className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center flex-shrink-0 rounded-xl transition hover:bg-surface-3/60" style={{ color: 'rgb(var(--text-primary))' }}>
             <Minimize2 className="w-5 h-5" />
           </button>
         )}
         {call.terminal && (
-          <button type="button" onClick={onDismiss} className="text-xs px-3 py-2 min-h-[40px] flex-shrink-0 rounded-xl hover:bg-white/10" style={{ color: 'rgb(var(--text-primary))' }}>
+          <button type="button" onClick={onDismiss} className="text-xs px-3 py-2 min-h-[40px] flex-shrink-0 rounded-xl hover:bg-surface-3/60" style={{ color: 'rgb(var(--text-primary))' }}>
             Bezárás
           </button>
         )}
@@ -243,7 +242,7 @@ export default function CallScreen({ call, controls, minimized, onToggleMinimize
         )}
         {call.warning === 'autoplay' && (
           <button type="button" onClick={controls.onRetryAudio} className="mt-5 text-xs px-3 py-2 min-h-[40px] rounded-xl max-w-full"
-            style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.4)' }}>
+            style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--border-glow)/0.4)' }}>
             <Wifi className="inline w-3.5 h-3.5 mr-1" /> A böngésző blokkolta a lejátszást – koppints ide a hang bekapcsolásához
           </button>
         )}
