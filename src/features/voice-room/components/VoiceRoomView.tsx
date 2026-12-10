@@ -133,6 +133,7 @@ export default function VoiceRoomView({
       case 'browser':
         return (
           <BrowserView
+            participants={participants}
             channelId={channelId}
             channelName={channelName}
             currentUser={currentUser}
@@ -206,6 +207,7 @@ export default function VoiceRoomView({
       case 'watch':
         return (
           <WatchPartyView
+            participants={participants}
             channelId={channelId}
             channelName={channelName}
             currentUser={currentUser}
@@ -229,6 +231,7 @@ export default function VoiceRoomView({
       case 'code':
         return (
           <CodeEditorView
+            participants={participants}
             channelId={channelId}
             socket={socket}
             currentUser={currentUser}
@@ -240,6 +243,7 @@ export default function VoiceRoomView({
       case 'whiteboard':
         return (
           <WhiteboardView
+            participants={participants}
             channelId={channelId}
             socket={socket}
             currentUser={currentUser}
