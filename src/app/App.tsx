@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { socket } from '../shared/services/socket';
 import ChannelSidebar from './layout/ChannelSidebar';
+import IconRail, { type RailItem } from './layout/IconRail';
 import ChatArea from '../features/chat/components/ChatArea';
 import VoiceRoomView from '../features/voice-room/components/VoiceRoomView';
 import UserListSidebar from './layout/UserListSidebar';
@@ -14,7 +15,7 @@ import GameAnalysisView from '../features/games/analysis/components/GameAnalysis
 const MiskolcEmpireView = lazy(() => import('../features/games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../features/games/phobia/components/MiskolcPhobiaView'));
 const SettingsPage = lazy(() => import('../features/settings/components/SettingsPage'));
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, MessageSquare, AtSign, Gamepad2, Swords, Ghost, Sparkles } from 'lucide-react';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { useServerData } from '../features/chat/hooks/useServerData';
 import { useDirectMessages, dmKeyFor } from '../features/dm/hooks/useDirectMessages';
@@ -27,6 +28,7 @@ import CallScreen from '../features/call/components/CallScreen';
 import AudioSettings from '../features/call/components/AudioSettings';
 import CallHistory from '../features/call/components/CallHistory';
 import type { DmPartner } from '../features/dm/types';
+import type { RoomSubView } from '../features/voice-room/types';
 
 type ViewMode = 'chat' | 'voice' | 'analysis' | 'empire' | 'phobia';
 
@@ -40,6 +42,11 @@ export default function App() {
   // W0: settings page entry (Abyss redesign); W1 must not edit these lines.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showCallHistory, setShowCallHistory] = useState(false);
+  // Sidebar activity tiles ask the voice room to open a sub-view (seq re-triggers repeat clicks)
+  const [openView, setOpenView] = useState<{ view: RoomSubView; seq: number } | null>(null);
+  const [voiceJoinedAt, setVoiceJoinedAt] = useState<number | null>(null);
+  // Messages already seen per text channel; the difference is the unread badge
+  const [seenCounts, setSeenCounts] = useState<Record<string, number>>({});
 
   const auth = useAuth(socket);
   const { currentUser } = auth;
@@ -71,6 +78,22 @@ export default function App() {
   };
   useEffect(() => { if (!call) setCallMinimized(false); }, [call]);
   const activities = useRoomActivities(socket, currentUser, activeVoiceChannel);
+  useEffect(() => setVoiceJoinedAt(activeVoiceChannel ? Date.now() : null), [activeVoiceChannel]);
+
+  const viewingChannel = viewMode === 'chat' && !dm.activeDmPartner ? server.activeTextChannel : null;
+  useEffect(() => {
+    setSeenCounts((prev) => {
+      const next = { ...prev };
+      // shortcut: a channel's first-ever load counts as seen (no server read state), so history is never "unread"
+      for (const [id, list] of Object.entries(server.messages)) {
+        if (next[id] === undefined || id === viewingChannel) next[id] = list.length;
+      }
+      return next;
+    });
+  }, [server.messages, viewingChannel]);
+  const unreadCounts = Object.fromEntries(
+    Object.entries(server.messages).map(([id, list]) => [id, Math.max(0, list.length - (seenCounts[id] ?? list.length))])
+  );
 
   // Minden eseménykezelő bekötése UTÁN csatlakozunk, így nem veszhet el az első üzenet
   useEffect(() => {
@@ -103,6 +126,31 @@ export default function App() {
       ? dm.dmMessages[dmKeyFor(currentUser.username, dm.activeDmPartner.username)] || []
       : server.messages[server.activeTextChannel] || [];
 
+  const go = (fn: () => void) => () => { fn(); closeMobileSidebar(); };
+  const dmTarget = dm.dmPartners.find((p) => p.hasUnread) || dm.dmPartners[0];
+  const railItems: RailItem[] = [
+    {
+      id: 'chat', title: 'Csevegés', icon: <MessageSquare className="w-5 h-5" />,
+      active: viewMode === 'chat' && !dm.activeDmPartner,
+      onClick: go(() => { dm.setActiveDmPartner(null); setViewMode('chat'); })
+    },
+    ...(dmTarget ? [{
+      id: 'dm', title: 'Privát üzenetek', icon: <AtSign className="w-5 h-5" />,
+      active: viewMode === 'chat' && !!dm.activeDmPartner, dot: dm.dmPartners.some((p) => p.hasUnread),
+      onClick: go(() => handleStartDm(dmTarget))
+    }] : []),
+    { id: 'analysis', title: 'Játszma elemzés', icon: <Gamepad2 className="w-5 h-5" />, active: viewMode === 'analysis', onClick: go(() => setViewMode('analysis')) },
+    { id: 'empire', title: 'MiskolcEmpire', icon: <Swords className="w-5 h-5" />, tone: 'text-warn', active: viewMode === 'empire', onClick: go(() => setViewMode('empire')) },
+    { id: 'phobia', title: 'MiskolcPhobia', icon: <Ghost className="w-5 h-5" />, tone: 'text-accent-indigo', active: viewMode === 'phobia', onClick: go(() => setViewMode('phobia')) },
+    ...(activeVoiceChannel ? [{
+      id: 'room', title: 'Hangszoba és tevékenységek', icon: <Sparkles className="w-5 h-5" />, tone: 'text-accent-cyan',
+      active: viewMode === 'voice', onClick: go(() => setViewMode('voice'))
+    }] : [])
+  ];
+  const railBottom: RailItem[] = currentUser?.isAdmin
+    ? [{ id: 'admin', title: 'Admin menü', icon: <ShieldCheck className="w-5 h-5" />, tone: 'text-warn', active: isAdminOpen, onClick: go(() => setIsAdminOpen(true)) }]
+    : [];
+
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden select-none" style={{ background: 'rgb(var(--bg-void))', color: 'rgb(var(--text-primary))' }}>
       {voice.autoplayBlocked && <AutoplayBanner onUnlock={voice.unlockAllAudio} />}
@@ -119,19 +167,12 @@ export default function App() {
           />
         )}
 
-        {/* Mobil háttér a bal oldali sávhoz */}
-        {mobileSidebarOpen && (
-          <div
-            onClick={closeMobileSidebar}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden transition-opacity animate-in fade-in"
-          />
-        )}
-
-        {/* Csatornasáv (mobilon kicsúszó, asztali nézetben oszlop) */}
+        {/* Ikonsáv + csatornasáv (mobilon teljes képernyős panel, asztali nézetben két oszlop) */}
         {currentUser && (
-          <div className={`bg-ground fixed inset-y-0 left-0 z-40 max-w-[85vw] pt-safe pb-safe md:pt-0 md:pb-0 md:max-w-none transform transition-transform duration-200 ease-in-out shadow-2xl md:shadow-none md:relative md:translate-x-0 ${
+          <div className={`bg-void fixed inset-0 z-40 flex flex-col md:flex-row pt-safe md:pt-0 md:relative md:inset-auto transform transition-transform duration-200 ease-in-out md:translate-x-0 ${
             mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
           }`}>
+            <IconRail items={railItems} bottom={railBottom} />
             <ChannelSidebar
               user={currentUser}
               textChannels={server.textChannels}
@@ -187,6 +228,13 @@ export default function App() {
               onOpenProfile={() => setSettingsOpen(true)}
               onCloseMobile={closeMobileSidebar}
               onlineCount={server.onlineUsers.length}
+              unreadCounts={unreadCounts}
+              voiceJoinedAt={voiceJoinedAt}
+              onOpenActivity={activeVoiceChannel ? (view) => {
+                setOpenView((prev) => ({ view, seq: (prev?.seq || 0) + 1 }));
+                setViewMode('voice');
+                closeMobileSidebar();
+              } : undefined}
             />
           </div>
         )}
@@ -219,6 +267,7 @@ export default function App() {
             voice={voice}
             activities={activities}
             onOpenSpeedTest={openSpeedTest}
+            openView={openView}
             onClose={() => setViewMode('chat')}
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
           />
@@ -264,17 +313,9 @@ export default function App() {
           </>
         )}
 
-        {/* Admin menü: a gomb csak admin jogú felhasználónak jelenik meg (a szerver is ellenőrzi) */}
+        {/* Admin menü: az ikonsáv pajzsa csak admin jogú felhasználónak jelenik meg (a szerver is ellenőrzi) */}
         {currentUser?.isAdmin && (
           <>
-            <button
-              onClick={() => setIsAdminOpen(true)}
-              title="Admin menü"
-              className={`${settingsOpen ? 'hidden' : 'flex'} fixed bottom-3 right-3 z-50 p-2.5 min-w-[40px] min-h-[40px] items-center justify-center rounded-full shadow-lg transition active:scale-95`}
-              style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
-            >
-              <ShieldCheck className="w-5 h-5" />
-            </button>
             {isAdminOpen && (
               <AdminPanel
                 socket={socket}
