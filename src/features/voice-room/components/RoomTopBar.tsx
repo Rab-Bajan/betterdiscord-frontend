@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow } from 'lucide-react';
+import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow, Maximize } from 'lucide-react';
 import { Button, IconButton } from '../../../shared/ui/controls';
 import type { VoiceChannel } from '../../chat/types';
 import type { RoomSubView } from '../types';
@@ -116,6 +116,8 @@ interface RoomTopBarProps {
   onStartCasino: () => void;
   onClose: () => void;
   onOpenMobileSidebar?: (() => void) | undefined;
+  /** Shown only when the current view can go fullscreen. */
+  onToggleFullscreen?: (() => void) | undefined;
 }
 
 export default function RoomTopBar({
@@ -137,7 +139,8 @@ export default function RoomTopBar({
   gameActive,
   onStartCasino,
   onClose,
-  onOpenMobileSidebar
+  onOpenMobileSidebar,
+  onToggleFullscreen
 }: RoomTopBarProps) {
   const q = ping !== undefined ? quality(ping) : null;
   const emoji = (e: string) => <span className="text-sm leading-none">{e}</span>;
@@ -194,6 +197,11 @@ export default function RoomTopBar({
           <q.Icon className={`w-4 h-4 ${q.tone}`} />
           {q.label} · {ping} ms
         </span>
+      )}
+      {onToggleFullscreen && (
+        <IconButton label="Teljes képernyő" onClick={onToggleFullscreen} className="flex-shrink-0">
+          <Maximize className="w-4 h-4" />
+        </IconButton>
       )}
       <ActivitiesMenu items={items} subView={subView} onSelect={select} />
       <Button kind="glass" onClick={onClose} title="Vissza a csevegéshez (Hangkapcsolat megmarad)" className="hidden sm:inline-flex flex-shrink-0">

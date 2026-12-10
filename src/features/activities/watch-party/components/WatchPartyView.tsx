@@ -292,7 +292,7 @@ export default function WatchPartyView({
 
       {/* 5. ÜVEG VEZÉRLŐSÁV: szinkron állapot, videó csere, reakciók */}
       {isSessionActive && (
-        <div className="m-3 mr-14 sm:ml-4 px-3 py-2 rounded-2xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex items-center justify-between gap-3 text-xs text-fg-muted z-10 flex-shrink-0">
+        <div className="m-3 sm:mx-4 px-3 py-2 rounded-2xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex items-center justify-between gap-3 text-xs text-fg-muted z-10 flex-shrink-0">
           <span className="flex items-center gap-1.5 text-online font-semibold truncate min-w-0" title="A Play, Pause és Seek műveletek valós időben szinkronizálódnak mindenkinek!">
             <Radio className="w-3.5 h-3.5 animate-pulse flex-shrink-0" />
             <span className="truncate">Szinkronban ({channelName || 'Szoba'})</span>

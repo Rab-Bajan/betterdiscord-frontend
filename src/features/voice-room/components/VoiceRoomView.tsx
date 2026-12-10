@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Maximize, Minimize } from 'lucide-react';
+import { Minimize } from 'lucide-react';
+import { IconButton } from '../../../shared/ui/controls';
 import WhiteboardView from '../../activities/whiteboard/components/WhiteboardView';
 import CodeEditorView from '../../activities/code-editor/components/CodeEditorView';
 import CasinoView from '../../games/casino/components/CasinoView';
@@ -305,6 +306,7 @@ export default function VoiceRoomView({
         gameActive={!!gameSession}
         onClose={onClose}
         onOpenMobileSidebar={onOpenMobileSidebar}
+        onToggleFullscreen={canFullscreen ? toggleMainFullscreen : undefined}
       />
 
       <ActivityBanners
@@ -325,18 +327,15 @@ export default function VoiceRoomView({
         className="flex-1 flex flex-col min-h-0 min-w-0 relative overflow-hidden"
         style={{ background: 'transparent' }}
       >
-        {renderMain()}
-        {canFullscreen && (
-          <button
-            type="button"
-            onClick={toggleMainFullscreen}
-            title={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            aria-label={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            className="absolute bottom-10 right-2 z-[70] p-2 rounded-lg bg-void/60 hover:bg-void/80 text-fg-muted hover:text-fg border border-white/10 backdrop-blur transition"
-          >
-            {isMainFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-          </button>
+        {/* Kilépés gomb csak teljes képernyőben, saját sávban, hogy ne takarja a panelt */}
+        {isMainFullscreen && (
+          <div className="flex justify-end px-3 pt-3 flex-shrink-0">
+            <IconButton label="Kilépés a teljes képernyőből" onClick={toggleMainFullscreen}>
+              <Minimize className="w-4 h-4" />
+            </IconButton>
+          </div>
         )}
+        {renderMain()}
       </div>
 
       <RoomControlBar
