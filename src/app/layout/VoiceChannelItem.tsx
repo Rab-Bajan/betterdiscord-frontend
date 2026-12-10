@@ -35,125 +35,65 @@ export default function VoiceChannelItem({
   onOpenVoiceView,
   onJoinVoiceChannel
 }: VoiceChannelItemProps) {
+  const badges: { s?: RoomSession | undefined; icon: string; tone: string; title: string }[] = [
+    { s: sessions.browser, icon: '🌐', tone: 'bg-accent-cyan/20 text-accent-cyan border-accent-cyan/40', title: `Közös Böngésző folyamatban (${sessions.browser?.title || 'Böngésző'})` },
+    { s: sessions.watch, icon: '🔴', tone: 'bg-danger/20 text-danger border-danger/40', title: `Közös YouTube folyamatban (${sessions.watch?.title || 'YouTube'})` },
+    { s: sessions.casino, icon: '🎰', tone: 'bg-warn/20 text-warn border-warn/40', title: `3D Kaszinó folyamatban (${sessions.casino?.startedBy})` },
+    { s: sessions.chess, icon: '♟️', tone: 'bg-accent-blue/20 text-accent-blue border-accent-blue/40', title: `1v1 Sakk folyamatban (${sessions.chess?.startedBy})` },
+    { s: sessions.empire, icon: '⚔️', tone: 'bg-online/20 text-online border-online/40', title: `MiskolcEmpire folyamatban (${sessions.empire?.startedBy})` },
+    { s: sessions.phobia, icon: '🔦', tone: 'bg-warn/20 text-warn border-warn/40', title: `MiskolcPhobia folyamatban (${sessions.phobia?.startedBy || 'Szellemvadászat'})` }
+  ];
+  const hasMembers = participants.length > 0;
+
   return (
-    <div className="space-y-0.5">
+    <div className={`rounded-2xl border transition-all ${
+      isConnectedHere || hasMembers ? 'bg-online/[0.07] border-online/25' : 'border-transparent hover:bg-accent-blue/10'
+    } ${isConnectedHere ? 'shadow-[0_0_18px_-8px_rgb(var(--status-online)/0.7)]' : ''}`}>
       <button
-        onClick={() => {
-          if (isConnectedHere) {
-            onOpenVoiceView();
-          } else {
-            onJoinVoiceChannel(vc.id);
-          }
-        }}
-        className="w-full flex items-center justify-between px-3 py-2.5 md:py-2 rounded-xl text-sm transition-all group"
-        style={{
-          background: isConnectedHere ? 'rgb(var(--status-online)/0.12)' : 'transparent',
-          color: isConnectedHere ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))',
-        }}
-        onMouseOver={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.08)'; e.currentTarget.style.color = 'rgb(var(--text-primary))'; } }}
-        onMouseOut={e => { if (!isConnectedHere) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgb(var(--text-muted))'; } }}
+        onClick={() => (isConnectedHere ? onOpenVoiceView() : onJoinVoiceChannel(vc.id))}
+        className={`w-full flex items-center justify-between px-3 py-2.5 md:py-2 text-sm ${isConnectedHere || hasMembers ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1 text-left">
-          <Volume2 className="w-4 h-4 flex-shrink-0" style={{ color: isConnectedHere ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))' }} />
+          <Volume2 className={`w-4 h-4 flex-shrink-0 ${isConnectedHere || hasMembers ? 'text-online' : ''}`} />
           <span className="truncate font-medium" title={vc.name}>{vc.name}</span>
         </div>
         <div className="flex items-center gap-1 flex-shrink-0 ml-1.5">
-
-          {sessions.browser?.active && (
+          {badges.map((b) => b.s?.active && (
             <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--accent-cyan)/0.2)', color: 'rgb(var(--accent-cyan))', border: '1px solid rgb(var(--accent-cyan)/0.4)' }}
-              title={`Közös Böngésző folyamatban (${sessions.browser?.title || 'Böngésző'})`}
+              key={b.icon}
+              className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold animate-pulse border ${b.tone}`}
+              title={b.title}
             >
-              <span>🌐</span>
+              {b.icon}
             </span>
-          )}
-          {sessions.watch?.active && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--status-danger)/0.2)', color: 'rgb(var(--status-danger))', border: '1px solid rgb(var(--status-danger)/0.4)' }}
-              title={`Közös YouTube folyamatban (${sessions.watch?.title || 'YouTube'})`}
-            >
-              <span>🔴</span>
-            </span>
-          )}
-          {sessions.casino?.active && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--status-warn)/0.2)', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
-              title={`3D Kaszinó folyamatban (${sessions.casino?.startedBy})`}
-            >
-              <span>🎰</span>
-            </span>
-          )}
-          {sessions.chess?.active && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(var(--accent-blue)/0.4)' }}
-              title={`1v1 Sakk folyamatban (${sessions.chess?.startedBy})`}
-            >
-              <span>♟️</span>
-            </span>
-          )}
-          {sessions.empire?.active && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--status-online)/0.2)', color: 'rgb(var(--status-online))', border: '1px solid rgb(var(--status-online)/0.4)' }}
-              title={`MiskolcEmpire folyamatban (${sessions.empire?.startedBy})`}
-            >
-              <span>⚔️</span>
-            </span>
-          )}
-          {sessions.phobia?.active && (
-            <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-bold flex items-center gap-1 animate-pulse"
-              style={{ background: 'rgb(var(--status-warn)/0.2)', color: 'rgb(var(--status-warn))', border: '1px solid rgb(var(--status-warn)/0.4)' }}
-              title={`MiskolcPhobia folyamatban (${sessions.phobia?.startedBy || 'Szellemvadászat'})`}
-            >
-              <span>🔦</span>
-            </span>
-          )}
-          {participants.length > 0 && (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--text-muted))' }}>
-              {participants.length}
-            </span>
-          )}
+          ))}
         </div>
       </button>
 
-      {/* Connected users under voice channel */}
-      {participants.length > 0 && (
-        <div className="pl-6 pr-2 py-0.5 space-y-1">
+      {hasMembers && (
+        <div className="pl-5 pr-2 pb-2 space-y-0.5">
           {participants.map((p) => {
             const isSelf = p.id === currentUserId;
             return (
               <div
                 key={p.id}
-                className="flex items-center justify-between py-1 px-1.5 rounded-lg text-xs transition-all"
-                style={{
-                  background: p.isSpeaking ? 'rgb(var(--status-online)/0.08)' : 'transparent',
-                  color: p.isSpeaking ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))',
-                }}
+                className={`flex items-center justify-between py-1 px-1.5 rounded-lg text-xs ${p.isSpeaking ? 'bg-online/10 text-fg' : 'text-fg-muted'}`}
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  {/* Avatar with speaking ring */}
                   <Avatar user={p} size="xs" speaking={p.isSpeaking} />
                   <span className="truncate font-medium" title={p.username}>
-                    {p.username} {isSelf && <span className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>(Te)</span>}
+                    {p.username} {isSelf && <span className="text-[10px] text-fg-faint">(Te)</span>}
                   </span>
                 </div>
-
-                {/* Voice Status Badges */}
                 <div className="flex items-center gap-1.5 flex-shrink-0 ml-1">
-
                   {p.isScreenSharing && (
-                    <span className="text-white text-[9px] font-bold px-1 py-0.5 rounded leading-none flex items-center gap-0.5" style={{ background: 'rgb(var(--status-danger))' }}>
+                    <span className="text-on-accent bg-danger text-[9px] font-bold px-1.5 py-0.5 rounded leading-none flex items-center gap-0.5">
                       <Radio className="w-2.5 h-2.5 animate-pulse" />
                       ÉLŐ
                     </span>
                   )}
-                  {p.isMuted && <MicOff className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Mikrofon némítva</title></MicOff>}
-                  {p.isDeafened && <Headphones className="w-3.5 h-3.5" style={{ color: 'rgb(var(--status-danger))' }}><title>Süketítve</title></Headphones>}
+                  {p.isMuted && <MicOff className="w-3.5 h-3.5 text-danger"><title>Mikrofon némítva</title></MicOff>}
+                  {p.isDeafened && <Headphones className="w-3.5 h-3.5 text-danger"><title>Süketítve</title></Headphones>}
                 </div>
               </div>
             );

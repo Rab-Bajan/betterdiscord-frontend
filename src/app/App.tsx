@@ -129,7 +129,7 @@ export default function App() {
 
         {/* Csatornasáv (mobilon kicsúszó, asztali nézetben oszlop) */}
         {currentUser && (
-          <div style={{ background: 'rgb(var(--bg-base))' }} className={`fixed inset-y-0 left-0 z-40 max-w-[85vw] pt-safe pb-safe md:pt-0 md:pb-0 md:max-w-none transform transition-transform duration-200 ease-in-out shadow-2xl md:shadow-none md:relative md:translate-x-0 ${
+          <div className={`bg-ground fixed inset-y-0 left-0 z-40 max-w-[85vw] pt-safe pb-safe md:pt-0 md:pb-0 md:max-w-none transform transition-transform duration-200 ease-in-out shadow-2xl md:shadow-none md:relative md:translate-x-0 ${
             mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
           }`}>
             <ChannelSidebar
@@ -187,6 +187,7 @@ export default function App() {
               onOpenProfile={() => setSettingsOpen(true)}
               onLogout={handleLogout}
               onCloseMobile={closeMobileSidebar}
+              onlineCount={server.onlineUsers.length}
             />
           </div>
         )}
@@ -251,8 +252,7 @@ export default function App() {
               onClick={() => setShowUserList(false)}
               className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden transition-opacity animate-in fade-in"
             />
-            <div className="fixed inset-y-0 right-0 z-40 max-w-[85vw] pt-safe pb-safe lg:pt-0 lg:pb-0 lg:max-w-none lg:relative lg:translate-x-0 shadow-2xl lg:shadow-none animate-in slide-in-from-right duration-200"
-              style={{ background: 'rgb(var(--bg-base))' }}>
+            <div className="fixed inset-y-0 right-0 z-40 max-w-[85vw] pt-safe pb-safe lg:pt-0 lg:pb-0 lg:max-w-none lg:relative lg:translate-x-0 shadow-2xl lg:shadow-none animate-in slide-in-from-right duration-200 bg-ground">
               <UserListSidebar
                 users={server.onlineUsers}
                 currentUserId={currentUser?.id}
