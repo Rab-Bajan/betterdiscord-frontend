@@ -4,7 +4,6 @@ import {
   Mic,
   MicOff,
   Headphones,
-  LogOut,
   Settings,
   MessageSquare,
   BarChart3,
@@ -53,7 +52,6 @@ interface ChannelSidebarProps {
   activeDmPartnerId?: string | null | undefined;
   onSelectDmPartner?: (partner: DmPartner) => void;
   onOpenProfile: () => void;
-  onLogout: () => void;
   onCloseMobile?: () => void;
   onlineCount?: number;
 }
@@ -91,7 +89,6 @@ export default function ChannelSidebar({
   activeDmPartnerId = null,
   onSelectDmPartner,
   onOpenProfile,
-  onLogout,
   onCloseMobile,
   onlineCount
 }: ChannelSidebarProps) {
@@ -252,8 +249,7 @@ export default function ChannelSidebar({
           <FootBtn onClick={onToggleDeafen} title={isDeafened ? 'Süketítés feloldása' : 'Süketítés (hangok némítása)'} danger={isDeafened}>
             <Headphones className="w-4 h-4" />
           </FootBtn>
-          <FootBtn onClick={onOpenProfile} title="Profil beállítások / Szerkesztés"><Settings className="w-4 h-4" /></FootBtn>
-          <FootBtn onClick={onLogout} title="Kijelentkezés" hoverDanger><LogOut className="w-4 h-4" /></FootBtn>
+          <FootBtn onClick={onOpenProfile} title="Beállítások (kijelentkezés is itt)"><Settings className="w-4 h-4" /></FootBtn>
         </div>
       </div>
     </div>

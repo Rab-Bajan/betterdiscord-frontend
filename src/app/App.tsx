@@ -185,7 +185,6 @@ export default function App() {
               activeDmPartnerId={dm.activeDmPartner?.id}
               onSelectDmPartner={handleStartDm}
               onOpenProfile={() => setSettingsOpen(true)}
-              onLogout={handleLogout}
               onCloseMobile={closeMobileSidebar}
               onlineCount={server.onlineUsers.length}
             />

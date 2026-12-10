@@ -45,8 +45,7 @@ export default function ChatHeader({
             type="button"
             onClick={onOpenMobileSidebar}
             title="Csatornák megnyitása"
-            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl md:hidden transition flex-shrink-0"
-            style={{ background: 'rgb(var(--surface-2)/0.6)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(255 255 255/0.08)' }}
+            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl md:hidden transition flex-shrink-0 bg-surface-2/60 text-accent-blue border border-white/[0.08]"
           >
             <Menu className="w-4 h-4" />
           </button>
