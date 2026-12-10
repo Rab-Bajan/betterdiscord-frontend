@@ -51,23 +51,25 @@ export default function MessageItem({
     );
   }
 
+  // Megemlítés: az üzenet a saját @nevemet tartalmazza (meleg kiemelés)
+  const isMention = !!currentUsername && !!msg.text && msg.text.toLowerCase().includes(`@${currentUsername.toLowerCase()}`);
+  const accent = msg.isSystem ? 'rgb(var(--accent-blue))' : isMention ? 'rgb(var(--status-warn))' : 'transparent';
+  const tint = msg.isSystem ? 'rgb(var(--accent-blue)/0.08)' : isMention ? 'rgb(var(--status-warn)/0.07)' : 'transparent';
+
   return (
     <div
-      className="relative flex items-start gap-3 sm:gap-4 px-2 sm:px-4 py-1.5 rounded-xl group transition-all min-w-0"
-      style={{
-        background: msg.isSystem ? 'rgb(var(--accent-blue)/0.08)' : 'transparent',
-        borderLeft: msg.isSystem ? '3px solid rgb(var(--accent-blue))' : '3px solid transparent',
-      }}
-      onMouseOver={e => { if (!msg.isSystem) e.currentTarget.style.background = 'rgb(var(--accent-blue)/0.04)'; }}
-      onMouseOut={e => { if (!msg.isSystem) e.currentTarget.style.background = 'transparent'; }}
+      className="relative flex items-start gap-3 sm:gap-4 px-2 sm:px-4 py-2 rounded-xl group transition-all min-w-0"
+      style={{ background: tint, borderLeft: `3px solid ${accent}` }}
+      onMouseOver={e => { if (tint === 'transparent') e.currentTarget.style.background = 'rgb(var(--surface-2)/0.35)'; }}
+      onMouseOut={e => { if (tint === 'transparent') e.currentTarget.style.background = 'transparent'; }}
     >
       {/* Üzenet műveletek */}
       {msg.text && !msg.removedByAdmin && (
         <div
           className="absolute -top-2 right-2 sm:right-3 z-10 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition"
-          style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.25)', color: 'rgb(var(--text-muted))' }}
+          style={{ background: 'rgb(var(--surface-1)/0.85)', border: '1px solid rgb(255 255 255/0.08)', color: 'rgb(var(--text-muted))' }}
         >
-          <CopyButton text={msg.text} title="Üzenet másolása" className="p-1.5 rounded-lg hover:text-white" />
+          <CopyButton text={msg.text} title="Üzenet másolása" className="p-1.5 rounded-lg hover:text-fg" />
         </div>
       )}
 
@@ -78,18 +80,18 @@ export default function MessageItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-x-2 gap-y-0 flex-wrap min-w-0">
           <span
-            className="font-semibold text-sm hover:underline cursor-pointer truncate max-w-[60%] sm:max-w-xs"
+            className="font-bold text-sm hover:underline cursor-pointer truncate max-w-[60%] sm:max-w-xs"
             title={authorName}
             style={{ color: authorAvatarColor }}
           >
             {authorName}
           </span>
           {msg.isSystem && (
-            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-white uppercase tracking-wider whitespace-nowrap" style={{ background: 'rgb(var(--accent-blue))' }}>
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded text-accent-cyan bg-accent-cyan/15 border border-accent-cyan/30 uppercase tracking-wider whitespace-nowrap">
               Rendszer
             </span>
           )}
-          <span className="text-[11px] whitespace-nowrap" style={{ color: 'rgb(var(--text-muted))' }}>{msg.timestamp}</span>
+          <span className="text-[11px] whitespace-nowrap text-fg-faint">{msg.timestamp}</span>
           {isDm && canReport && !msg.removedByAdmin && !msg.isSystem &&
             authorName.toLowerCase() !== (currentUsername || '').toLowerCase() && (
               <button

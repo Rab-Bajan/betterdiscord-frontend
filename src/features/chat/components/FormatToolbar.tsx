@@ -48,7 +48,7 @@ const HELP_EXAMPLES = [
   '<t:1800000000:R> :fire: @valaki'
 ];
 
-const iconButtonClass = 'p-2 sm:p-1.5 rounded-lg transition flex-shrink-0 hover:bg-[rgb(var(--accent-blue)/0.18)] hover:text-white';
+const iconButtonClass = 'p-2 sm:p-1.5 rounded-lg transition flex-shrink-0 hover:bg-[rgb(var(--accent-blue)/0.18)] hover:text-fg';
 
 type OnTextChange = (value: string) => void;
 
@@ -205,7 +205,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
           aria-expanded={panel === 'style'}
           onClick={() => togglePanel('style')}
           className={iconButtonClass}
-          style={panel === 'style' ? { color: '#fff', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
+          style={panel === 'style' ? { color: 'rgb(var(--text-primary))', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
         >
           <Palette className="w-4 h-4" />
         </button>
@@ -227,7 +227,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
           aria-expanded={panel === 'help'}
           onClick={() => togglePanel('help')}
           className={iconButtonClass}
-          style={panel === 'help' ? { color: '#fff', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
+          style={panel === 'help' ? { color: 'rgb(var(--text-primary))', background: 'rgb(var(--accent-blue)/0.35)' } : undefined}
         >
           <CircleHelp className="w-4 h-4" />
         </button>

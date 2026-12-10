@@ -38,7 +38,7 @@ export default function ChatHeader({
   onToggleUserList
 }: ChatHeaderProps) {
   return (
-    <div className="h-14 px-2 sm:px-5 gap-2 flex items-center justify-between flex-shrink-0 z-10 min-w-0" style={{ background: 'rgb(var(--bg-base))', borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
+    <div className="h-16 px-2 sm:px-5 gap-2 flex items-center justify-between flex-shrink-0 z-10 min-w-0 bg-surface-1/55 backdrop-blur-xl border-b border-white/[0.08]">
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
         {onOpenMobileSidebar && (
           <button
@@ -46,7 +46,7 @@ export default function ChatHeader({
             onClick={onOpenMobileSidebar}
             title="Csatornák megnyitása"
             className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl md:hidden transition flex-shrink-0"
-            style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
+            style={{ background: 'rgb(var(--surface-2)/0.6)', color: 'rgb(var(--accent-blue))', border: '1px solid rgb(255 255 255/0.08)' }}
           >
             <Menu className="w-4 h-4" />
           </button>
@@ -64,16 +64,17 @@ export default function ChatHeader({
           </div>
         ) : (
           <>
-            <Hash className="w-5 h-5 flex-shrink-0" style={{ color: 'rgb(var(--accent-blue))' }} />
-            <span className="font-bold truncate text-sm sm:text-base min-w-0" title={channel ? channel.name : undefined} style={{ color: 'rgb(var(--text-primary))' }}>{channel ? channel.name : 'Csatorna'}</span>
-            {channel?.description && (
-              <>
-                <div className="w-[1px] h-4 mx-2 hidden sm:block flex-shrink-0" style={{ background: 'rgb(var(--accent-blue)/0.2)' }} />
-                <span className="text-xs truncate min-w-0 hidden sm:block" title={channel.description} style={{ color: 'rgb(var(--text-muted))' }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-accent-blue/15 border border-accent-blue/30 text-accent-cyan">
+              <Hash className="w-5 h-5" />
+            </div>
+            <div className="min-w-0 flex flex-col leading-tight">
+              <span className="font-bold truncate text-sm sm:text-base text-fg" title={channel ? channel.name : undefined}>{channel ? channel.name : 'Csatorna'}</span>
+              {channel?.description && (
+                <span className="text-xs truncate hidden sm:block text-fg-muted" title={channel.description}>
                   {channel.description}
                 </span>
-              </>
-            )}
+              )}
+            </div>
           </>
         )}
       </div>
@@ -130,8 +131,7 @@ export default function ChatHeader({
           <button
             onClick={() => onJoinVoiceChannel('hang-altalanos')}
             title="Csatlakozás a Hangcsatornához (VoIP)"
-            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-w-[40px] min-h-[40px] rounded-xl text-white text-xs font-medium transition shadow-md"
-            style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
+            className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 min-w-[40px] min-h-[40px] rounded-xl text-on-accent text-xs font-semibold transition bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]"
           >
             <PhoneCall className="w-3.5 h-3.5" />
             <span className="hidden md:inline">Hangcsatorna</span>
