@@ -2,21 +2,22 @@
 import React, { createContext, useContext, useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  ArrowRight, AtSign, AudioLines, Bell, Check, Coins, Crown, Gauge, Ghost, Headphones, LogOut, Mic,
-  Pencil, ShieldCheck, Sparkles, Swords, Users, Volume2
+  ArrowRight, AtSign, AudioLines, Bell, Check, Coins, Crown, Gauge, Ghost, Headphones, Link, LogOut, Mic,
+  ShieldCheck, Sparkles, Swords, Users, Volume2
 } from 'lucide-react';
 import Avatar from '../../../shared/ui/Avatar';
 import { Button, Chip, GlassPanel, Segmented, Select, Slider, Toggle } from '../../../shared/ui/controls';
 import { THEMES, setTheme, useTheme, type ThemeId } from '../lib/themeStore';
 import { QUALITY_PRESETS, updateCallSettings, useCallSettings, type CallQuality, type CallSettings } from '../../call/lib/callSettings';
 import { useAudioDevices } from '../../call/hooks/useAudioDevices';
+import { useCallLevels } from '../../call/lib/audioLevel';
 import { RINGTONES, previewRingtone } from '../../call/lib/callSounds';
 import { VOLUME_KEYS, VOLUME_LABELS, loadAudioSettings } from '../../games/sweepers/lib/audio/settings';
 import { loadMuted, saveMuted } from '../../games/empire/lib/empireAudio';
 import type { ProfileUpdate } from '../../auth/types';
 import type { SettingsPageProps } from '../types';
 import {
-  ARENA_KEY_LABELS, ARENA_QUALITIES, ARENA_VOICE_MODES, PROFILE_COLORS, keyCapLabel, readArenaSettings,
+  ARENA_KEY_LABELS, ARENA_QUALITIES, ARENA_VOICE_MODES, PROFILE_COLORS, ago, keyCapLabel, readArenaSettings,
   saveArenaBinding, saveArenaQuality, saveArenaSound, saveArenaVoice, updateSweepersAudio, type ArenaAction
 } from './adapters';
 
@@ -45,6 +46,7 @@ export interface SectionDef {
   label: string;
   mobileLabel?: string;
   subtitle: string;
+  mobileSubtitle?: string;
   group: SectionGroup;
   icon: LucideIcon;
   /** Row and field labels inside the section, for the search box. */
@@ -54,16 +56,17 @@ export interface SectionDef {
 const PROCESSING = ['Zajszűrés', 'Visszhangszűrés', 'Automatikus mikrofonszint'];
 export const SECTIONS: readonly SectionDef[] = [
   { id: 'profile', label: 'Profil', group: 'Fiók', icon: AtSign, subtitle: 'Így látnak a többiek a szervereken és a hívásokban.',
-    terms: ['Felhasználónév', 'Profil szín', 'Profil szerkesztése', 'Profilkép'] },
+    terms: ['Felhasználónév', 'Profil szín', 'Kép feltöltése', 'Profilkép', 'Kép URL'] },
   { id: 'appearance', label: 'Megjelenés', group: 'Alkalmazás', icon: Sparkles, subtitle: 'Válassz témát — az egész alkalmazás átszíneződik, beleértve a játékokat is.',
+    mobileSubtitle: 'Az egész alkalmazás átszíneződik.',
     terms: ['Téma', ...THEMES.map((t) => t.label)] },
   { id: 'audio', label: 'Hang és hívás', group: 'Alkalmazás', icon: Mic, subtitle: 'Eszközök, hangfeldolgozás és hangminőség a DM-hívásokhoz (a hangszobák saját beállítást használnak).',
-    terms: ['Mikrofon', 'Kimenet', 'Hangfeldolgozás', ...PROCESSING, 'Hangminőség', ...Object.values(QUALITY_PRESETS).map((p) => p.label)] },
+    terms: ['Mikrofon', 'Kimenet', 'Bemeneti szint', 'Hangfeldolgozás', ...PROCESSING, 'Hangminőség', ...Object.values(QUALITY_PRESETS).map((p) => p.label)] },
   { id: 'notifications', label: 'Értesítések és csengőhang', mobileLabel: 'Csengőhang', group: 'Alkalmazás', icon: Bell,
     subtitle: 'Hívás-hangok, hangerő és a bejövő hívások csengőhangja.',
     terms: ['Hívás-hangok engedélyezése', 'Értesítési hangerő', 'Csengőhang', 'Asztali értesítések', ...RINGTONES.map((r) => r.label)] },
   { id: 'network', label: 'Hálózat', group: 'Alkalmazás', icon: Gauge, subtitle: 'Mérd meg a kapcsolatod — a ping a taglistában is megjelenik a neved mellett.',
-    terms: ['Sebességteszt indítása', 'Ping'] },
+    terms: ['Sebességteszt indítása', 'Ping', 'Letöltés', 'Feltöltés'] },
   { id: 'arena', label: 'Arena', group: 'Játékok', icon: Swords, subtitle: 'Grafika, hangcsevegés és billentyűk.',
     terms: ['Grafikai minőség', 'Hangcsevegés játék közben', 'Játékhang', 'Billentyűk', ...Object.values(ARENA_KEY_LABELS)] },
   { id: 'sweepers', label: 'Miskolc Sweepers', group: 'Játékok', icon: Ghost, subtitle: 'Hangerők és némítás.',
@@ -161,8 +164,10 @@ function ProfileBody({ currentUser, onSaveProfile, profileError, onEditProfile }
   const { flash, mobile } = useContext(SettingsCtx);
   const shown = useShown();
   const [name, setName] = useState(currentUser?.username ?? '');
+  const [url, setUrl] = useState(currentUser?.avatarUrl ?? '');
   const [localError, setLocalError] = useState('');
   useEffect(() => setName(currentUser?.username ?? ''), [currentUser?.username]);
+  useEffect(() => setUrl(currentUser?.avatarUrl ?? ''), [currentUser?.avatarUrl]);
   if (!currentUser) return null;
   const color = currentUser.avatarColor || PROFILE_COLORS[0];
   const known = PROFILE_COLORS.some((c) => c.toLowerCase() === color.toLowerCase());
@@ -177,15 +182,18 @@ function ProfileBody({ currentUser, onSaveProfile, profileError, onEditProfile }
     flash();
   };
   const submitName = (e: FormEvent) => { e.preventDefault(); save({ username: name }); };
+  // Same field as EditProfileModal's image URL; an empty value removes the picture.
+  const submitUrl = (e: FormEvent) => { e.preventDefault(); save({ avatarUrl: url.trim() || null }); };
   const dirty = name.trim() !== currentUser.username;
+  const urlDirty = url.trim() !== (currentUser.avatarUrl?.trim() ?? '');
   const error = localError || profileError;
 
   return (
     <div className={cx('grid gap-7', !mobile && 'md:grid-cols-[200px_1fr]')}>
       <div className="flex flex-col items-center gap-3">
         <Avatar user={currentUser} size="2xl" status="online" />
-        <Button kind="glass" onClick={onEditProfile} className="w-full max-w-[220px] whitespace-nowrap"><Pencil className="w-4 h-4" aria-hidden="true" />Profil szerkesztése</Button>
-        <span className="text-[11px] text-fg-faint">Kép feltöltése · PNG · JPG · GIF</span>
+        <Button kind="glass" onClick={onEditProfile} className="w-full max-w-[160px] whitespace-nowrap"><ArrowRight className="w-4 h-4" aria-hidden="true" />Kép feltöltése</Button>
+        <span className="text-[11px] text-fg-faint">PNG · JPG · GIF</span>
       </div>
       <div className="space-y-5 min-w-0">
         {error && <div role="alert" className="px-3 py-2 rounded-xl bg-danger/15 border border-danger/40 text-danger text-xs font-semibold">{error}</div>}
@@ -216,7 +224,19 @@ function ProfileBody({ currentUser, onSaveProfile, profileError, onEditProfile }
             })}
           </div>
         </Field>
-        <p className="text-xs text-fg-faint">Profilkép feltöltése vagy kép URL: <button type="button" onClick={onEditProfile} className={cx('text-accent-ice font-semibold hover:underline rounded', FOCUS)}>Profil szerkesztése</button></p>
+        {shown('Saját profilkép · kép URL', ['Profilkép', 'Kép URL']) && (
+          <form onSubmit={submitUrl}>
+            <label htmlFor="settings-avatar-url"><FieldLabel>Saját profilkép · kép URL</FieldLabel></label>
+            <div className="flex gap-2">
+              <div className="flex-1 flex items-center h-11 rounded-xl bg-surface-2 border border-line focus-within:border-glow">
+                <Link className="w-4 h-4 ml-3.5 text-fg-muted" aria-hidden="true" />
+                <input id="settings-avatar-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} autoComplete="off" placeholder="Vagy illessz be egy kép URL-t..."
+                  className="flex-1 min-w-0 h-full bg-transparent px-3 text-sm font-medium text-fg placeholder:text-fg-faint outline-none" />
+              </div>
+              {urlDirty && <Button type="submit"><Check className="w-4 h-4" aria-hidden="true" />Mentés</Button>}
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
@@ -238,13 +258,13 @@ function ThemeTile({ theme, active, onSelect }: { theme: Theme; active: boolean;
         ? 'border-glow bg-surface-2/80 shadow-[0_0_0_1px_rgb(var(--border-glow)/0.5),0_10px_30px_-8px_rgb(var(--accent-blue)/0.7)]'
         : 'border-line bg-surface-1/60 hover:border-glow/60')}>
       {/* Theme data, not UI color: the tile is painted from the theme's own preview palette. */}
-      <span className="flex gap-2.5 h-[84px] rounded-xl p-3 overflow-hidden" style={{ background: `linear-gradient(135deg, ${surface}, ${bg})` }} aria-hidden="true">
-        <span className="flex flex-col justify-center gap-1.5">{[a1, a2, a3].map((c) => <span key={c} className="w-2.5 h-2.5 rounded-full" style={{ background: c }} />)}</span>
-        <span className="flex-1 flex flex-col justify-center gap-1.5">
+      <span className="flex gap-3 h-[100px] rounded-xl p-3.5 overflow-hidden" style={{ background: `linear-gradient(135deg, ${surface}, ${bg})` }} aria-hidden="true">
+        <span className="flex flex-col justify-center gap-2">{[a1, a2, a3].map((c) => <span key={c} className="w-3 h-3 rounded-full" style={{ background: c }} />)}</span>
+        <span className="flex-1 flex flex-col justify-center gap-2">
           <span className="h-1.5 w-4/5 rounded-full" style={{ background: `${a1}88` }} />
           <span className="h-1.5 w-3/5 rounded-full" style={{ background: `${a2}55` }} />
           <span className="h-1.5 w-11/12 rounded-full" style={{ background: `${a3}55` }} />
-          <span className="h-3 w-1/2 rounded-full mt-1" style={{ background: `linear-gradient(90deg, ${a1}, ${a2})` }} />
+          <span className="h-3.5 w-1/2 rounded-full mt-1.5" style={{ background: `linear-gradient(90deg, ${a1}, ${a2})` }} />
         </span>
       </span>
       <span className="flex items-center justify-between gap-2 px-1 pt-2 pb-0.5">
@@ -259,14 +279,14 @@ function ThemeRow({ theme, active, onSelect }: { theme: Theme; active: boolean; 
   const [bg, surface, a1, a2, a3] = theme.preview;
   return (
     <button type="button" role="radio" aria-checked={active} tabIndex={active ? 0 : -1} onClick={onSelect}
-      className={cx('w-full flex items-center gap-3 p-2.5 rounded-2xl border text-left transition', FOCUS, active
+      className={cx('w-full flex items-center gap-3 px-2.5 py-2 rounded-[14px] border text-left transition', FOCUS, active
         ? 'border-glow bg-surface-2/80 shadow-[0_8px_26px_-8px_rgb(var(--accent-blue)/0.7)]' : 'border-line bg-surface-1/60')}>
       <span className="flex items-center justify-center w-[52px] h-9 rounded-xl" style={{ background: `linear-gradient(135deg, ${surface}, ${bg})` }} aria-hidden="true">
         <span className="w-5 h-5 rounded-full" style={{ background: `linear-gradient(135deg, ${a1}, ${a2})`, boxShadow: `0 0 12px ${a1}99` }} />
       </span>
       <span className={cx('flex-1 text-[15px]', active ? 'font-bold text-fg' : 'font-medium text-fg-muted')}>{theme.label}</span>
       <Dots colors={[a1, a2, a3]} />
-      <span className={cx('flex items-center justify-center w-5 h-5 rounded-full border-2', active ? 'border-accent-ice bg-accent-ice' : 'border-fg-faint')}>
+      <span className={cx('flex items-center justify-center w-5 h-5 ml-1 rounded-full border-2', active ? 'border-fg bg-fg' : 'border-fg-faint')}>
         {active && <span className="w-2 h-2 rounded-full bg-accent-blue" />}
       </span>
     </button>
@@ -275,16 +295,16 @@ function ThemeRow({ theme, active, onSelect }: { theme: Theme; active: boolean; 
 
 function AppearanceBody() {
   const { flash, mobile } = useContext(SettingsCtx);
+  const shown = useShown();
   const current = useTheme();
   const pick = (id: ThemeId) => { setTheme(id); flash(); };
   const Item = mobile ? ThemeRow : ThemeTile;
+  if (!shown('Téma', THEMES.map((t) => t.label))) return null;
   return (
-    <Field label="Téma" terms={THEMES.map((t) => t.label)}>
-      <div role="radiogroup" aria-label="Téma" onKeyDown={(e) => radioKeys(e, THEME_IDS, current, pick)}
-        className={mobile ? 'space-y-2' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'}>
-        {THEMES.map((t) => <Item key={t.id} theme={t} active={t.id === current} onSelect={() => pick(t.id)} />)}
-      </div>
-    </Field>
+    <div role="radiogroup" aria-label="Téma" onKeyDown={(e) => radioKeys(e, THEME_IDS, current, pick)}
+      className={mobile ? 'space-y-2.5' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'}>
+      {THEMES.map((t) => <Item key={t.id} theme={t} active={t.id === current} onSelect={() => pick(t.id)} />)}
+    </div>
   );
 }
 
@@ -333,6 +353,7 @@ function AudioBody({ callApi }: SettingsPageProps) {
               <p className="text-xs text-fg-muted">Ez a böngésző nem támogatja a hangkimenet választását – a rendszer alapértelmezett kimenete szól.</p>
             )}
           </Field>
+          <Field label="Bemeneti szint"><InputMeter inCall={inCall} /></Field>
         </div>
         <Field label="Hangfeldolgozás" terms={PROCESSING}>
           <Row label="Zajszűrés" hint={HINTS.noiseSuppression}>
@@ -367,6 +388,23 @@ function AudioBody({ callApi }: SettingsPageProps) {
           })}
         </div>
       </Field>
+    </div>
+  );
+}
+
+const METER_BARS = 30;
+
+/** Own-mic level of the running DM call (the call's meter); idle outside a call. */
+function InputMeter({ inCall }: { inCall: boolean }) {
+  const lit = Math.round(useCallLevels().local * METER_BARS);
+  return (
+    <div>
+      <div className="flex gap-[3px] h-4" role="meter" aria-label="Bemeneti szint" aria-valuemin={0} aria-valuemax={METER_BARS} aria-valuenow={lit}>
+        {Array.from({ length: METER_BARS }, (_, i) => (
+          <span key={i} className={cx('flex-1 max-w-[7px] rounded-[2px] transition-colors', i < lit ? (i < METER_BARS * 0.5 ? 'bg-accent-blue' : 'bg-accent-cyan') : 'bg-surface-3')} />
+        ))}
+      </div>
+      {!inCall && <p className="text-[11px] text-fg-faint mt-1.5">Hívás közben mutatja a mikrofonod szintjét.</p>}
     </div>
   );
 }
@@ -432,11 +470,32 @@ function NotificationsBody() {
 
 // ---- Network ----
 
-function NetworkBody({ onOpenSpeedTest }: SettingsPageProps) {
+function Stat({ label, value, unit, tone }: { label: string; value: number; unit: string; tone: string }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-      <p className="text-sm text-fg-muted">A mérés eredménye (ping, letöltés, feltöltés) a sebességteszt ablakában és a taglistában látszik.</p>
-      <Button onClick={onOpenSpeedTest} className="shrink-0"><ArrowRight className="w-4 h-4" aria-hidden="true" />Sebességteszt indítása</Button>
+    <div className="flex-1 min-w-[120px] rounded-2xl bg-surface-1/70 border border-line px-4 py-3.5">
+      <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-fg-faint">{label}</div>
+      <div className="mt-1 flex items-baseline gap-1.5"><span className={cx('text-[28px] font-extrabold leading-none tabular-nums', tone)}>{value}</span><span className="text-xs text-fg-muted">{unit}</span></div>
+    </div>
+  );
+}
+
+function NetworkBody({ onOpenSpeedTest, lastSpeedTest: r }: SettingsPageProps) {
+  const { mobile } = useContext(SettingsCtx);
+  return (
+    <div className={cx('flex flex-col gap-4', !mobile && 'sm:flex-row sm:items-center')}>
+      {r ? (
+        <div className="flex-1 flex flex-wrap gap-3">
+          <Stat label="Ping" value={Math.round(r.ping)} unit="ms" tone="text-online" />
+          <Stat label="Letöltés" value={Math.round(r.download)} unit="Mbit/s" tone="text-accent-cyan" />
+          <Stat label="Feltöltés" value={Math.round(r.upload)} unit="Mbit/s" tone="text-fg" />
+        </div>
+      ) : (
+        <p className="flex-1 text-sm text-fg-muted">Még nincs mérés. Az eredmény (ping, letöltés, feltöltés) itt és a taglistában is megjelenik.</p>
+      )}
+      <div className="shrink-0 flex flex-col items-stretch sm:items-end gap-1.5">
+        <Button onClick={onOpenSpeedTest}><ArrowRight className="w-4 h-4" aria-hidden="true" />Sebességteszt indítása</Button>
+        {r && <span className="text-[11px] text-fg-faint text-right">Utolsó mérés: {ago(r.testedAt)}</span>}
+      </div>
     </div>
   );
 }
