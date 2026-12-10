@@ -8,7 +8,7 @@ type ButtonKind = 'primary' | 'glass' | 'danger';
 const BUTTON: Record<ButtonKind, string> = {
   primary: 'bg-accent-grad text-on-accent shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] hover:brightness-110',
   glass: 'bg-surface-2/70 text-fg border border-white/10 backdrop-blur hover:bg-surface-3/80',
-  danger: 'bg-danger text-white shadow-[0_6px_20px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110'
+  danger: 'bg-danger text-on-accent shadow-[0_6px_20px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110'
 };
 
 export function Button({ kind = 'primary', className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: ButtonKind }) {

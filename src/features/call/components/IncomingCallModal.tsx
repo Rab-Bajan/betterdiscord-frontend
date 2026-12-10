@@ -70,7 +70,7 @@ export default function IncomingCallModal({ call, onAccept, onDecline }: Incomin
                 type="button"
                 onClick={onDecline}
                 aria-label="Hívás elutasítása"
-                className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 hover:scale-105"
+                className="w-16 h-16 rounded-full flex items-center justify-center text-on-accent transition active:scale-90 hover:scale-105"
                 style={{ background: 'rgb(var(--status-danger))', boxShadow: '0 10px 28px -6px rgb(var(--status-danger)/0.6)' }}
               >
                 <PhoneOff className="w-7 h-7" />
@@ -82,7 +82,7 @@ export default function IncomingCallModal({ call, onAccept, onDecline }: Incomin
                 type="button"
                 onClick={onAccept}
                 aria-label="Hívás fogadása"
-                className="w-16 h-16 rounded-full flex items-center justify-center text-white transition active:scale-90 hover:scale-105"
+                className="w-16 h-16 rounded-full flex items-center justify-center text-void transition active:scale-90 hover:scale-105"
                 style={{ background: 'rgb(var(--status-online))', boxShadow: '0 10px 28px -6px rgb(var(--status-online)/0.6)' }}
               >
                 <Phone className="w-7 h-7" />

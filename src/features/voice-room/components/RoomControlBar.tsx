@@ -101,24 +101,28 @@ export default function RoomControlBar({
           onClick={onToggleMute}
           title={isMuted ? 'Mikrofon bekapcsolása' : 'Mikrofon némítása'}
           tone={isMuted ? 'danger' : 'active'}
+          pressed={isMuted}
           icon={isMuted ? <MicOff className={ico} /> : <Mic className={ico} />}
         />
         <ControlButton
           onClick={onToggleDeafen}
           title={isDeafened ? 'Süketítés feloldása' : 'Süketítés'}
           tone={isDeafened ? 'danger' : 'rest'}
+          pressed={isDeafened}
           icon={<Headphones className={ico} />}
         />
         <ControlButton
           onClick={onToggleCamera}
           title={isCameraOn ? 'Kamera kikapcsolása' : 'Kamera bekapcsolása'}
           tone={isCameraOn ? 'active' : 'rest'}
+          pressed={isCameraOn}
           icon={isCameraOn ? <Video className={ico} /> : <VideoOff className={ico} />}
         />
         <ControlButton
           onClick={onToggleScreenShare}
           title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása (Go Live)'}
           tone={isScreenSharing ? 'active' : 'rest'}
+          pressed={isScreenSharing}
           icon={isScreenSharing ? <MonitorOff className={ico} /> : <Monitor className={ico} />}
         />
         <Divider />
@@ -171,7 +175,7 @@ export default function RoomControlBar({
           type="button"
           onClick={onDisconnect}
           title="Kapcsolat bontása (Kilépés)"
-          className="flex items-center justify-center gap-2 h-11 sm:h-[52px] px-3 sm:px-5 rounded-2xl bg-danger text-white font-semibold text-sm shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110 transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow"
+          className="flex items-center justify-center gap-2 h-11 sm:h-[52px] px-3 sm:px-5 rounded-2xl bg-danger text-on-accent font-semibold text-sm shadow-[0_8px_24px_-6px_rgb(var(--status-danger)/0.6)] hover:brightness-110 transition flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow"
         >
           <PhoneOff className={ico} />
           <span className="hidden sm:inline">Kilépés</span>

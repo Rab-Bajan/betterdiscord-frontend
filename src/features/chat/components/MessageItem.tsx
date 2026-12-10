@@ -74,7 +74,7 @@ export default function MessageItem({
       )}
 
       {/* Avatar */}
-      <Avatar username={authorName} avatarUrl={authorAvatarUrl} avatarColor={authorAvatarColor} size="md" className="mt-0.5" />
+      <Avatar username={authorName} avatarUrl={authorAvatarUrl} avatarColor={msg.avatarColor || msg.senderAvatarColor} size="md" className="mt-0.5" />
 
       {/* Message Content */}
       <div className="flex-1 min-w-0">

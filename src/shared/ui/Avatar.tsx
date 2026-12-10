@@ -69,7 +69,7 @@ export default function Avatar({
       title={title ?? username ?? undefined}
     >
       <span
-        className="flex items-center justify-center w-full h-full flex-shrink-0 aspect-square rounded-full overflow-hidden text-white font-bold select-none"
+        className={`flex items-center justify-center w-full h-full flex-shrink-0 aspect-square rounded-full overflow-hidden font-bold select-none ${avatarColor ? 'text-white' : 'text-on-accent'}`}
         style={{
           backgroundColor: avatarColor || 'rgb(var(--accent-blue))',
           fontSize: px ? Math.max(9, Math.round(px * 0.42)) : undefined,
