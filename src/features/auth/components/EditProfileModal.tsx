@@ -99,13 +99,13 @@ export default function EditProfileModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-safe pb-safe bg-black/60 backdrop-blur-md select-none">
       <div 
-        className="w-full max-w-lg bg-ground border border-accent-blue/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="w-full max-w-lg bg-surface-1/85 backdrop-blur-xl border border-white/[0.08] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
         style={{ boxShadow: '0 25px 60px rgb(var(--bg-void)/0.8), 0 0 35px rgb(var(--accent-blue)/0.2)' }}
       >
         {/* Fejléc */}
-        <div className="px-4 sm:px-6 py-4 border-b border-accent-blue/20 flex items-center justify-between bg-surface-1">
+        <div className="px-4 sm:px-6 py-4 border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg flex-shrink-0 bg-gradient-to-tr from-accent-blue to-accent-cyan flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg flex-shrink-0 bg-accent-grad flex items-center justify-center text-on-accent">
               <User className="w-4 h-4" />
             </div>
             <div>
@@ -116,7 +116,7 @@ export default function EditProfileModal({
           <button
             onClick={onClose}
             title="Bezárás"
-            className="p-2 rounded-xl flex-shrink-0 text-fg-muted hover:text-white hover:bg-surface-2 transition cursor-pointer"
+            className="p-2 rounded-xl flex-shrink-0 text-fg-muted hover:text-fg hover:bg-surface-2 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -132,7 +132,7 @@ export default function EditProfileModal({
           )}
 
           {/* Profil Előnézet Kártya */}
-          <div className="p-3 sm:p-4 rounded-xl bg-surface-1 border border-accent-blue/20 flex items-center gap-3 sm:gap-4">
+          <div className="p-3 sm:p-4 rounded-xl bg-surface-2/50 border border-line flex items-center gap-3 sm:gap-4">
             <div className="relative group flex-shrink-0">
               {!avatarUrl && selectedEmoji ? (
                 <div
@@ -186,7 +186,7 @@ export default function EditProfileModal({
                 setLocalError('');
               }}
               placeholder="Pl. Alex, Bence..."
-              className="w-full px-4 py-2.5 rounded-xl bg-ground border border-accent-blue/30 focus:border-accent-blue outline-none text-sm text-fg font-medium transition"
+              className="w-full px-4 py-2.5 rounded-xl bg-surface-2/70 border border-white/10 focus:border-accent-blue outline-none text-sm text-fg font-medium transition"
             />
           </div>
 
@@ -280,7 +280,7 @@ export default function EditProfileModal({
                     if (e.target.value) setSelectedEmoji('');
                   }}
                   placeholder="Vagy illessz be egy kép URL-t..."
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-ground border border-accent-blue/20 focus:border-accent-blue outline-none text-xs text-fg transition"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-surface-2/70 border border-white/10 focus:border-accent-blue outline-none text-xs text-fg transition"
                 />
                 <LinkIcon className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-3" />
               </div>
@@ -301,17 +301,17 @@ export default function EditProfileModal({
           </div>
 
           {/* Gombok */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-accent-blue/20">
+          <div className="pt-2 flex items-center justify-end gap-3 border-t border-line">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-white transition cursor-pointer"
+              className="px-4 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-fg transition cursor-pointer"
             >
               Mégse
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 min-h-[40px] rounded-xl text-xs font-bold bg-gradient-to-r from-accent-blue to-accent-cyan hover:brightness-110 text-white shadow-lg transition cursor-pointer"
+              className="px-6 py-2.5 min-h-[40px] rounded-xl text-xs font-bold bg-accent-grad hover:brightness-110 text-on-accent shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] transition cursor-pointer"
             >
               Módosítások mentése
             </button>

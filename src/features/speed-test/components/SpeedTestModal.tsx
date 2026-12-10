@@ -96,9 +96,9 @@ export default function SpeedTestModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 pt-safe pb-safe select-none bg-black/60 backdrop-blur-md">
-      <div className="rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]" style={{ background: 'rgb(var(--bg-base))', border: '1px solid rgb(var(--accent-blue)/0.25)', boxShadow: '0 12px 40px rgba(0, 0, 0, 0.7)' }}>
+      <div className="rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh] bg-surface-1/90 backdrop-blur-xl border border-white/[0.08]">
         {/* Modal Fejléc */}
-        <div className="min-h-[56px] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 flex-shrink-0" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)', background: 'rgb(var(--bg-base))' }}>
+        <div className="min-h-[56px] px-4 sm:px-6 py-2 flex items-center justify-between gap-2 flex-shrink-0" style={{ borderBottom: '1px solid rgb(255 255 255/0.08)', background: 'rgb(var(--bg-base))' }}>
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--accent-blue))' }}>
               <Activity className="w-5 h-5 animate-pulse" />
@@ -126,7 +126,7 @@ export default function SpeedTestModal({
         </div>
 
         {/* Fülek (Tabs) */}
-        <div className="flex px-4 sm:px-6 pt-2 flex-shrink-0 gap-4 overflow-x-auto scrollbar-none" style={{ background: 'rgb(var(--bg-void)/0.5)', borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
+        <div className="flex px-4 sm:px-6 pt-2 flex-shrink-0 gap-4 overflow-x-auto scrollbar-none" style={{ background: 'rgb(var(--bg-void)/0.5)', borderBottom: '1px solid rgb(255 255 255/0.08)' }}>
           <button
             onClick={() => setActiveTab('test')}
             className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap"
@@ -205,7 +205,7 @@ export default function SpeedTestModal({
                   <span className="text-[10px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1" style={{ color: 'rgb(var(--text-muted))' }}>
                     <Clock className="w-3 h-3" /> JITTER
                   </span>
-                  <span className="text-base font-bold text-white">
+                  <span className="text-base font-bold text-fg">
                     {jitterResult !== null ? `${jitterResult} ms` : '—'}
                   </span>
                 </div>
@@ -239,7 +239,7 @@ export default function SpeedTestModal({
                   type="button"
                   onClick={runSpeedTest}
                   disabled={testState !== 'idle' && testState !== 'completed'}
-                  className="flex-1 py-3 px-4 rounded-xl text-white font-semibold text-sm transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex-1 py-3 px-4 rounded-xl text-on-accent font-semibold text-sm transition-all shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
                   style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))', boxShadow: '0 4px 20px rgb(var(--accent-blue)/0.35)' }}
                 >
                   {testState === 'completed' ? (
