@@ -57,7 +57,7 @@ export const SECTIONS: readonly SectionDef[] = [
     terms: ['Felhasználónév', 'Profil szín', 'Profil szerkesztése', 'Profilkép'] },
   { id: 'appearance', label: 'Megjelenés', group: 'Alkalmazás', icon: Sparkles, subtitle: 'Válassz témát — az egész alkalmazás átszíneződik, beleértve a játékokat is.',
     terms: ['Téma', ...THEMES.map((t) => t.label)] },
-  { id: 'audio', label: 'Hang és hívás', group: 'Alkalmazás', icon: Mic, subtitle: 'Eszközök, hangfeldolgozás és hangminőség a hang- és DM-hívásokhoz.',
+  { id: 'audio', label: 'Hang és hívás', group: 'Alkalmazás', icon: Mic, subtitle: 'Eszközök, hangfeldolgozás és hangminőség a DM-hívásokhoz (a hangszobák saját beállítást használnak).',
     terms: ['Mikrofon', 'Kimenet', 'Hangfeldolgozás', ...PROCESSING, 'Hangminőség', ...Object.values(QUALITY_PRESETS).map((p) => p.label)] },
   { id: 'notifications', label: 'Értesítések és csengőhang', mobileLabel: 'Csengőhang', group: 'Alkalmazás', icon: Bell,
     subtitle: 'Hívás-hangok, hangerő és a bejövő hívások csengőhangja.',

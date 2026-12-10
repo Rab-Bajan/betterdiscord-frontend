@@ -10,7 +10,7 @@ export default function AutoplayBanner({ onUnlock }: AutoplayBannerProps) {
   return (
     <div
       onClick={onUnlock}
-      className="px-4 py-2 pt-safe flex items-center justify-between gap-3 text-xs font-bold cursor-pointer transition shadow-md z-50 flex-shrink-0 animate-bounce select-none text-white"
+      className="px-4 py-2 pt-safe flex items-center justify-between gap-3 text-xs font-bold cursor-pointer transition shadow-md z-50 flex-shrink-0 animate-bounce select-none text-on-accent"
       style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
     >
       <div className="flex items-center gap-2 min-w-0">

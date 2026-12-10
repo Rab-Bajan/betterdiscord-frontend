@@ -56,6 +56,16 @@ export default function SettingsPage(props: SettingsPageProps) {
   // Esc: back to the list from a mobile detail view, otherwise close.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const box = dialogRef.current;
+      // Tab trap; skipped while a modal on top (profile, speed test, admin) owns focus.
+      if (e.key === 'Tab' && box && (box.contains(document.activeElement) || document.activeElement === document.body)) {
+        const f = box.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])');
+        const first = f[0], last = f[f.length - 1];
+        if (!first || !last) return;
+        const a = document.activeElement;
+        if (e.shiftKey ? a === first || a === box : a === last) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+        return;
+      }
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (!desktop && view) setView(null);
       else onClose();

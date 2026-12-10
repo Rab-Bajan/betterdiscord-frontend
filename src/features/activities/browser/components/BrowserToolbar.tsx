@@ -131,7 +131,7 @@ export default function BrowserToolbar({
               className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
                 background: session.controlMode === 'free' ? 'rgb(var(--accent-blue))' : 'transparent',
-                color: session.controlMode === 'free' ? 'white' : 'rgb(var(--text-muted))'
+                color: session.controlMode === 'free' ? 'rgb(var(--on-accent))' : 'rgb(var(--text-muted))'
               }}
             >
               <Users className="w-3.5 h-3.5" />
@@ -143,7 +143,7 @@ export default function BrowserToolbar({
               className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition"
               style={{
                 background: session.controlMode === 'controller' ? 'rgb(var(--accent-cyan))' : 'transparent',
-                color: session.controlMode === 'controller' ? 'white' : 'rgb(var(--text-muted))'
+                color: session.controlMode === 'controller' ? 'rgb(var(--on-accent))' : 'rgb(var(--text-muted))'
               }}
             >
               <Gamepad2 className="w-3.5 h-3.5" />

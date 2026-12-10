@@ -317,7 +317,7 @@ export default function App() {
               onOpenSpeedTest={openSpeedTest}
               onOpenAdmin={currentUser?.isAdmin ? () => setIsAdminOpen(true) : undefined}
               onLogout={() => { setSettingsOpen(false); handleLogout(); }}
-              onClose={() => setSettingsOpen(false)}
+              onClose={() => { if (!auth.isProfileModalOpen && !speedTest.isOpen && !isAdminOpen) setSettingsOpen(false); }}
             />
           </Suspense>
         )}
