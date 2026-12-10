@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wifi, PhoneOff, Maximize2, Monitor, MonitorOff } from 'lucide-react';
+import { Activity, PhoneOff, Monitor, MonitorOff } from 'lucide-react';
 
 interface VoiceConnectedBarProps {
   channelName: string | undefined;
@@ -19,41 +19,31 @@ export default function VoiceConnectedBar({
   if (!channelName) return null;
 
   return (
-    <div className="px-3 py-2 flex items-center justify-between text-xs select-none rounded-none border-x-0 border-b-0 bg-surface-1/55 border border-online/25 backdrop-blur-xl">
+    <div className="mx-2 my-2 p-2 flex items-center justify-between gap-1 text-xs select-none rounded-2xl bg-online/10 border border-online/30 backdrop-blur-xl">
       <div
         onClick={onOpenVoiceView}
-        className="flex items-center gap-2 cursor-pointer group flex-1 min-w-0 mr-2"
+        className="flex items-center gap-2 cursor-pointer group flex-1 min-w-0"
         title="Hang szoba megnyitása"
       >
-        <div className="w-2.5 h-2.5 rounded-full flex-shrink-0 animate-pulse bg-online" />
-        <div className="min-w-0 flex-1">
-          <div className="font-semibold flex items-center gap-1 leading-tight group-hover:underline text-online">
-            <span>Hang csatlakoztatva</span>
-            <Maximize2 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
-          <div className="text-[11px] flex items-center gap-1.5 min-w-0 text-fg-muted">
-            <Wifi className="w-3 h-3 text-online" />
-            <span className="truncate" title={channelName}>{channelName}</span>
-            <span className="hidden sm:inline whitespace-nowrap text-fg-faint">• RTC Csatlakozva</span>
-          </div>
+        <Activity className="w-5 h-5 flex-shrink-0 text-online animate-pulse" />
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="font-semibold truncate text-online group-hover:underline">Hang csatlakoztatva</div>
+          <div className="text-[11px] truncate text-fg-muted" title={channelName}>{channelName}</div>
         </div>
       </div>
 
       <div className="flex items-center gap-1 flex-shrink-0">
-        {/* Screen share button */}
         <button
           onClick={onToggleScreenShare}
           title={isScreenSharing ? 'Képernyőmegosztás leállítása' : 'Képernyő megosztása'}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center transition ${isScreenSharing ? 'bg-accent-grad text-on-accent' : 'text-fg-muted hover:bg-accent-blue/15 hover:text-fg'}`}
+          className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${isScreenSharing ? 'bg-accent-grad text-on-accent' : 'text-fg-muted hover:bg-accent-blue/15 hover:text-fg'}`}
         >
           {isScreenSharing ? <MonitorOff className="w-4 h-4" /> : <Monitor className="w-4 h-4" />}
         </button>
-
-        {/* Disconnect button */}
         <button
           onClick={onDisconnect}
           title="Kapcsolat bontása (Kilépés a hangból)"
-          className="w-9 h-9 rounded-xl flex items-center justify-center transition text-fg-muted hover:bg-danger/15 hover:text-danger"
+          className="w-8 h-8 rounded-xl flex items-center justify-center transition bg-danger/15 border border-danger/40 text-danger hover:bg-danger/25"
         >
           <PhoneOff className="w-4 h-4" />
         </button>
