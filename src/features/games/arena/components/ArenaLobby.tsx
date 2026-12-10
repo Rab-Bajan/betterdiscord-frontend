@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, Loader2, Shield, Swords, Zap } from 'lucide-react';
 import type { ArenaSocket } from '../lib/GameRpc';
 import { card } from '../lib/arenaLabels';
+import { GameHubShell, GameHubHeader, HubGrid, HubCard } from '../../hub/components/GameHub';
 import type { ArenaProfile, Catalog, Lobby } from '../types';
 
 interface ArenaLobbyProps {
@@ -28,19 +29,16 @@ export default function ArenaLobby({ lobby, catalog, socket, profile, error, not
   const isCountdown = lobby.phase === 'countdown';
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 sm:p-5">
-      <div className="max-w-4xl mx-auto space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-black text-white tracking-wide">SUDS WAR</h1>
-            <p className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>A hangkapcsolat játék közben is megmarad.</p>
-          </div>
-          <div className="flex items-center gap-2 text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
-            {profile ? <span className="font-semibold" style={{ color: 'rgb(var(--status-online))' }}>{profile.level}. szint · {profile.xp} XP · {profile.wins} győzelem</span> : <span>Vendégként nem gyűjtesz jutalmat</span>}
-          </div>
-        </div>
+    <GameHubShell>
+        <GameHubHeader
+          icon={<Swords className="w-6 h-6" />}
+          title="SUDS WAR"
+          subtitle={profile ? `${profile.level}. szint · ${profile.xp} XP · ${profile.wins} győzelem` : 'Vendégként nem gyűjtesz jutalmat · a hangkapcsolat játék közben is megmarad'}
+          players={lobby.players.length}
+          status={isCountdown ? { label: 'Visszaszámlálás', tone: 'warn' } : lobby.phase === 'playing' ? { label: 'Játékban', tone: 'danger' } : { label: 'Lobbi', tone: 'online' }}
+        />
 
-        <div className="rounded-2xl p-3 space-y-2" style={card}>
+        <div className="rounded-2xl p-4 space-y-3 bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span style={{ color: 'rgb(var(--text-muted))' }}>Lobbi:</span>
             <button type="button" onClick={() => onSwitchLobby(null)} className="px-2 py-1 rounded-lg font-bold text-white" style={{ background: !lobby.channelId.includes(':') ? 'rgb(var(--accent-blue))' : 'rgb(var(--surface-2))' }}>Hangszoba</button>
@@ -52,13 +50,12 @@ export default function ArenaLobby({ lobby, catalog, socket, profile, error, not
             <button type="button" onClick={() => { const code = window.prompt('Privát lobbi kódja'); if (code) onSwitchLobby(`private:${code.trim().toUpperCase()}`); }} className="px-2 py-1 rounded-lg font-bold text-white" style={{ background: 'rgb(var(--surface-2))' }}>Belépés kóddal</button>
             {lobby.channelId.startsWith('private:') && <span className="font-mono font-bold text-white select-text">Kód: {lobby.channelId.slice(8)}</span>}
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <HubGrid>
             {catalog.modes.map((m) => (
-              <button key={m.id} type="button" disabled={!canChangeMode} onClick={() => setMode(m.id)} className="px-2 py-1.5 rounded-xl text-xs font-bold text-left disabled:opacity-50" style={{ background: lobby.mode === m.id ? 'rgb(var(--accent-blue)/0.35)' : 'rgb(var(--surface-2))', border: `1px solid ${lobby.mode === m.id ? 'rgb(var(--accent-blue))' : 'transparent'}`, color: '#fff' }}>
-                {m.name}<span className="block text-[10px] font-medium" style={{ color: 'rgb(var(--text-muted))' }}>{m.min}–{m.max} játékos</span>
-              </button>
+              <HubCard key={m.id} title={m.name} desc={`${m.min}–${m.max} játékos`} active={lobby.mode === m.id}
+                onClick={() => setMode(m.id)} disabled={!canChangeMode} footer={lobby.mode === m.id ? 'Kiválasztva' : 'Megnyitás'} />
             ))}
-          </div>
+          </HubGrid>
           <p className="text-xs" style={{ color: 'rgb(var(--text-primary))' }}>{lobby.battle ? `Területi csata: ${lobby.battle.territory}` : currentMode?.description}</p>
           {canChangeMode && lobby.mode === 'boss' && (
             <div className="flex gap-2 text-xs">
@@ -118,7 +115,6 @@ export default function ArenaLobby({ lobby, catalog, socket, profile, error, not
             {isCountdown ? 'A meccs mindjárt indul...' : me.ready ? 'Kész! (kattints a visszavonáshoz)' : 'Készen állok'}
           </button>
         )}
-      </div>
-    </div>
+    </GameHubShell>
   );
 }
