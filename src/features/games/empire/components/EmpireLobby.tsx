@@ -33,7 +33,7 @@ const defaultMapSize = (players: number | undefined): string => ((players ?? 0) 
 function MapSizePicker({ value, onChange }: { value: string; onChange: (id: string) => void }): JSX.Element {
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-xs" style={{ color: '#999BBE' }}>Térkép mérete:</span>
+      <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Térkép mérete:</span>
       {MAP_SIZES.map((x) => (
         <Pill key={x.id} active={value === x.id} onClick={() => onChange(x.id)}>
           <span title={`${x.tiles}×${x.tiles} mező`}>{x.label}</span>
@@ -60,7 +60,7 @@ function Pill({ active, onClick, children, disabled }: PillProps): JSX.Element {
       onClick={onClick}
       disabled={disabled}
       className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all enabled:hover:brightness-125 disabled:opacity-40"
-      style={{ background: active ? 'linear-gradient(135deg,#7655F5,#536CFF)' : '#1B2040', color: active ? '#fff' : '#c9cdea', border: '1px solid rgba(125,105,255,0.25)' }}
+      style={{ background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))', color: active ? '#fff' : '#c9cdea', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
     >
       {children}
     </button>
@@ -70,8 +70,8 @@ function Pill({ active, onClick, children, disabled }: PillProps): JSX.Element {
 function PlayerDots({ players = [], max }: { players?: readonly SummaryPlayer[] | undefined; max: number | undefined }): JSX.Element {
   return (
     <span className="inline-flex items-center gap-1">
-      {players.map((p) => <span key={p.idx} title={p.name} className="w-2.5 h-2.5 rounded-full" style={{ background: typeof p.color === 'string' ? p.color : '#999BBE', opacity: p.connected === false ? 0.4 : 1 }} />)}
-      <span className="text-[11px] ml-1" style={{ color: '#999BBE' }}>{players.length}/{max}</span>
+      {players.map((p) => <span key={p.idx} title={p.name} className="w-2.5 h-2.5 rounded-full" style={{ background: typeof p.color === 'string' ? p.color : 'rgb(var(--text-muted))', opacity: p.connected === false ? 0.4 : 1 }} />)}
+      <span className="text-[11px] ml-1" style={{ color: 'rgb(var(--text-muted))' }}>{players.length}/{max}</span>
     </span>
   );
 }
@@ -89,12 +89,12 @@ interface MatchCardProps {
 function MatchCard({ match, onJoin, busy, highlight }: MatchCardProps): JSX.Element {
   const full = match.status === 'lobby' && match.players !== undefined && match.maxPlayers !== undefined && match.players.length >= match.maxPlayers;
   return (
-    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all hover:-translate-y-0.5" style={{ background: '#151832', border: `1px solid ${highlight ? 'rgba(40,201,151,0.55)' : 'rgba(125,105,255,0.18)'}` }}>
+    <div className="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all hover:-translate-y-0.5" style={{ background: 'rgb(var(--surface-1))', border: `1px solid ${highlight ? 'rgba(40,201,151,0.55)' : 'rgb(var(--accent-blue)/0.18)'}` }}>
       <div className="min-w-0 flex-1">
         <div className="font-bold text-sm truncate">{match.name || 'Névtelen meccs'}</div>
-        <div className="text-[11px] flex flex-wrap gap-x-2" style={{ color: '#999BBE' }}>
+        <div className="text-[11px] flex flex-wrap gap-x-2" style={{ color: 'rgb(var(--text-muted))' }}>
           <span>{MODE_HU[match.mode ?? ''] || match.mode}</span>
-          <span style={{ color: match.status === 'playing' ? '#28C997' : '#f5b041' }}>{STATUS_HU[match.status ?? ''] || match.status}</span>
+          <span style={{ color: match.status === 'playing' ? 'rgb(var(--status-online))' : 'rgb(var(--status-warn))' }}>{STATUS_HU[match.status ?? ''] || match.status}</span>
           {match.difficulty && <span>MI: {DIFF_HU[match.difficulty] || match.difficulty}</span>}
           {match.mapSize && <span>Térkép: {MAP_HU[match.mapSize] || match.mapSize}</span>}
           {hostName(match) && <span>Házigazda: {hostName(match)}</span>}
@@ -105,7 +105,7 @@ function MatchCard({ match, onJoin, busy, highlight }: MatchCardProps): JSX.Elem
         onClick={() => onJoin(match.roomId)}
         disabled={busy || full || match.status === 'ended'}
         className="px-3.5 py-1.5 rounded-xl text-xs font-bold transition enabled:hover:brightness-110 enabled:active:scale-95 disabled:opacity-40"
-        style={{ background: 'linear-gradient(135deg,#28C997,#1fa57c)', color: '#06281f' }}
+        style={{ background: 'linear-gradient(135deg,rgb(var(--status-online)),#1fa57c)', color: '#06281f' }}
       >
         {full ? 'Megtelt' : match.status === 'playing' ? 'Belépés' : 'Csatlakozás'}
       </button>
@@ -117,7 +117,7 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
   const summary = m.current?.summary;
   const [fill, setFill] = useState(true);
   const [difficulty, setDifficulty] = useState('medium');
-  if (!summary) return <div className="p-6 text-sm" style={{ color: '#999BBE' }}>Szoba betöltése...</div>;
+  if (!summary) return <div className="p-6 text-sm" style={{ color: 'rgb(var(--text-muted))' }}>Szoba betöltése...</div>;
   const me = currentUser?.username;
   const host = summary.host;
   const isHost = hostName(summary) === me;
@@ -126,24 +126,24 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
       <div className="flex items-center justify-between mb-3">
         <div>
           <div className="font-black text-lg">{summary.name || 'MiskolcEmpire szoba'}</div>
-          <div className="text-xs" style={{ color: '#999BBE' }}>{MODE_HU[summary.mode ?? ''] || summary.mode} · {summary.players?.length}/{summary.maxPlayers} játékos · {MAP_HU[summary.mapSize || defaultMapSize(summary.maxPlayers)]} térkép</div>
+          <div className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>{MODE_HU[summary.mode ?? ''] || summary.mode} · {summary.players?.length}/{summary.maxPlayers} játékos · {MAP_HU[summary.mapSize || defaultMapSize(summary.maxPlayers)]} térkép</div>
         </div>
-        <button onClick={m.leaveMatch} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: 'rgba(233,75,100,0.15)', color: '#E94B64', border: '1px solid rgba(233,75,100,0.4)' }}>
+        <button onClick={m.leaveMatch} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: 'rgba(233,75,100,0.15)', color: 'rgb(var(--status-danger))', border: '1px solid rgba(233,75,100,0.4)' }}>
           <LogOut className="w-3.5 h-3.5" />Kilépés
         </button>
       </div>
       <div className="space-y-1.5 mb-4">
         {summary.players?.map((p) => (
-          <div key={p.idx} className="flex items-center gap-2.5 px-3 py-2 rounded-xl" style={{ background: '#151832' }}>
-            <span className="w-3 h-3 rounded-full" style={{ background: typeof p.color === 'string' ? p.color : '#999BBE' }} />
+          <div key={p.idx} className="flex items-center gap-2.5 px-3 py-2 rounded-xl" style={{ background: 'rgb(var(--surface-1))' }}>
+            <span className="w-3 h-3 rounded-full" style={{ background: typeof p.color === 'string' ? p.color : 'rgb(var(--text-muted))' }} />
             <span className="font-semibold text-sm">{p.name}</span>
-            {p.idx === host && <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,176,65,0.2)', color: '#f5b041' }}>Házigazda</span>}
-            {p.isAi && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#1B2040', color: '#999BBE' }}>MI</span>}
-            <span className="ml-auto text-[11px]" style={{ color: '#999BBE' }}>{p.team + 1}. csapat</span>
+            {p.idx === host && <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'rgba(245,176,65,0.2)', color: 'rgb(var(--status-warn))' }}>Házigazda</span>}
+            {p.isAi && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-muted))' }}>MI</span>}
+            <span className="ml-auto text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>{p.team + 1}. csapat</span>
           </div>
         ))}
         {Array.from({ length: Math.max(0, (summary.maxPlayers || 0) - (summary.players?.length || 0)) }).map((_, i) => (
-          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgba(21,24,50,0.5)', color: '#6b6f95', border: '1px dashed rgba(125,105,255,0.2)' }}>Üres hely...</div>
+          <div key={`e${i}`} className="px-3 py-2 rounded-xl text-xs italic" style={{ background: 'rgba(21,24,50,0.5)', color: '#6b6f95', border: '1px dashed rgb(var(--accent-blue)/0.2)' }}>Üres hely...</div>
         ))}
       </div>
       {isHost ? (
@@ -153,7 +153,7 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
           </label>
           {fill && (
             <div className="flex gap-1.5 items-center">
-              <span className="text-[11px]" style={{ color: '#999BBE' }}>MI szint:</span>
+              <span className="text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>MI szint:</span>
               {DIFFICULTIES.map((d) => <Pill key={d.id} active={difficulty === d.id} onClick={() => setDifficulty(d.id)}>{d.label}</Pill>)}
             </div>
           )}
@@ -161,13 +161,13 @@ function LobbyRoom({ m, currentUser }: { m: EmpireMatch; currentUser: CurrentUse
             onClick={() => m.startMatch({ fillWithAi: fill, difficulty })}
             disabled={m.busy}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-            style={{ background: 'linear-gradient(135deg,#7655F5,#536CFF)', color: '#fff' }}
+            style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', color: '#fff' }}
           >
             <Play className="w-4 h-4" />Meccs indítása
           </button>
         </div>
       ) : (
-        <div className="text-xs text-center py-2" style={{ color: '#999BBE' }}>Várakozás a házigazdára, hogy elindítsa a meccset...</div>
+        <div className="text-xs text-center py-2" style={{ color: 'rgb(var(--text-muted))' }}>Várakozás a házigazdára, hogy elindítsa a meccset...</div>
       )}
     </div>
   );
@@ -204,17 +204,17 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8" style={{ background: 'radial-gradient(ellipse at top, #151832 0%, #090A18 70%)' }}>
+    <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-8" style={{ background: 'radial-gradient(ellipse at top, rgb(var(--surface-1)) 0%, rgb(var(--bg-void)) 70%)' }}>
       <div className="max-w-3xl mx-auto space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-56">
             <div className="text-3xl font-black tracking-tight flex items-center gap-2">
-              <span>⚔️</span><span style={{ background: 'linear-gradient(135deg,#7655F5,#536CFF)', WebkitBackgroundClip: 'text', color: 'transparent' }}>MiskolcEmpire</span>
+              <span>⚔️</span><span style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', WebkitBackgroundClip: 'text', color: 'transparent' }}>MiskolcEmpire</span>
             </div>
-            <div className="text-xs mt-1" style={{ color: '#999BBE' }}>Vasgyártól a Cyber-Miskolcig: építs telepet, gyűjts vasat, és vidd a Vajdát a csúcsra. A bogrács közben forr.</div>
+            <div className="text-xs mt-1" style={{ color: 'rgb(var(--text-muted))' }}>Vasgyártól a Cyber-Miskolcig: építs telepet, gyűjts vasat, és vidd a Vajdát a csúcsra. A bogrács közben forr.</div>
           </div>
           <div className="flex items-center gap-1.5">
-            <button onClick={onOpenTech} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: '#1B2040', border: '1px solid rgba(125,105,255,0.25)' }}>
+            <button onClick={onOpenTech} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: 'rgb(var(--surface-2))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}>
               <Library className="w-3.5 h-3.5" />Technológiák
             </button>
             {onClose && <button onClick={onClose} title="Bezárás" className="p-2 rounded-xl transition hover:bg-white/10"><X className="w-4 h-4" /></button>}
@@ -227,7 +227,7 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
           <>
             {channelMatch && (
               <div>
-                <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: '#28C997' }}>Ebben a hangszobában folyó meccs</div>
+                <div className="text-[11px] font-bold uppercase tracking-widest mb-1.5" style={{ color: 'rgb(var(--status-online))' }}>Ebben a hangszobában folyó meccs</div>
                 <MatchCard match={channelMatch} onJoin={m.joinMatch} busy={m.busy} highlight />
               </div>
             )}
@@ -239,18 +239,18 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
               </div>
               {tab === 'ai' ? (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs" style={{ color: '#999BBE' }}>Ellenfél nehézsége:</span>
+                  <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Ellenfél nehézsége:</span>
                   {DIFFICULTIES.map((d) => <Pill key={d.id} active={difficulty === d.id} onClick={() => setDifficulty(d.id)}>{d.label}</Pill>)}
                 </div>
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs" style={{ color: '#999BBE' }}>Mód:</span>
+                    <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Mód:</span>
                     {MODES.map((x) => <Pill key={x.id} active={mode === x.id} onClick={() => setMode(x.id)}>{x.label}</Pill>)}
                   </div>
                   {mode === 'ffa' && (
                     <div className="flex items-center gap-2">
-                      <span className="text-xs" style={{ color: '#999BBE' }}>Játékosok száma:</span>
+                      <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Játékosok száma:</span>
                       {[3, 4].map((n) => <Pill key={n} active={ffaMax === n} onClick={() => setFfaMax(n)}>{n}</Pill>)}
                     </div>
                   )}
@@ -259,7 +259,7 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
                     onChange={(e) => setName(e.target.value.slice(0, 40))}
                     placeholder="Szoba neve (nem kötelező)"
                     className="w-full px-3 py-2 rounded-xl text-sm outline-none focus:ring-1"
-                    style={{ background: '#101329', color: '#F4F3FF', border: '1px solid rgba(125,105,255,0.25)' }}
+                    style={{ background: 'rgb(var(--bg-base))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
                   />
                 </div>
               )}
@@ -274,24 +274,24 @@ export default function EmpireLobby({ m, channelId, channelSession, currentUser,
                 onClick={create}
                 disabled={m.busy || !m.connected || !m.content}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg,#7655F5,#536CFF)', color: '#fff' }}
+                style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', color: '#fff' }}
               >
                 <Swords className="w-4 h-4" />{tab === 'ai' ? 'Indítás az MI ellen' : 'Szoba létrehozása'}
               </button>
-              {!m.connected && <div className="text-[11px] text-center" style={{ color: '#E94B64' }}>Nincs kapcsolat a szerverrel.</div>}
+              {!m.connected && <div className="text-[11px] text-center" style={{ color: 'rgb(var(--status-danger))' }}>Nincs kapcsolat a szerverrel.</div>}
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#999BBE' }}>Nyitott meccsek</div>
-                <button onClick={m.refreshMatches} title="Frissítés" className="p-1.5 rounded-lg transition hover:bg-white/10"><RefreshCw className="w-3.5 h-3.5" style={{ color: '#999BBE' }} /></button>
+                <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: 'rgb(var(--text-muted))' }}>Nyitott meccsek</div>
+                <button onClick={m.refreshMatches} title="Frissítés" className="p-1.5 rounded-lg transition hover:bg-white/10"><RefreshCw className="w-3.5 h-3.5" style={{ color: 'rgb(var(--text-muted))' }} /></button>
               </div>
               <div className="space-y-2">
                 {m.matches.filter((x) => x.status !== 'ended' && x.roomId !== channelMatch?.roomId).map((x) => (
                   <MatchCard key={x.roomId} match={x} onJoin={m.joinMatch} busy={m.busy} />
                 ))}
                 {!m.matches.some((x) => x.status !== 'ended') && (
-                  <div className="text-xs text-center py-6 rounded-2xl" style={{ background: '#101329', color: '#6b6f95' }}>Most nincs nyitott meccs. Indíts egyet, a Diósgyőri vasgyár nem várja magától.</div>
+                  <div className="text-xs text-center py-6 rounded-2xl" style={{ background: 'rgb(var(--bg-base))', color: '#6b6f95' }}>Most nincs nyitott meccs. Indíts egyet, a Diósgyőri vasgyár nem várja magától.</div>
                 )}
               </div>
             </div>

@@ -19,7 +19,7 @@ export default function ArenaAdminPanel({ socket }: { socket: ArenaSocket }) {
         <>
           <Card title="Szerver" right={<Btn kind="ghost" onClick={() => { void panel.reload(); }}>Frissítés</Btn>}>
             <div className="text-xs text-white">Memória: {d.memoryMb} MB · Lobbik: {d.lobbies} · Futó meccsek: {d.matches.length}</div>
-            {d.matches.map((m) => <div key={m.id} className="text-xs" style={{ color: '#F4F3FF' }}>{MODE_LABELS[m.mode]} · {m.players} játékos · {m.time} mp · {JSON.stringify(m.score)}</div>)}
+            {d.matches.map((m) => <div key={m.id} className="text-xs" style={{ color: 'rgb(var(--text-primary))' }}>{MODE_LABELS[m.mode]} · {m.players} játékos · {m.time} mp · {JSON.stringify(m.score)}</div>)}
           </Card>
           <Card title="Beállítások">
             <div className="flex flex-wrap gap-2 items-center text-xs text-white">
@@ -41,12 +41,12 @@ export default function ArenaAdminPanel({ socket }: { socket: ArenaSocket }) {
               <Btn kind="danger" onClick={() => panel.act('adminSuspend', { username: name, hours }, hours ? 'Felfüggesztve.' : 'Feloldva.')}>Felfüggesztés (óra)</Btn>
               <Btn kind="ghost" onClick={async () => setDetail(await panel.act('adminPlayer', { username: name }))}>Adatok</Btn>
             </div>
-            {!!detail && <pre className="text-[11px] mt-2 max-h-56 overflow-auto select-text" style={{ color: '#F4F3FF' }}>{JSON.stringify(detail, null, 1)}</pre>}
+            {!!detail && <pre className="text-[11px] mt-2 max-h-56 overflow-auto select-text" style={{ color: 'rgb(var(--text-primary))' }}>{JSON.stringify(detail, null, 1)}</pre>}
           </Card>
           <Card title="Jelentések">
             {d.reports.length === 0 ? <Muted>Nincs nyitott jelentés.</Muted> : d.reports.map((r) => <div key={r.id} className="flex justify-between items-center text-xs py-0.5 text-white gap-2"><span>{r.reporter} → {r.target}: {r.reason}</span><Btn kind="ghost" onClick={() => panel.act('adminCloseReport', { id: r.id })}>Lezárás</Btn></div>)}
           </Card>
-          <Card title="Napló">{d.audit.map((a) => <div key={a.at + a.action} className="text-[11px]" style={{ color: '#999BBE' }}>{new Date(a.at).toLocaleString('hu-HU')} · {a.actor} · {a.action} · {a.detail}</div>)}</Card>
+          <Card title="Napló">{d.audit.map((a) => <div key={a.at + a.action} className="text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>{new Date(a.at).toLocaleString('hu-HU')} · {a.actor} · {a.action} · {a.detail}</div>)}</Card>
         </>
       )}
     </div>

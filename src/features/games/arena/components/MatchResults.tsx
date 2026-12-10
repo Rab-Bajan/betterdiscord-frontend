@@ -25,27 +25,27 @@ export default function MatchResults({ result, factions, onBack }: MatchResultsP
           <Trophy className="w-6 h-6 text-shark-gold" />
           <h2 className="text-xl font-extrabold text-white">{title}</h2>
         </div>
-        <p className="text-sm mb-3" style={{ color: '#999BBE' }}>
+        <p className="text-sm mb-3" style={{ color: 'rgb(var(--text-muted))' }}>
           {me?.outcome === 'win' ? 'Győztél! ' : ''}{me?.place ? `${me.place}. hely. ` : ''}{(result.reason && REASON_TEXT[result.reason]) || ''}
         </p>
-        <table className="w-full text-sm text-left mb-3" style={{ color: '#F4F3FF' }}>
-          <thead><tr style={{ color: '#999BBE' }} className="text-xs"><th className="py-1">Játékos</th><th>Ölés</th><th>Halál</th><th>Asszt</th><th>Sebzés</th></tr></thead>
+        <table className="w-full text-sm text-left mb-3" style={{ color: 'rgb(var(--text-primary))' }}>
+          <thead><tr style={{ color: 'rgb(var(--text-muted))' }} className="text-xs"><th className="py-1">Játékos</th><th>Ölés</th><th>Halál</th><th>Asszt</th><th>Sebzés</th></tr></thead>
           <tbody>
             {ordered.map((p) => (
               <tr key={p.i}><td className="py-0.5" style={{ color: factions[p.team]?.color }}>{p.place ? `${p.place}. ` : ''}{p.username}</td><td>{p.kills}</td><td>{p.deaths}</td><td>{p.assists}</td><td>{p.damage}</td></tr>
             ))}
           </tbody>
         </table>
-        {!result.rewardsSaved && <p className="text-sm mb-3" style={{ color: '#E94B64' }}>A meccs eredményét nem sikerült elmenteni, ezért nem kaptál jutalmat.</p>}
+        {!result.rewardsSaved && <p className="text-sm mb-3" style={{ color: 'rgb(var(--status-danger))' }}>A meccs eredményét nem sikerült elmenteni, ezért nem kaptál jutalmat.</p>}
         {result.rewardsSaved && myRewards && (
-          <p className="text-sm mb-3 font-semibold" style={{ color: '#28C997' }}>
+          <p className="text-sm mb-3 font-semibold" style={{ color: 'rgb(var(--status-online))' }}>
             +{myRewards.xp} XP · +{myRewards.coins || 0} érme · {myRewards.level}. szint{myRewards.leveledUp ? ' · Szintlépés!' : ''}
-            {myRewards.xp === 0 && <span style={{ color: '#999BBE' }}> (rövid vagy üres meccsért nem jár jutalom)</span>}
+            {myRewards.xp === 0 && <span style={{ color: 'rgb(var(--text-muted))' }}> (rövid vagy üres meccsért nem jár jutalom)</span>}
             {(myRewards.achievements?.length ?? 0) > 0 && <span className="block">🏆 Új eredmény! Nézd meg a Küldetések fülön.</span>}
           </p>
         )}
-        {result.rewardsSaved && !myRewards && <p className="text-sm mb-3" style={{ color: '#999BBE' }}>Vendégként nem gyűjtesz jutalmat, ehhez jelentkezz be.</p>}
-        <button type="button" onClick={onBack} className="w-full py-2.5 rounded-xl font-bold text-sm text-white" style={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)' }}>Vissza a lobbiba</button>
+        {result.rewardsSaved && !myRewards && <p className="text-sm mb-3" style={{ color: 'rgb(var(--text-muted))' }}>Vendégként nem gyűjtesz jutalmat, ehhez jelentkezz be.</p>}
+        <button type="button" onClick={onBack} className="w-full py-2.5 rounded-xl font-bold text-sm text-white" style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}>Vissza a lobbiba</button>
       </div>
     </div>
   );
