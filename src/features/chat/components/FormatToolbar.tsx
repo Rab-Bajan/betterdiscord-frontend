@@ -188,7 +188,7 @@ export default function FormatToolbar({ textareaRef, value, onChange, showPrevie
       )}
 
       <div
-        className="flex items-center gap-0.5 overflow-x-auto scrollbar-none"
+        className="flex flex-wrap items-center gap-0.5"
         style={{ color: 'rgb(var(--text-muted))' }}
         onMouseDown={(e) => e.preventDefault()}
       >

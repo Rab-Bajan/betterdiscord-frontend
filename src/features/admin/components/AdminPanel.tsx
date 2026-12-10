@@ -1,4 +1,4 @@
-import React, { useMemo, useState, type ReactNode } from 'react';
+import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { X, ShieldCheck, Dices, Crown, Flag } from 'lucide-react';
 import type { SocketLike } from '../../../shared/services/socket/SocketLike';
 import type { CurrentUser } from '../../../shared/types';
@@ -19,6 +19,12 @@ interface AdminPanelProps {
 export default function AdminPanel({ socket, channelId, currentUser, onClose }: AdminPanelProps) {
   const [tab, setTab] = useState<AdminTab>('casino');
   const admin = useMemo(() => new AdminClient(socket), [socket]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const tabBtn = (id: AdminTab, icon: ReactNode, label: string) => (
     <button

@@ -87,7 +87,7 @@ export default function LoginModal({ onLogin, authError }: LoginModalProps) {
 
         {/* SharkVoic Logó Fejléc */}
         <div className="flex flex-col items-center mb-6">
-          <div className="mb-3 flex items-center gap-3">
+          <div className="mb-5 flex flex-col items-center gap-2 text-center">
             <div className="w-12 h-12 rounded-2xl bg-accent-grad text-on-accent flex items-center justify-center shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]">
               <svg width="32" height="32" viewBox="0 0 40 40" fill="none">
                 <path d="M5 32 L18 8 L22 20 L30 14 L35 32 Z" fill="currentColor" opacity="0.9"/>
@@ -241,7 +241,7 @@ export default function LoginModal({ onLogin, authError }: LoginModalProps) {
             type="submit"
             className="w-full py-3 px-4 rounded-xl font-bold text-sm text-on-accent bg-accent-grad hover:brightness-110 shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)] transition-all flex items-center justify-center gap-2 mt-2 cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-warn" />
+            <Sparkles className="w-4 h-4" />
             <span>
               {mode === 'login' ? 'Bejelentkezés' : mode === 'register' ? 'Fiók Létrehozása' : 'Belépés Vendégként'}
             </span>
