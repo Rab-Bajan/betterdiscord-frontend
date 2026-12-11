@@ -5,6 +5,7 @@
 //    az alfa-tesztelt lombkártyákhoz és kitalált rendszámtáblák (nem valódi formátum, nincs márkajel).
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
+import { sessionQuality } from '../engine/quality';
 
 /** Texture layers, in array order. The pbr attribute's z carries `wear + LAYER_CODE` in detail builds. */
 export const DETAIL_LAYERS = ['brick', 'concrete', 'asphalt', 'rust', 'galvanised'] as const;
@@ -146,6 +147,12 @@ export function detailLayerData(size: number): Uint8Array<ArrayBuffer> {
   });
   return data;
 }
+
+/**
+ * Layer size: 256² on high, 512² on ultra (the 4096 sun-shadow tier). Generation runs on the main thread at
+ * load (≈ 0.5 s / 2 s in V8), so it stays well under the plan's 2048² / 4096² ceilings; ≤ 7 MB with mips.
+ */
+export const detailLayerSize = (): number => (sessionQuality().sunShadow >= 4096 ? 512 : 256);
 
 /** The layer array: mipmapped, anisotropic, repeating (linear data, not colour). */
 export function detailLayerTexture(size: number): THREE.DataArrayTexture {

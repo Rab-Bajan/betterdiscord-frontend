@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
 import { MASK_HALF_EXTENT } from './cleanMask';
 import { sessionQuality } from '../engine/quality';
-import { DETAIL_LAYERS, LAYER_DEPTH_M, LAYER_TILE_M, decalAtlasTexture, detailLayerTexture, layerCode } from './detailTextures';
+import { DETAIL_LAYERS, LAYER_DEPTH_M, LAYER_TILE_M, decalAtlasTexture, detailLayerSize, detailLayerTexture, layerCode } from './detailTextures';
 
 function neutralMask(): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
@@ -169,8 +169,7 @@ function withWorldUniforms(material: THREE.Material, key: string, hook: ShaderHo
   material.customProgramCacheKey = () => `sweepers:${key}`;
 }
 
-/** Layer array size: 512² per layer on high, 1024² on ultra (the 4096 sun-shadow tier); ≤ 28 MB with mips. */
-const detailTexture = (): THREE.Texture => detailLayerTexture(sessionQuality().sunShadow >= 4096 ? 1024 : 512);
+const detailTexture = (): THREE.Texture => detailLayerTexture(detailLayerSize());
 
 /** Detail variants: the atlas as the colour map (alpha-tested leaf cards), the layer array, the SW_DETAIL define. */
 function asDetail<T extends THREE.MeshStandardMaterial>(material: T): T {
@@ -269,8 +268,7 @@ swDirt = mix(swDirt, vec3(0.45, 0.22, 0.09), swSlag);
 float swDirtAmt = clamp((1.0 - swClean) * 1.25 - 0.1 + (swGrime - 0.5) * 0.3, 0.0, 1.0) * ${dirt};
 diffuseColor.rgb = mix(diffuseColor.rgb, swDirt, swDirtAmt);
 diffuseColor.rgb *= 1.0 - 0.35 * uWetness;
-swGrease = swGreaseN * swDirtAmt;
-${layer ? /* glsl */ `
+swGrease = swGreaseN * swDirtAmt;${layer ? /* glsl */ `
 swT = texture(uSwDetail, vec3(swXZ / ${glslFloat(LAYER_TILE_M[layer])}, ${glslFloat(layerCode(layer) - 1)}));
 diffuseColor.rgb *= swT.r * 2.0;
 ${layer === 'asphalt' ? /* glsl */ `
@@ -285,8 +283,7 @@ diffuseColor.rgb *= mix(1.0, 0.72, swPatch * swIn2) * (1.0 - 0.75 * swTar);` : '
         .replace('#include <roughnessmap_fragment>', /* glsl */ `
 #include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.32, swGrease);
-roughnessFactor = mix(roughnessFactor, 0.1, uWetness * (0.55 + 0.45 * swFbm(swXZ * 0.18 + 3.0)));
-${layer ? 'roughnessFactor = clamp(roughnessFactor * swT.g * 2.0, 0.04, 1.0);' : ''}
+roughnessFactor = mix(roughnessFactor, 0.1, uWetness * (0.55 + 0.45 * swFbm(swXZ * 0.18 + 3.0)));${layer ? '\nroughnessFactor = clamp(roughnessFactor * swT.g * 2.0, 0.04, 1.0);' : ''}
 `);
     });
     return material;
