@@ -127,6 +127,10 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
           </div>
         )}
 
+        {muted && (
+          <div role="status" className="mb-2 px-3 py-2 rounded-xl text-xs font-medium text-warn bg-warn/10 border border-warn/30">{mutedText}</div>
+        )}
+
         {showPreview && hasMarkup(inputText) && (
           <div
             className="px-4 py-2 mb-2 rounded-2xl max-h-40 overflow-y-auto"
@@ -187,14 +191,14 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
                 disabled={muted}
                 placeholder={
                   muted
-                    ? mutedText ?? ''
+                    ? 'Némítva'
                     : upload.pendingAttachments.length > 0
                     ? 'Írj megjegyzést a csatolt fájlhoz (vagy Enter a küldéshez)...'
                     : isDm && dmPartner
                     ? `Privát üzenet neki: @${dmPartner.username}`
                     : `Üzenet a #${channel ? channel.name : 'csatorna'} csatornába`
                 }
-                className="flex-1 bg-transparent outline-none text-[15px] min-w-0 resize-none py-2.5 px-1.5 leading-5 select-text text-fg disabled:cursor-not-allowed disabled:placeholder:text-warn placeholder:text-fg-faint placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
+                className="flex-1 bg-transparent outline-none text-[15px] min-w-0 resize-none py-2.5 px-1.5 leading-5 select-text text-fg disabled:cursor-not-allowed placeholder:text-fg-faint placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
               />
 
               <button
