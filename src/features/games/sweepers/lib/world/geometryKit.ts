@@ -10,6 +10,32 @@ const tmpEuler = new THREE.Euler();
 const tmpPos = new THREE.Vector3();
 const tmpScale = new THREE.Vector3();
 
+/**
+ * Surface presets `[roughness, metalness, wear]`, written per vertex as the `pbr` attribute and read by the
+ * lit / rust materials on medium+ quality. Roughness 0 means "keep the material's own" (lit: .82 / .05, today).
+ */
+export const PBR = {
+  default: [0, 0, 0.5],
+  paint: [0.42, 0, 0.4],
+  glass: [0.06, 0, 0],
+  rubber: [0.93, 0, 0.6],
+  steel: [0.45, 0.9, 0.5],
+  galvanised: [0.38, 0.85, 0.35],
+  chrome: [0.15, 1, 0.1],
+  copper: [0.35, 0.9, 0.4],
+  rust: [0.85, 0.3, 0.9],
+  concrete: [0.93, 0, 0.7],
+  wood: [0.8, 0, 0.6],
+  plastic: [0.55, 0, 0.4],
+  cloth: [0.95, 0, 0.3],
+  hivis: [0.35, 0, 0.2]
+} as const satisfies Record<string, readonly [number, number, number]>;
+export type PbrPreset = keyof typeof PBR;
+
+/** Vehicles and robots share one palette: glass, steel frames, rubber, galvanised trim; the rest is paint. */
+const MACHINE_PBR = new Map<number, PbrPreset>([[0x9fc5e8, 'glass'], [0x3a3e45, 'steel'], [0x6b7078, 'galvanised'], [0x8a8f96, 'galvanised'], [0x1c1c1c, 'rubber']]);
+export const machinePbr = (color: number): PbrPreset => MACHINE_PBR.get(color) ?? 'paint';
+
 export interface PartTransform {
   readonly x?: number;
   readonly y?: number;
@@ -20,11 +46,19 @@ export interface PartTransform {
   readonly sx?: number;
   readonly sy?: number;
   readonly sz?: number;
+  /** Surface preset of this part (default: the builder's `presetOf(color)`). */
+  readonly pbr?: PbrPreset;
 }
 
-/** Collects coloured primitives and merges them into one geometry with position/normal/uv/color. */
+/** Collects coloured primitives and merges them into one geometry with position/normal/uv/color/pbr. */
 export class PartsBuilder {
   readonly #parts: THREE.BufferGeometry[] = [];
+  readonly #presetOf: (color: number) => PbrPreset;
+
+  /** `presetOf` tags parts by colour (e.g. an archetype's palette); an explicit `t.pbr` wins. */
+  constructor(presetOf: (color: number) => PbrPreset = () => 'default') {
+    this.#presetOf = presetOf;
+  }
 
   add(geometry: THREE.BufferGeometry, color: number, t: PartTransform = {}): this {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
@@ -43,8 +77,17 @@ export class PartsBuilder {
       colors[i * 3 + 2] = tmpColor.b;
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const [rough, metal, wear] = PBR[t.pbr ?? this.#presetOf(color)];
+    const pbr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      pbr[i * 3] = rough;
+      pbr[i * 3 + 1] = metal;
+      pbr[i * 3 + 2] = wear;
+    }
+    // every part carries it, so mergeGeometries always sees the same attribute set
+    g.setAttribute('pbr', new THREE.Float32BufferAttribute(pbr, 3));
     for (const name of Object.keys(g.attributes)) {
-      if (name !== 'position' && name !== 'normal' && name !== 'uv' && name !== 'color') g.deleteAttribute(name);
+      if (name !== 'position' && name !== 'normal' && name !== 'uv' && name !== 'color' && name !== 'pbr') g.deleteAttribute(name);
     }
     this.#parts.push(g);
     return this;

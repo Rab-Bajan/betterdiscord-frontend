@@ -1,8 +1,8 @@
 // WebGL renderelő (spec 6/7): sRGB, ACES tónusleképezés, lágy árnyékok.
 import * as THREE from 'three';
+import { sessionQuality } from './quality';
 
 export const TONE_MAPPING_EXPOSURE = 1.15;
-const MAX_PIXEL_RATIO = 2;
 
 export class SweepersRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -24,7 +24,7 @@ export class SweepersRenderer {
     // three resets info after its shadow passes; beginFrame() resets it instead, so the F3 counter
     // covers the mask flush, every shadow pass and the main pass
     this.renderer.info.autoReset = false;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, sessionQuality().pixelRatio));
     const canvas = this.renderer.domElement;
     canvas.style.display = 'block';
     canvas.style.width = '100%';

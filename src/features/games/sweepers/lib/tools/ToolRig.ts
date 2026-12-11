@@ -4,7 +4,7 @@
 // Legfeljebb 2 rajzolás (test + fej vagy cső), árnyék nélkül.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder } from '../world/geometryKit';
+import { PartsBuilder, type PbrPreset } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { isBroom, toolSpec } from './catalog';
 
@@ -22,9 +22,17 @@ const BROOM_HEAD: Readonly<Record<number, { w: number; color: number; bristle: n
   3: { w: 0.55, color: 0xc0262d, bristle: 0x2f8a3c }
 };
 
+/** Hand tools (shared with the remote props): wooden and galvanised shafts, plastic housings, rubber grips. */
+const TOOL_PBR = new Map<number, PbrPreset>([
+  [0xa8763e, 'wood'], [0xf0f0f0, 'plastic'], [0xd8541c, 'plastic'], [0x333840, 'plastic'], [0x3a4d6b, 'plastic'], [0x2d3a52, 'plastic'],
+  [0xc0262d, 'plastic'], [0x2f6fd6, 'plastic'], [0xb22a2a, 'plastic'], [0x1e2126, 'rubber'], [0x2b2f36, 'rubber'],
+  [0x9aa3ad, 'galvanised'], [0x6b6f75, 'galvanised'], [0x4c5158, 'steel'], [0x7a7f86, 'steel']
+]);
+export const toolPbr = (color: number): PbrPreset => TOOL_PBR.get(color) ?? 'default';
+
 function bodyGeometry(tool: number): THREE.BufferGeometry {
   return AssetCache.get().geometry(`rig.body.${tool}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(toolPbr);
     if (isBroom(tool)) {
       const len = tool === 0 ? 0.35 : 1.25;
       b.cyl(0.014, 0.016, len, tool === 0 ? 0xf0f0f0 : 0xa8763e, { y: -len, rx: 0 });
@@ -48,7 +56,7 @@ function bodyGeometry(tool: number): THREE.BufferGeometry {
 function headGeometry(tool: number): THREE.BufferGeometry | null {
   if (tool === 4 || tool === 5 || tool === 7) return null;
   return AssetCache.get().geometry(`rig.head.${tool}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(toolPbr);
     if (tool === 6) {
       b.box(0.6, 0.03, 0.05, 0x4c5158);
       for (let i = 0; i < 9; i++) b.box(0.012, 0.09, 0.012, 0x7a7f86, { x: -0.28 + i * 0.07, y: -0.05 });

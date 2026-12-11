@@ -3,7 +3,7 @@
 // (x, z ∈ [-0,5; 0,5], y ∈ [0; 1]) épül és a példány w × h × d méretére nyúlik; a fix alkatrész méterben
 // épül és a `places` szerinti helyekre kerül (a kellékeknél egyenletes `s` méretaránnyal).
 import * as THREE from 'three';
-import { PartsBuilder, rng } from './geometryKit';
+import { PartsBuilder, rng, type PbrPreset } from './geometryKit';
 import type { BuildingKind, PropKind } from '../../worldTypes';
 
 export type MaterialId = 'lit' | 'rust' | 'panel' | 'glow' | 'led';
@@ -65,6 +65,22 @@ const C = {
   sand: 0xd8c27a
 } as const;
 
+/** Surface presets of the shared palette (medium+ quality); every other colour keeps the material's own. */
+const PALETTE_PBR = new Map<number, PbrPreset>([
+  [C.concrete, 'concrete'],
+  [C.darkConcrete, 'concrete'],
+  [C.steel, 'galvanised'],
+  [C.darkSteel, 'steel'],
+  [C.wood, 'wood'],
+  [C.darkWood, 'wood'],
+  [C.glass, 'glass'],
+  [C.rust, 'rust'],
+  [C.yellow, 'paint'],
+  [C.blue, 'paint'],
+  [C.red, 'paint']
+]);
+const palettePbr = (color: number): PbrPreset => PALETTE_PBR.get(color) ?? 'default';
+
 const one: LocalPlace = { x: 0, y: 0, z: 0, rotY: 0, s: 1 };
 const origin = (): readonly LocalPlace[] => [one];
 
@@ -73,7 +89,7 @@ const scaled = (id: string, material: MaterialId, build: (b: PartsBuilder) => Pa
   material,
   scaled: true,
   castShadow,
-  geometry: () => build(new PartsBuilder()).build()
+  geometry: () => build(new PartsBuilder(palettePbr)).build()
 });
 
 const fixed = (
@@ -82,7 +98,7 @@ const fixed = (
   build: (b: PartsBuilder) => PartsBuilder,
   places: (dims: Dims, seed: number) => readonly LocalPlace[] = origin,
   castShadow = true
-): PartSpec => ({ id, material, scaled: false, castShadow, places, geometry: () => build(new PartsBuilder()).build() });
+): PartSpec => ({ id, material, scaled: false, castShadow, places, geometry: () => build(new PartsBuilder(palettePbr)).build() });
 
 // ---------------------------------------------------------------- buildings
 

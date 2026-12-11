@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { SWEEPERS_THEME as T } from '../theme';
 import { DEFAULT_AUDIO_SETTINGS, VOLUME_KEYS, VOLUME_LABELS, type AudioSettings as Settings } from '../lib/audio/settings';
+import { QUALITY_PRESETS, SWEEPERS_QUALITIES, isSweepersQuality, loadSweepersQuality, saveSweepersQuality } from '../lib/engine/quality';
 
 interface AudioSettingsProps {
   settings: Settings;
@@ -11,6 +12,7 @@ interface AudioSettingsProps {
 
 /** Hangbeállítások (134): seven sliders, mute and defaults; O or Esc closes. Changes apply live. */
 export default function AudioSettings({ settings, onChange, onClose }: AudioSettingsProps) {
+  const [quality, setQuality] = useState(loadSweepersQuality);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape' || e.code === 'KeyO') {
@@ -52,6 +54,19 @@ export default function AudioSettings({ settings, onChange, onClose }: AudioSett
             <input type="checkbox" checked={settings.muted} onChange={(e) => onChange({ ...settings, muted: e.currentTarget.checked })} />
             Némítás
           </label>
+          <label className="flex items-center gap-3 text-xs pt-1">
+            <span className="w-28 shrink-0">Grafikai minőség</span>
+            <select value={quality} aria-label="Grafikai minőség" className="flex-1 rounded px-1 py-0.5" style={{ background: T.bg3, color: T.text }}
+              onChange={(e) => {
+                const q = e.currentTarget.value;
+                if (!isSweepersQuality(q)) return;
+                saveSweepersQuality(q);
+                setQuality(q);
+              }}>
+              {SWEEPERS_QUALITIES.map((q) => <option key={q} value={q}>{QUALITY_PRESETS[q].label}</option>)}
+            </select>
+          </label>
+          <div className="text-[10px]" style={{ color: T.muted }}>A grafika a következő belépéskor vált.</div>
           <button type="button" onClick={() => onChange(DEFAULT_AUDIO_SETTINGS)} className="w-full mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold" style={{ background: T.bg3, color: T.text }}>
             Alapértékek
           </button>

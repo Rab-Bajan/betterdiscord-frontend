@@ -3,7 +3,7 @@
 // izzása. Új dinamikus fény nincs; semmi sem vet árnyékot.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { machinePbr, PartsBuilder, uploadInstances } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { ROBOT_TYPES, T_JOZSI } from './tables';
 import type { Robot } from '../../robotTypes';
@@ -33,7 +33,7 @@ const BEACON_Y = [0.22, 0.75, 2.05];
 
 function bodyGeometry(type: number): THREE.BufferGeometry {
   return AssetCache.get().geometry(`robot.body.${type}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(machinePbr);
     switch (type) {
       case 0: // Béla: a low disc robot with a bumper
         b.cyl(0.35, 0.35, 0.12, 0x2f6fd6, { y: 0.1 }, 16).cyl(0.3, 0.3, 0.04, 0x1c1c1c, { y: 0.18 }, 16).box(0.5, 0.06, 0.06, 0x8a8f96, { y: 0.08, z: -0.33 });

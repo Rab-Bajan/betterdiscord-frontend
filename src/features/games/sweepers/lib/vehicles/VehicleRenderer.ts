@@ -4,7 +4,7 @@
 // száma – és vele a shaderek – ne változzon. Semmi sem vet árnyékot.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { machinePbr, PartsBuilder, uploadInstances } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { BEACON_RANGE_M, VEHICLE, VEHICLE_TYPES, type VehicleType } from './tables';
 import type { Vehicle } from '../../vehicleTypes';
@@ -84,7 +84,7 @@ function lampsOf(t: VehicleType, type: number): { readonly heads: readonly THREE
 function bodyGeometry(type: number): THREE.BufferGeometry {
   return AssetCache.get().geometry(`vehicle.body.${type}`, () => {
     const t = VEHICLE_TYPES[type];
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(machinePbr);
     if (!t) return b.box(0.1, 0.1, 0.1, 0x000000).build();
     const half = t.l / 2;
     switch (type) {
@@ -158,8 +158,8 @@ export class VehicleRenderer {
     });
     const cache = AssetCache.get();
     // white vertex colours: litMaterial multiplies them by the instance colour (a raw geometry would draw black)
-    this.beds = instanced('vehicle.beds', cache.geometry('vehicle.bed', () => new PartsBuilder().box(1, 1, 1, 0xffffff, { y: 0.5, z: -0.5 }).build()), litMaterial(), VEHICLE.cap);
-    this.wheels = instanced('vehicle.wheels', cache.geometry('vehicle.wheel', () => new PartsBuilder().add(new THREE.CylinderGeometry(1, 1, 1, 12).rotateZ(Math.PI / 2), 0xffffff).build()), litMaterial(), MAX_WHEELS);
+    this.beds = instanced('vehicle.beds', cache.geometry('vehicle.bed', () => new PartsBuilder().box(1, 1, 1, 0xffffff, { y: 0.5, z: -0.5, pbr: 'paint' }).build()), litMaterial(), VEHICLE.cap);
+    this.wheels = instanced('vehicle.wheels', cache.geometry('vehicle.wheel', () => new PartsBuilder().add(new THREE.CylinderGeometry(1, 1, 1, 12).rotateZ(Math.PI / 2), 0xffffff, { pbr: 'rubber' }).build()), litMaterial(), MAX_WHEELS);
     this.glows = instanced('vehicle.glows', cache.geometry('vehicle.glowBall', () => new THREE.SphereGeometry(0.09, 8, 6)), glowMaterial(), MAX_GLOWS);
     for (const light of [this.headlight, this.beacon]) {
       light.castShadow = false;

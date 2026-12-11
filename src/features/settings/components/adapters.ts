@@ -5,6 +5,7 @@ import {
   loadBindings, soundEnabled, type KeyBindings
 } from '../../games/arena/lib/GameClient';
 import { parseAudioSettings, saveAudioSettings, type AudioSettings } from '../../games/sweepers/lib/audio/settings';
+import { QUALITY_PRESETS as SWEEPERS_PRESETS, SWEEPERS_QUALITIES } from '../../games/sweepers/lib/engine/quality';
 
 export type ArenaAction = keyof KeyBindings;
 
@@ -61,6 +62,8 @@ export function saveArenaBinding(current: KeyBindings, action: ArenaAction, code
 export function keyCapLabel(code: string): string {
   return code.replace(/^(Key|Digit|Numpad)(?=.)/, '').replace(/^(Shift|Control|Alt|Meta)(Left|Right)$/, '$1').replace(/^Control$/, 'Ctrl');
 }
+
+export const SWEEPERS_QUALITY_OPTIONS = SWEEPERS_QUALITIES.map((value) => ({ value, label: SWEEPERS_PRESETS[value].label }));
 
 /** Applies a patch to the sweepers sliders (clamped by the sweepers guard) and stores it. */
 export function updateSweepersAudio(current: AudioSettings, patch: Partial<AudioSettings>): AudioSettings {

@@ -11,6 +11,7 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { RemotePlayers } from '../world/RemotePlayers';
 import { SweepersAudio } from '../audio/SweepersAudio';
 import { AssetCache } from './AssetCache';
+import { beginQualitySession } from './quality';
 import { WeatherFx } from '../world/WeatherFx';
 import { WORLD_UNIFORMS, resetWorldUniforms } from '../world/materials';
 import { clockLabel, extrapolateClock, lightingAt } from '../world/dayNight';
@@ -405,6 +406,8 @@ export const EMPTY_HUD: SweepersHud = {
 };
 
 export class SweepersGame {
+  /** First field: every renderer and material below is built at this game's quality. */
+  readonly quality = beginQualitySession();
   readonly input = new InputManager();
   readonly audio = new SweepersAudio();
   readonly #renderer: SweepersRenderer;
@@ -1265,6 +1268,7 @@ export class SweepersGame {
       this.#emitPlayerHud(now, false);
     }
     this.#paint(this.#debris.update(this.#controls.camera, now, dt));
+    this.#env.updateEnvironment(this.#renderer.renderer, now);
     this.#renderer.beginFrame();
     this.#world.prepare(this.#renderer.renderer);
     this.#renderer.render(this.#scene, this.#controls.camera);
