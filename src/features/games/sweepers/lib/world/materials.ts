@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
 import { MASK_HALF_EXTENT } from './cleanMask';
+import { sessionQuality } from '../engine/quality';
 
 function neutralMask(): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
@@ -56,6 +57,57 @@ swWorld = modelMatrix * swWorld;
 vSwWorld = swWorld.xyz;
 `;
 
+// ---- medium+ quality (SW_PBR): per-vertex roughness / metalness / wear, derivative bump ----
+// Low never includes any of these strings, so its shaders stay byte-identical to the pre-realism ones.
+
+/** Normal perturbed by the screen-space derivatives of a height `h` in metres (three's perturbNormalArb). */
+const BUMP_GLSL = /* glsl */ `
+vec3 swBump(vec3 surfPos, vec3 surfNorm, float h) {
+  vec3 sx = dFdx(surfPos);
+  vec3 sy = dFdy(surfPos);
+  vec3 r1 = cross(sy, surfNorm);
+  vec3 r2 = cross(surfNorm, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return normalize(abs(det) * surfNorm - grad);
+}
+`;
+
+const PBR_VERTEX_COMMON = '#include <common>\nattribute vec3 pbr;\nvarying vec3 vSwPbr;\nvarying vec3 vSwWorld;\nvarying float vSwBase;';
+
+/** World position, the part's preset and the height above the instance origin (contact shadow). */
+const PBR_VERTEX = /* glsl */ `${WORLD_POS_VERTEX}
+vSwPbr = pbr;
+#ifdef USE_INSTANCING
+vSwBase = swWorld.y - (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).y;
+#else
+vSwBase = 10.0;
+#endif
+`;
+
+const PBR_FRAGMENT_COMMON = `#include <common>\nvarying vec3 vSwPbr;\nvarying vec3 vSwWorld;\nvarying float vSwBase;\n${NOISE_GLSL}\n${BUMP_GLSL}\nfloat swVar = 0.5;`;
+
+/** Wear-scaled grime and the darkening of the lowest 0.6 m (after the colour is known). */
+const PBR_COLOR = /* glsl */ `
+swVar = swNoise(vSwWorld.xz * 1.7 + vSwWorld.y * 1.3);
+diffuseColor.rgb *= 1.0 - 0.28 * vSwPbr.z * smoothstep(0.45, 0.85, swNoise(vSwWorld.xz * 0.6 - vSwWorld.y * 0.9 + 7.0));
+diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(0.0, 0.6, vSwBase));
+`;
+
+/** The preset's roughness ±0.08 of world noise (roughness 0 = keep the material's own). */
+const PBR_ROUGHNESS = /* glsl */ `
+if (vSwPbr.x > 0.0) roughnessFactor = vSwPbr.x;
+roughnessFactor = clamp(roughnessFactor + (swVar - 0.5) * 0.16, 0.04, 1.0);
+`;
+const PBR_METALNESS = /* glsl */ `
+#include <metalnessmap_fragment>
+if (vSwPbr.x > 0.0) metalnessFactor = vSwPbr.y;
+`;
+
+/** Geometry without a `pbr` attribute (raw three primitives) reads the "keep the material's own" preset. */
+const withDefaultPbr = <T extends THREE.Material>(material: T): T =>
+  Object.assign(material, { defaultAttributeValues: { pbr: [0, 0, 0.5] } });
+
 type ShaderHook = (shader: THREE.WebGLProgramParametersWithUniforms) => void;
 
 function withWorldUniforms(material: THREE.Material, key: string, hook: ShaderHook): void {
@@ -86,7 +138,9 @@ const GROUND_BASE: Readonly<Record<GroundKind, { color: number; roughness: numbe
  * base by the cleanliness mask (1 = clean); drizzle darkens the albedo and lowers the roughness.
  */
 export function groundMaterial(kind: GroundKind): THREE.Material {
-  return AssetCache.get().material(`ground.${kind}`, () => {
+  const pbr = sessionQuality().pbr;
+  const key = `ground.${kind}${pbr ? '.pbr' : ''}`;
+  return AssetCache.get().material(key, () => {
     const base = GROUND_BASE[kind];
     const material = new THREE.MeshStandardMaterial({
       color: base.color,
@@ -98,10 +152,22 @@ export function groundMaterial(kind: GroundKind): THREE.Material {
       polygonOffsetUnits: kind === 'terrain' ? 0 : -2
     });
     const dirt = base.dirt.toFixed(2);
-    withWorldUniforms(material, `ground.${kind}`, (shader) => {
+    if (pbr) material.defines = { ...material.defines, SW_PBR: '' };
+    withWorldUniforms(material, key, (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vSwWorld;')
         .replace('#include <begin_vertex>', WORLD_POS_VERTEX);
+      if (pbr) {
+        // aggregate grain and a sparse crack network, sunk a few millimetres
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>\n${BUMP_GLSL}`)
+          .replace('#include <normal_fragment_maps>', /* glsl */ `
+#include <normal_fragment_maps>
+float swCrack = 1.0 - smoothstep(0.0, 0.035, abs(swFbm(vSwWorld.xz * 0.45 + 31.0) - 0.5));
+normal = swBump(-vViewPosition, normal, 0.004 * swNoise(vSwWorld.xz * 9.0) - 0.012 * swCrack);
+diffuseColor.rgb *= 1.0 - 0.2 * uWetness; // a wet surface is darker, its sky reflection carries it
+`);
+      }
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vSwWorld;\n${NOISE_GLSL}\nfloat swGrease = 0.0;`)
         .replace('#include <color_fragment>', /* glsl */ `
@@ -131,13 +197,60 @@ roughnessFactor = mix(roughnessFactor, 0.1, uWetness * (0.55 + 0.45 * swFbm(swXZ
 
 /** Plain lit material driven by vertex colours (most procedural parts). */
 export function litMaterial(): THREE.Material {
-  return AssetCache.get().material('lit.vc', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
+  if (!sessionQuality().pbr) {
+    return AssetCache.get().material('lit.vc', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
+  }
+  return AssetCache.get().material('lit.vc.pbr', () => {
+    const material = withDefaultPbr(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
+    material.defines = { ...material.defines, SW_PBR: '' };
+    withWorldUniforms(material, 'lit.pbr', (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', PBR_VERTEX_COMMON)
+        .replace('#include <begin_vertex>', PBR_VERTEX);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', PBR_FRAGMENT_COMMON)
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${PBR_COLOR}`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${PBR_ROUGHNESS}`)
+        .replace('#include <metalnessmap_fragment>', PBR_METALNESS);
+    });
+    return material;
+  });
 }
 
 /** Weathered metal: vertex colour base, world-space rust patches, corrugation and drizzle sheen. */
 export function rustMaterial(): THREE.Material {
-  return AssetCache.get().material('rust.vc', () => {
+  const pbr = sessionQuality().pbr;
+  return AssetCache.get().material(pbr ? 'rust.vc.pbr' : 'rust.vc', () => {
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.35 });
+    if (pbr) {
+      // the corrugation is relief (a bump) instead of a painted stripe
+      withDefaultPbr(material).defines = { ...material.defines, SW_PBR: '' };
+      withWorldUniforms(material, 'rust.pbr', (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', PBR_VERTEX_COMMON)
+          .replace('#include <begin_vertex>', PBR_VERTEX);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', PBR_FRAGMENT_COMMON)
+          .replace('#include <color_fragment>', /* glsl */ `
+#include <color_fragment>
+float swRust = smoothstep(0.42, 0.75, swFbm(vSwWorld.xy * 0.6 + vSwWorld.zy * 0.45 + 11.0));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.2, 0.08) * (0.7 + 0.5 * swNoise(vSwWorld.xy * 4.0)), swRust * 0.85);
+diffuseColor.rgb *= 1.0 - 0.25 * uWetness;
+${PBR_COLOR}`)
+          .replace('#include <roughnessmap_fragment>', /* glsl */ `
+#include <roughnessmap_fragment>
+${PBR_ROUGHNESS}
+roughnessFactor = mix(roughnessFactor, 0.95, swRust * 0.7);
+roughnessFactor = mix(roughnessFactor, 0.3, uWetness);
+`)
+          .replace('#include <metalnessmap_fragment>', `${PBR_METALNESS}\nmetalnessFactor *= 1.0 - 0.6 * swRust;`)
+          .replace('#include <normal_fragment_maps>', /* glsl */ `
+#include <normal_fragment_maps>
+normal = swBump(-vViewPosition, normal, 0.012 * sin((vSwWorld.x + vSwWorld.z) * 9.0));
+`);
+      });
+      return material;
+    }
     withWorldUniforms(material, 'rust', (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vSwWorld;')
@@ -166,9 +279,11 @@ roughnessFactor = mix(roughnessFactor, 0.3, uWetness);
  * (hashed per window), the ground floor carries graffiti tags, the panels streak with weathering.
  */
 export function panelMaterial(): THREE.Material {
-  return AssetCache.get().material('panel10.facade', () => {
+  const pbr = sessionQuality().pbr;
+  return AssetCache.get().material(pbr ? 'panel10.facade.pbr' : 'panel10.facade', () => {
     const material = new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.93, metalness: 0 });
-    withWorldUniforms(material, 'panel', (shader) => {
+    if (pbr) material.defines = { ...material.defines, SW_PBR: '' };
+    withWorldUniforms(material, pbr ? 'panel.pbr' : 'panel', (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vSwLocal;\nvarying vec3 vSwNormal;\nvarying float vSwSeed;')
         .replace('#include <begin_vertex>', /* glsl */ `
@@ -212,6 +327,16 @@ diffuseColor.rgb *= 1.0 - 0.2 * uWetness;
 #include <emissivemap_fragment>
 totalEmissiveRadiance += swLit * vec3(1.0, 0.72, 0.38) * 1.4;
 `);
+      if (pbr) {
+        // glass panes reflect the sky; seams and windows are recessed, the concrete has pores
+        shader.fragmentShader = shader.fragmentShader
+          .replace('float swLit = 0.0;', `float swLit = 0.0;\nfloat swWin = 0.0;\nfloat swH = 0.0;\n${BUMP_GLSL}`)
+          .replace('swLit = isWindow * step(0.5, h) * uNight;', /* glsl */ `swLit = isWindow * step(0.5, h) * uNight;
+  swWin = isWindow;
+  swH = -0.02 * clamp(seam, 0.0, 1.0) - 0.05 * isWindow + 0.003 * swNoise(vec2(u, v) * 7.0);`)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.05, swWin);')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = swBump(-vViewPosition, normal, swH);');
+      }
     });
     return material;
   });
