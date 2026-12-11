@@ -46,16 +46,16 @@ function kindGeometry(kind: ItemKind): THREE.BufferGeometry {
     const b = new PartsBuilder();
     switch (kind) {
       case 'can':
-        b.add(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), 0xc9ced6, { y: 0.033, rz: Math.PI / 2 })
-          .add(new THREE.CylinderGeometry(0.0335, 0.0335, 0.05, 10, 1, true), 0xb3262e, { y: 0.033, rz: Math.PI / 2 });
+        b.add(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), 0xc9ced6, { y: 0.033, rz: Math.PI / 2, pbr: 'steel' })
+          .add(new THREE.CylinderGeometry(0.0335, 0.0335, 0.05, 10, 1, true), 0xb3262e, { y: 0.033, rz: Math.PI / 2, pbr: 'paint' });
         break;
       case 'iron':
-        b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 8), 0x6b4a33, { y: 0.045, rz: Math.PI / 2 })
-          .box(0.18, 0.06, 0.12, 0x5a3e2b, { x: 0.25, y: 0.03, z: 0.08, ry: 0.4 });
+        b.add(new THREE.CylinderGeometry(0.045, 0.045, 0.8, 8), 0x6b4a33, { y: 0.045, rz: Math.PI / 2, pbr: 'rust' })
+          .box(0.18, 0.06, 0.12, 0x5a3e2b, { x: 0.25, y: 0.03, z: 0.08, ry: 0.4, pbr: 'rust' });
         break;
       case 'copper':
-        b.add(new THREE.TorusGeometry(0.11, 0.028, 6, 14), 0xc8743a, { y: 0.03, rx: Math.PI / 2 })
-          .add(new THREE.TorusGeometry(0.08, 0.022, 6, 12), 0xd98a4a, { y: 0.07, rx: Math.PI / 2 });
+        b.add(new THREE.TorusGeometry(0.11, 0.028, 6, 14), 0xc8743a, { y: 0.03, rx: Math.PI / 2, pbr: 'copper' })
+          .add(new THREE.TorusGeometry(0.08, 0.022, 6, 12), 0xd98a4a, { y: 0.07, rx: Math.PI / 2, pbr: 'copper' });
         break;
       case 'pile':
         b.add(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0x6f6658, { sy: 0.35 });
@@ -64,19 +64,19 @@ function kindGeometry(kind: ItemKind): THREE.BufferGeometry {
         b.sphere(0.22, 0x5d7a2e, { y: 0.18, sy: 0.8 }, 9, 7).sphere(0.12, 0x4a3b22, { x: 0.18, y: 0.08, z: 0.05 }, 7, 5);
         break;
       case 'cauldron':
-        b.add(new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0xb8642e, { y: 0.36 })
-          .add(new THREE.TorusGeometry(0.36, 0.03, 6, 18), 0xd8894a, { y: 0.36, rx: Math.PI / 2 })
-          .cyl(0.04, 0.06, 0.3, 0x9a5426, { x: 0.3, y: 0.5, rz: -0.9 });
+        b.add(new THREE.SphereGeometry(0.36, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0xb8642e, { y: 0.36, pbr: 'copper' })
+          .add(new THREE.TorusGeometry(0.36, 0.03, 6, 18), 0xd8894a, { y: 0.36, rx: Math.PI / 2, pbr: 'copper' })
+          .cyl(0.04, 0.06, 0.3, 0x9a5426, { x: 0.3, y: 0.5, rz: -0.9, pbr: 'copper' });
         break;
       case 'catalyst':
-        b.box(0.42, 0.16, 0.26, 0x9ea4ab, { y: 0.08 })
-          .add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), 0x7d838a, { x: 0.3, y: 0.08, rz: Math.PI / 2 })
-          .add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), 0x7d838a, { x: -0.3, y: 0.08, rz: Math.PI / 2 });
+        b.box(0.42, 0.16, 0.26, 0x9ea4ab, { y: 0.08, pbr: 'steel' })
+          .add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), 0x7d838a, { x: 0.3, y: 0.08, rz: Math.PI / 2, pbr: 'steel' })
+          .add(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), 0x7d838a, { x: -0.3, y: 0.08, rz: Math.PI / 2, pbr: 'steel' });
         break;
       case 'lenin':
-        b.sphere(0.3, 0x8c6b3a, { y: 0.32, sy: 1.1 }, 14, 10)
-          .box(0.34, 0.16, 0.28, 0x7a5c30, { y: 0.1, z: 0.04 })
-          .sphere(0.08, 0x7a5c30, { y: 0.3, z: -0.27 }, 6, 5);
+        b.sphere(0.3, 0x8c6b3a, { y: 0.32, sy: 1.1, pbr: 'copper' }, 14, 10)
+          .box(0.34, 0.16, 0.28, 0x7a5c30, { y: 0.1, z: 0.04, pbr: 'concrete' })
+          .sphere(0.08, 0x7a5c30, { y: 0.3, z: -0.27, pbr: 'copper' }, 6, 5);
         break;
     }
     return b.build();

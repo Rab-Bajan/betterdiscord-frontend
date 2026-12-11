@@ -49,8 +49,8 @@ function instanced(name: string, geometry: THREE.BufferGeometry, material: THREE
 
 function carGeometry(): THREE.BufferGeometry {
   const b = new PartsBuilder();
-  b.box(1.8, 0.7, 4.4, 0x111114, { y: 0.55 }).box(1.6, 0.55, 2.2, 0x1a1c22, { y: 1.15, z: -0.2 });
-  for (const [x, z] of [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]]) b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2), 0x050505, { x, y: 0.33, z });
+  b.box(1.8, 0.7, 4.4, 0x111114, { y: 0.55, pbr: 'paint' }).box(1.6, 0.55, 2.2, 0x1a1c22, { y: 1.15, z: -0.2, pbr: 'glass' });
+  for (const [x, z] of [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]]) b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2), 0x050505, { x, y: 0.33, z, pbr: 'rubber' });
   b.box(1.5, 0.12, 0.05, 0xf2f2f2, { y: 0.6, z: 2.21 });
   return b.build();
 }

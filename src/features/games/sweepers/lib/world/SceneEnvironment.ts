@@ -186,7 +186,7 @@ export class SceneEnvironment {
     // zenith: the sky colour deeper and more saturated, pulled to the weather tint like the horizon
     const hsl = { h: 0, s: 0, l: 0 };
     u.uZenith.value.setRGB(light.skyColor.r, light.skyColor.g, light.skyColor.b, THREE.SRGBColorSpace).getHSL(hsl);
-    u.uZenith.value.setHSL(hsl.h, Math.min(1, hsl.s * 1.5), hsl.l * 0.7).lerp(this.#tmp, tintAmount);
+    u.uZenith.value.setHSL(hsl.h, Math.min(1, hsl.s * 1.8), hsl.l * 0.62).lerp(this.#tmp, tintAmount);
     u.uGround.value.copy(this.#hemi.groundColor);
     u.uSunDir.value.copy(this.#sunOffset).normalize();
     u.uSunColor.value.copy(this.sun.color).multiplyScalar(light.night ? 0.8 : light.daylight);

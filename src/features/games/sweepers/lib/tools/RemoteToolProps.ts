@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
 import { PartsBuilder } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
+import { toolPbr } from './ToolRig';
 import type { PlayerAnimState } from '../../types';
 
 export const PROP_FAMILIES = ['broom', 'blower', 'vacuum', 'rake'] as const;
@@ -25,7 +26,7 @@ const BROOM_SCALE: readonly number[] = [0.35, 0.8, 1, 1.25];
 
 function familyGeometry(family: PropFamily): THREE.BufferGeometry {
   return AssetCache.get().geometry(`prop.${family}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(toolPbr);
     switch (family) {
       case 'broom':
         b.cyl(0.015, 0.015, 1.3, 0xa8763e, { y: -1.1, z: -0.35, rx: 0.3 }).box(0.45, 0.1, 0.07, 0xc0262d, { y: -1.12, z: -0.68 });
