@@ -11,12 +11,12 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { RemotePlayers } from '../world/RemotePlayers';
 import { SweepersAudio } from '../audio/SweepersAudio';
 import { AssetCache } from './AssetCache';
-import { beginQualitySession } from './quality';
+import { beginQualitySession, sessionQuality } from './quality';
 import { WeatherFx } from '../world/WeatherFx';
 import { WORLD_UNIFORMS, resetWorldUniforms } from '../world/materials';
 import { clockLabel, extrapolateClock, lightingAt } from '../world/dayNight';
 import { crossesClean } from '../world/lampState';
-import { drawBudget } from '../world/drawPlan';
+import { POSTFX_DRAW_CALLS, drawBudget } from '../world/drawPlan';
 import { FIGURE_DRAW_CALLS, FIGURE_SHADOW_CASTERS, type RadarPin } from '../world/RemotePlayers';
 import type { WeatherBlend } from '../world/SceneEnvironment';
 import type { PlayerActionPayload, PlayerInputPayload, SweepHitPayload } from '../net/SweepersNet';
@@ -2349,7 +2349,7 @@ export class SweepersGame {
     const info = this.#renderer.renderer.info;
     const plan = this.#world.plan;
     const players = this.#remotes.count;
-    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
+    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS + (sessionQuality().postFx ? POSTFX_DRAW_CALLS : 0), players * FIGURE_SHADOW_CASTERS) : null;
     const lod = this.#world.lodStats;
     this.#cb.onDebug({
       fps: this.#fps,

@@ -36,6 +36,13 @@ export function nextWeatherBlend(current: WeatherBlend, kind: WeatherKind): Weat
   return { from: current.t >= 0.5 ? current.to : current.from, to: kind, t: 0 };
 }
 
+/** Cloud deck per weather: scattered cumulus, overcast drizzle, hazy brown-grey smog. */
+export const WEATHER_SKY: Readonly<Record<WeatherKind, { cover: number; tint: number }>> = {
+  clear: { cover: 0.4, tint: 0xffffff },
+  smog: { cover: 0.72, tint: 0xb3a58c },
+  drizzle: { cover: 0.97, tint: 0xa3abb5 }
+};
+
 const fogFrom = new THREE.Color();
 const fogTo = new THREE.Color();
 
@@ -92,6 +99,7 @@ export class SceneEnvironment {
   readonly #background = new THREE.Color(0x9fb4c9);
   readonly #sunOffset = new THREE.Vector3(70, 110, 45);
   readonly #tmp = new THREE.Color();
+  readonly #tmp2 = new THREE.Color();
   readonly #shadowSize: number;
   readonly #sky: Sky | null = null;
   #pmrem: THREE.PMREMGenerator | null = null;
@@ -172,11 +180,18 @@ export class SceneEnvironment {
     this.#fog.color.copy(this.#background);
     this.#fog.near = fog.near;
     this.#fog.far = fog.far;
-    if (this.#sky) this.#applySky(light, fog.tintAmount);
+    if (this.#sky) this.#applySky(light, fog.tintAmount, weather);
   }
 
-  #applySky(light: LightingState, tintAmount: number): void {
+  #applySky(light: LightingState, tintAmount: number, weather: WeatherBlend): void {
     const u = this.#sky!.material.uniforms;
+    const a = WEATHER_SKY[weather.from];
+    const b = WEATHER_SKY[weather.to];
+    const t = Math.min(1, Math.max(0, weather.t));
+    u.uCover.value = a.cover + (b.cover - a.cover) * t;
+    u.uCloudTint.value.setHex(a.tint).lerp(this.#tmp2.setHex(b.tint), t);
+    u.uDay.value = light.daylight;
+    u.uTime.value = performance.now() / 1000;
     // by day the map replaces most of the fill; at night it is dimmed away, so the old fill stays
     this.#hemi.intensity *= 1 - (1 - ENV_HEMI_SCALE) * light.daylight;
     this.#ambient.intensity *= 1 - light.daylight;
