@@ -17,7 +17,8 @@ const SUN_DISTANCE = 120;
 export const WEATHER_FOG: Readonly<Record<WeatherKind, { near: number; far: number; tint: number; tintAmount: number }>> = {
   clear: { near: 120, far: 520, tint: 0x9fb4c9, tintAmount: 0 },
   smog: { near: 2, far: 32, tint: 0x8d8a76, tintAmount: 0.85 },
-  drizzle: { near: 25, far: 200, tint: 0x7d8894, tintAmount: 0.6 }
+  drizzle: { near: 25, far: 200, tint: 0x7d8894, tintAmount: 0.6 },
+  snow: { near: 30, far: 240, tint: 0xc9d2dc, tintAmount: 0.55 }
 };
 
 export interface WeatherBlend {

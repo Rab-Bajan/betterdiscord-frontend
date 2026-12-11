@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudDrizzle, CloudFog, Lock, Maximize, Minimize, Moon, Sun } from 'lucide-react';
+import { CloudDrizzle, CloudFog, CloudSnow, Lock, Maximize, Minimize, Moon, Sun } from 'lucide-react';
 import { DISTRICT_HUD_NAMES } from '../types';
 import { SWEEPERS_THEME as T, cleanlinessTone, formatFt } from '../theme';
 import GpsRadar from './GpsRadar';
@@ -52,11 +52,12 @@ function Floats({ floats, target }: { floats: readonly TickerFloat[]; target: 't
 
 const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' } as const;
 
-const WEATHER_LABEL: Readonly<Record<WeatherKind, string>> = { clear: 'Derült', smog: 'Szmog', drizzle: 'Szitálás' };
+const WEATHER_LABEL: Readonly<Record<WeatherKind, string>> = { clear: 'Derült', smog: 'Szmog', drizzle: 'Szitálás', snow: 'Havazás' };
 
 function WeatherIcon({ kind, night }: { kind: WeatherKind; night: boolean }) {
   if (kind === 'smog') return <CloudFog className="w-3.5 h-3.5" style={{ color: '#C8C2A0' }} />;
   if (kind === 'drizzle') return <CloudDrizzle className="w-3.5 h-3.5" style={{ color: '#8FB3E8' }} />;
+  if (kind === 'snow') return <CloudSnow className="w-3.5 h-3.5" style={{ color: '#E2E8F0' }} />;
   return night ? <Moon className="w-3.5 h-3.5" style={{ color: '#C7D2FE' }} /> : <Sun className="w-3.5 h-3.5" style={{ color: '#FFE4B5' }} />;
 }
 
