@@ -21,14 +21,14 @@ describe('sweepers graphics quality', () => {
     beginQualitySession('medium');
   });
 
-  it('missing, invalid or unreadable storage falls back to medium', () => {
-    expect(loadSweepersQuality()).toBe('medium'); // node: no localStorage at all
+  it('missing, invalid or unreadable storage falls back to low, the current look', () => {
+    expect(loadSweepersQuality()).toBe('low'); // node: no localStorage at all
     vi.stubGlobal('localStorage', fakeStorage());
-    expect(loadSweepersQuality()).toBe('medium');
+    expect(loadSweepersQuality()).toBe('low');
     vi.stubGlobal('localStorage', fakeStorage({ [SWEEPERS_QUALITY_KEY]: 'potato' }));
-    expect(loadSweepersQuality()).toBe('medium');
+    expect(loadSweepersQuality()).toBe('low');
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('denied'); } });
-    expect(loadSweepersQuality()).toBe('medium');
+    expect(loadSweepersQuality()).toBe('low');
   });
 
   it('round-trips a saved quality and fixes it for the session', () => {
@@ -38,7 +38,7 @@ describe('sweepers graphics quality', () => {
     expect(beginQualitySession()).toBe('low');
     expect(sessionQuality()).toBe(QUALITY_PRESETS.low);
     // a bad value from an untyped caller never leaves the session without a preset
-    expect(beginQualitySession('nope' as never)).toBe('medium');
+    expect(beginQualitySession('nope' as never)).toBe('low');
   });
 
   it('low is today\'s look: no environment map, no PBR, today\'s shadow sizes', () => {

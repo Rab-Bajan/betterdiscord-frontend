@@ -27,7 +27,7 @@ export const QUALITY_PRESETS: Readonly<Record<SweepersQuality, QualityPreset>> =
   ultra: { label: 'Ultra', pixelRatio: 2, sunShadow: 4096, lampShadow: 1024, floodShadow: 2048, envMap: true, envSize: 256, pbr: true }
 };
 
-export const DEFAULT_SWEEPERS_QUALITY: SweepersQuality = 'medium';
+export const DEFAULT_SWEEPERS_QUALITY: SweepersQuality = 'low';
 
 export const isSweepersQuality = (value: unknown): value is SweepersQuality =>
   typeof value === 'string' && (SWEEPERS_QUALITIES as readonly string[]).includes(value);
