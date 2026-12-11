@@ -33,10 +33,10 @@ describe('sweepers graphics quality', () => {
 
   it('round-trips a saved quality and fixes it for the session', () => {
     vi.stubGlobal('localStorage', fakeStorage());
-    saveSweepersQuality('low');
-    expect(loadSweepersQuality()).toBe('low');
-    expect(beginQualitySession()).toBe('low');
-    expect(sessionQuality()).toBe(QUALITY_PRESETS.low);
+    saveSweepersQuality('high');
+    expect(loadSweepersQuality()).toBe('high');
+    expect(beginQualitySession()).toBe('high');
+    expect(sessionQuality()).toBe(QUALITY_PRESETS.high);
     // a bad value from an untyped caller never leaves the session without a preset
     expect(beginQualitySession('nope' as never)).toBe('low');
   });
