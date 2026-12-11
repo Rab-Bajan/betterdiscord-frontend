@@ -3,7 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import type { AdminClient } from '../lib/AdminClient';
 import { buildRig, rigSelectValue } from '../lib/slotRig';
 import type { CasinoPlayer } from '../types';
-import { btnCls, btnStyle, card, inputCls, inputStyle } from './adminStyles';
+import { btnCls, card, inputCls, inputStyle } from './adminStyles';
 
 // Kaszinó: egyenleg és slot-manipuláció játékosonként
 const RIG_OPTIONS = [
@@ -95,7 +95,7 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
               <input type="number" min="0" className={inputCls} style={inputStyle}
                 value={field(p, 'freeSpins', p.freeSpins)} onChange={(e) => setField(p, 'freeSpins', e.target.value)} />
             </label>
-            <button className={btnCls} style={btnStyle} onClick={() => { void saveBalance(p); }}>Mentés</button>
+            <button className={btnCls} onClick={() => { void saveBalance(p); }}>Mentés</button>
           </div>
 
           <div className="grid grid-cols-[1fr_80px_auto] gap-2 items-end">
@@ -110,7 +110,7 @@ export default function CasinoAdminTab({ admin }: { admin: AdminClient }) {
               <input type="number" min="1" max="1000" className={inputCls} style={inputStyle}
                 value={field(p, 'spins', p.rig?.spins || 1)} onChange={(e) => setField(p, 'spins', e.target.value)} />
             </label>
-            <button className={btnCls} style={btnStyle} onClick={() => { void saveRig(p); }}>Alkalmaz</button>
+            <button className={btnCls} onClick={() => { void saveRig(p); }}>Alkalmaz</button>
           </div>
         </div>
       ))}

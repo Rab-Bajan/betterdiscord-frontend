@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { AdminClient } from '../lib/AdminClient';
-import { btnCls, btnStyle, card, inputCls, inputStyle, type AdminMessage } from './adminStyles';
+import { btnCls, card, inputCls, inputStyle, type AdminMessage } from './adminStyles';
 
 // Sakk: a szoba aktuális partijának módosítása
 const PIECES: Array<{ value: string; label: string }> = [
@@ -49,7 +49,7 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
           <input className={inputCls} style={inputStyle} value={from} maxLength={2} onChange={(e) => setFrom(e.target.value.toLowerCase())} placeholder="honnan" />
           <span className="pb-2" style={{ color: 'rgb(var(--text-muted))' }}>→</span>
           <input className={inputCls} style={inputStyle} value={to} maxLength={2} onChange={(e) => setTo(e.target.value.toLowerCase())} placeholder="hova" />
-          <button className={btnCls} style={btnStyle} onClick={() => { void run('admin:chess-force-move', { from, to, switchTurn }); }}>Lépés</button>
+          <button className={btnCls} onClick={() => { void run('admin:chess-force-move', { from, to, switchTurn }); }}>Lépés</button>
         </div>
         <label className="flex items-center gap-2 text-xs" style={{ color: 'rgb(var(--text-muted))' }}>
           <input type="checkbox" checked={switchTurn} onChange={(e) => setSwitchTurn(e.target.checked)} />
@@ -64,7 +64,7 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
           <select className={inputCls} style={inputStyle} value={piece} onChange={(e) => setPiece(e.target.value)}>
             {PIECES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <button className={btnCls} style={btnStyle}
+          <button className={btnCls}
             onClick={() => { void run('admin:chess-put', { square, piece: piece ? { color: piece[0], type: piece[1] } : null }); }}>
             Alkalmaz
           </button>
@@ -78,7 +78,7 @@ export default function ChessAdminTab({ admin, channelId }: ChessAdminTabProps) 
           <option value="w">Fehér</option>
           <option value="b">Fekete</option>
         </select>
-        <button className={btnCls} style={btnStyle} onClick={() => { void run('admin:chess-set-turn', { turn }); }}>Beállít</button>
+        <button className={btnCls} onClick={() => { void run('admin:chess-set-turn', { turn }); }}>Beállít</button>
       </div>
 
       {msg.text && <div className="text-xs" style={{ color: msg.ok ? 'rgb(var(--status-online))' : 'rgb(var(--status-danger))' }}>{msg.text}</div>}
