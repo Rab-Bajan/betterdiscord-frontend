@@ -3,8 +3,8 @@
 // egy InstancedMesh; a láthatóak mátrixait átrendezéskor tömören a puffer elejére másoljuk.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { hashId } from './geometryKit';
-import { ledMaterial, litMaterial, nightGlowMaterial, panelMaterial, rustMaterial } from './materials';
+import { detailOn, hashId } from './geometryKit';
+import { foliageMaterial, ledMaterial, litMaterial, nightGlowMaterial, panelMaterial, rustMaterial } from './materials';
 import { LOD_MID_M, LOD_NEAR_M, archetypeOf, type DrawPlan, type InstancedGroup, type Tier } from './drawPlan';
 import type { Archetype, Dims, LocalPlace, MaterialId, PartSpec } from './archetypes';
 import type { BuildingKind, LayoutBuilding, LayoutProp, PropKind } from '../../worldTypes';
@@ -13,11 +13,13 @@ const MID_CULL_MARGIN = 12;
 const REBUCKET_MOVE_M = 0.75;
 const REBUCKET_TURN_COS = Math.cos((2 * Math.PI) / 180);
 
-export function materialFor(id: MaterialId): THREE.Material {
+/** `detail`: the near tier's high/ultra variant (its geometry samples the atlas and the texture layers). */
+export function materialFor(id: MaterialId, detail = false): THREE.Material {
   switch (id) {
-    case 'lit': return litMaterial();
-    case 'rust': return rustMaterial();
-    case 'panel': return panelMaterial();
+    case 'lit': return litMaterial(detail);
+    case 'rust': return rustMaterial(detail);
+    case 'panel': return panelMaterial(detail);
+    case 'foliage': return foliageMaterial(detail);
     case 'glow': return nightGlowMaterial();
     case 'led': return ledMaterial();
   }
@@ -114,13 +116,18 @@ export class InstancedWorld {
     });
 
     const cache = AssetCache.get();
+    // high/ultra: the near tier swaps in the detail geometry + material (same mesh count, so no extra draws)
+    const hi = detailOn();
     for (const group of this.#groups) {
       group.archetype.parts.forEach((spec, partIndex) => {
         const geometry = cache.geometry(`arch.${group.kind}.${spec.id}`, spec.geometry);
-        const material = materialFor(spec.material);
+        // the LED face keeps its own UVs (it samples the 7-segment texture, not the atlas)
+        const partHi = hi && spec.material !== 'led';
+        const nearGeometry = partHi ? cache.geometry(`arch.${group.kind}.${spec.id}.hi`, () => spec.detail(group.archetype.nominal)) : geometry;
         const capacity = Math.max(1, group.instances.reduce((sum, inst) => sum + (inst.parts[partIndex]?.length ?? 0) / 16, 0));
         const make = (tier: Tier): THREE.InstancedMesh => {
-          const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+          const near = tier === 'near';
+          const mesh = new THREE.InstancedMesh(near ? nearGeometry : geometry, materialFor(spec.material, partHi && near), capacity);
           mesh.name = `${group.kind}.${spec.id}.${tier}`;
           mesh.count = 0;
           mesh.visible = false;
