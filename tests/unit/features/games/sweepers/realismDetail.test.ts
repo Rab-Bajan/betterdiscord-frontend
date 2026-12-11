@@ -40,6 +40,8 @@ describe('realism detail (Phase 2, high/ultra)', () => {
         expect(part.geometry().getAttribute('position').array).toEqual(low);
       }
     }
+    // the non-detail avatar keeps its pre-realism size (1142 triangles at 5c33953)
+    expect(tris(avatarGeometry(0xff7a1a))).toBe(1142);
   });
 
   it('detail builds carry pbr and atlas UVs on every vertex; the avatar merge keeps pbr', () => {

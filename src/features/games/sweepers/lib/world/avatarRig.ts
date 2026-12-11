@@ -112,7 +112,7 @@ export function avatarGeometry(capHex: number, hi = false): THREE.BufferGeometry
       .box(0.14, 0.12, 0.02, DENIM, { y: 1.27, z: -0.13 })); // the overall bib under the open vest
     bone('head', (b) => {
       // explicit sphere geometry: the detail builder's ×1.6 sphere refinement would triple the head (16 figures × 4 passes)
-      b.add(new THREE.SphereGeometry(0.13, 16, 12), SKIN, { y: 1.67 })
+      b.add(new THREE.SphereGeometry(0.13, hi ? 16 : 14, hi ? 12 : 10), SKIN, { y: 1.67 })
         .add(new THREE.SphereGeometry(0.14, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.71 });
       if (!hi) return b.box(0.2, 0.025, 0.13, PEAK, { y: 1.715, z: -0.15 });
       // curved cap brim, a button on top, ears and a nose
