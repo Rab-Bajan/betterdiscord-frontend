@@ -21,7 +21,7 @@ export interface QualityPreset {
 }
 
 export const QUALITY_PRESETS: Readonly<Record<SweepersQuality, QualityPreset>> = {
-  low: { label: 'Alacsony', pixelRatio: 1, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: false, envSize: 0, pbr: false },
+  low: { label: 'Alacsony', pixelRatio: 2, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: false, envSize: 0, pbr: false },
   medium: { label: 'Közepes', pixelRatio: 1.5, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: true, envSize: 128, pbr: true },
   high: { label: 'Magas', pixelRatio: 2, sunShadow: 2048, lampShadow: 1024, floodShadow: 1024, envMap: true, envSize: 256, pbr: true },
   ultra: { label: 'Ultra', pixelRatio: 2, sunShadow: 4096, lampShadow: 1024, floodShadow: 2048, envMap: true, envSize: 256, pbr: true }
@@ -32,7 +32,7 @@ export const DEFAULT_SWEEPERS_QUALITY: SweepersQuality = 'low';
 export const isSweepersQuality = (value: unknown): value is SweepersQuality =>
   typeof value === 'string' && (SWEEPERS_QUALITIES as readonly string[]).includes(value);
 
-/** The stored quality; anything missing, invalid or unreadable (node, privacy mode) is medium. */
+/** The stored quality; anything missing, invalid or unreadable (node, privacy mode) is low. */
 export function loadSweepersQuality(): SweepersQuality {
   try {
     const value = globalThis.localStorage?.getItem(SWEEPERS_QUALITY_KEY);
