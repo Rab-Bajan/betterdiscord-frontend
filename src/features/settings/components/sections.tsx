@@ -13,12 +13,13 @@ import { useAudioDevices } from '../../call/hooks/useAudioDevices';
 import { useCallLevels } from '../../call/lib/audioLevel';
 import { RINGTONES, previewRingtone } from '../../call/lib/callSounds';
 import { VOLUME_KEYS, VOLUME_LABELS, loadAudioSettings } from '../../games/sweepers/lib/audio/settings';
+import { loadSweepersQuality, saveSweepersQuality } from '../../games/sweepers/lib/engine/quality';
 import { loadMuted, saveMuted } from '../../games/empire/lib/empireAudio';
 import type { ProfileUpdate } from '../../auth/types';
 import type { SettingsPageProps } from '../types';
 import {
   ARENA_KEY_LABELS, ARENA_QUALITIES, ARENA_VOICE_MODES, PROFILE_COLORS, ago, keyCapLabel, readArenaSettings,
-  saveArenaBinding, saveArenaQuality, saveArenaSound, saveArenaVoice, updateSweepersAudio, type ArenaAction
+  saveArenaBinding, saveArenaQuality, saveArenaSound, saveArenaVoice, updateSweepersAudio, SWEEPERS_QUALITY_OPTIONS, type ArenaAction
 } from './adapters';
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(' ');
@@ -69,8 +70,8 @@ export const SECTIONS: readonly SectionDef[] = [
     terms: ['Sebességteszt indítása', 'Ping', 'Letöltés', 'Feltöltés'] },
   { id: 'arena', label: 'Arena', group: 'Játékok', icon: Swords, subtitle: 'Grafika, hangcsevegés és billentyűk.',
     terms: ['Grafikai minőség', 'Hangcsevegés játék közben', 'Játékhang', 'Billentyűk', ...Object.values(ARENA_KEY_LABELS)] },
-  { id: 'sweepers', label: 'Miskolc Sweepers', group: 'Játékok', icon: Ghost, subtitle: 'Hangerők és némítás.',
-    terms: [...Object.values(VOLUME_LABELS), 'Összes hang némítása'] },
+  { id: 'sweepers', label: 'Miskolc Sweepers', group: 'Játékok', icon: Ghost, subtitle: 'Grafika, hangerők és némítás.',
+    terms: ['Grafikai minőség', ...SWEEPERS_QUALITY_OPTIONS.map((o) => o.label), ...Object.values(VOLUME_LABELS), 'Összes hang némítása'] },
   { id: 'empire', label: 'Empire', group: 'Játékok', icon: Crown, subtitle: 'Játékhang.', terms: ['Játékhang némítása'] },
   { id: 'admin', label: 'Admin panel', group: 'Adminisztráció', icon: ShieldCheck, subtitle: 'Szerver-szintű eszközök. Csak adminisztrátoroknak látszik.',
     terms: ['Moderáció', 'Casino', 'Sakk'] }
@@ -569,9 +570,15 @@ function SweepersBody() {
   const { flash } = useContext(SettingsCtx);
   const shown = useShown();
   const [s, setS] = useState(loadAudioSettings);
+  const [quality, setQuality] = useState(loadSweepersQuality);
   const patch = (p: Parameters<typeof updateSweepersAudio>[1]) => { setS((cur) => updateSweepersAudio(cur, p)); flash(); };
   return (
     <div className="space-y-4">
+      <Field label="Grafikai minőség" terms={SWEEPERS_QUALITY_OPTIONS.map((o) => o.label)}>
+        <Segmented label="Grafikai minőség" options={SWEEPERS_QUALITY_OPTIONS} value={quality}
+          onChange={(q) => { saveSweepersQuality(q); setQuality(q); flash(); }} />
+        <p className="text-[11px] text-fg-faint mt-2">A változás a következő játékindítástól érvényes.</p>
+      </Field>
       {VOLUME_KEYS.filter((k) => shown(VOLUME_LABELS[k])).map((k) => (
         <Slider key={k} label={VOLUME_LABELS[k]} value={s[k]} onChange={(v) => patch({ [k]: v })} />
       ))}
