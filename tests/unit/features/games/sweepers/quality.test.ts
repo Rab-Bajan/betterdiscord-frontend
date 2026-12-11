@@ -45,4 +45,12 @@ describe('sweepers graphics quality', () => {
     expect(QUALITY_PRESETS.low).toMatchObject({ envMap: false, pbr: false, sunShadow: 2048, lampShadow: 512, floodShadow: 1024 });
     expect(QUALITY_PRESETS.medium).toMatchObject({ envMap: true, envSize: 128, pbr: true });
   });
+
+  it('next-gen flags: low all off, medium only cheap things, heavy features on high/ultra', () => {
+    const off = { postFx: false, clouds: 'off', volumetric: false, ssr: false, detail: false, life: 'off' };
+    expect(QUALITY_PRESETS.low).toMatchObject(off);
+    expect(QUALITY_PRESETS.medium).toMatchObject({ ...off, clouds: 'lite', life: 'lite' });
+    expect(QUALITY_PRESETS.high).toMatchObject({ postFx: true, clouds: 'full', volumetric: true, ssr: false, detail: true, life: 'full' });
+    expect(QUALITY_PRESETS.ultra).toMatchObject({ postFx: true, clouds: 'full', detail: true, life: 'full' });
+  });
 });
