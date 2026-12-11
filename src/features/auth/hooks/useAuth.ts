@@ -65,7 +65,13 @@ export function useAuth(socket: SocketLike): AuthApi {
       setProfileError(null);
       safeStorage.set(USER_KEY, JSON.stringify(user));
     },
-    'profile:error': (payload) => setProfileError(errorTextOf(payload))
+    'profile:error': (payload) => setProfileError(errorTextOf(payload)),
+    // Admin jog élő megadása/visszavonása; visszavonáskor az admin menü magától eltűnik
+    'user:role-updated': (payload) => {
+      if (!isRecord(payload) || typeof payload.isAdmin !== 'boolean') return;
+      const isAdmin = payload.isAdmin;
+      setCurrentUser((prev) => (prev ? { ...prev, isAdmin } : prev));
+    }
   });
 
   const login = (request: LoginRequest) => {

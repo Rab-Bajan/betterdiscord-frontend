@@ -11,6 +11,7 @@ import SpeedTestModal from '../features/speed-test/components/SpeedTestModal';
 import AutoplayBanner from '../shared/ui/AutoplayBanner';
 import SpeedTestRequestToast from '../features/speed-test/components/SpeedTestRequestToast';
 import AdminPanel from '../features/admin/components/AdminPanel';
+import ServerNotices from '../features/admin/components/ServerNotices';
 import GameAnalysisView from '../features/games/analysis/components/GameAnalysisView';
 const MiskolcEmpireView = lazy(() => import('../features/games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../features/games/phobia/components/MiskolcPhobiaView'));
@@ -155,6 +156,7 @@ export default function App() {
 
       <div className="flex flex-1 w-full overflow-hidden relative">
         {!auth.isLoggedIn && <LoginModal onLogin={auth.login} authError={auth.authError} />}
+        <ServerNotices socket={socket} />
 
         {auth.isProfileModalOpen && (
           <EditProfileModal

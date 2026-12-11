@@ -9,6 +9,7 @@ import type { TextChannel } from '../types';
 import MessageContent from './MessageContent';
 import FormatToolbar, { runFormatShortcut } from './FormatToolbar';
 import FileIcon from './FileIcon';
+import { useMuteLabel } from '../../admin/lib/muteState';
 
 const QUICK_EMOJIS = ['👋', '🔥', '😂', '🎉', '❤️', '🎮', '👍'];
 
@@ -27,6 +28,9 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
   const [showPreview, setShowPreview] = useState(true);
   const [showFormat, setShowFormat] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Némítás csak a csatornákra vonatkozik (a szerver csak a chat:message-t dobja el), a DM-ekre nem
+  const mutedText = useMuteLabel();
+  const muted = !isDm && !!mutedText;
 
   // A szövegmező a tartalmával együtt nő, egy határig
   useLayoutEffect(() => {
@@ -40,7 +44,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
   const handleSubmit = (e: FormEvent | KeyboardEvent) => {
     e.preventDefault();
     if (!inputText.trim() && upload.pendingAttachments.length === 0) return;
-    if (upload.isUploading) return;
+    if (upload.isUploading || muted) return;
 
     onSendMessage(inputText.trim(), upload.pendingAttachments);
     setInputText('');
@@ -180,14 +184,17 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
+                disabled={muted}
                 placeholder={
-                  upload.pendingAttachments.length > 0
+                  muted
+                    ? mutedText ?? ''
+                    : upload.pendingAttachments.length > 0
                     ? 'Írj megjegyzést a csatolt fájlhoz (vagy Enter a küldéshez)...'
                     : isDm && dmPartner
                     ? `Privát üzenet neki: @${dmPartner.username}`
                     : `Üzenet a #${channel ? channel.name : 'csatorna'} csatornába`
                 }
-                className="flex-1 bg-transparent outline-none text-[15px] min-w-0 resize-none py-2.5 px-1.5 leading-5 select-text text-fg placeholder:text-fg-faint placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
+                className="flex-1 bg-transparent outline-none text-[15px] min-w-0 resize-none py-2.5 px-1.5 leading-5 select-text text-fg disabled:cursor-not-allowed disabled:placeholder:text-warn placeholder:text-fg-faint placeholder:whitespace-nowrap placeholder:overflow-hidden placeholder:text-ellipsis"
               />
 
               <button
@@ -212,7 +219,7 @@ export default function MessageComposer({ channel, isDm, dmPartner, upload, onSe
 
               <button
                 type="submit"
-                disabled={(!inputText.trim() && upload.pendingAttachments.length === 0) || upload.isUploading}
+                disabled={(!inputText.trim() && upload.pendingAttachments.length === 0) || upload.isUploading || muted}
                 title="Üzenet küldése (Enter)"
                 aria-label="Üzenet küldése"
                 className="w-10 h-10 rounded-full md:rounded-xl text-on-accent flex items-center justify-center transition flex-shrink-0 disabled:opacity-50 bg-accent-grad shadow-[0_6px_20px_-6px_rgb(var(--accent-blue)/0.6)]"
