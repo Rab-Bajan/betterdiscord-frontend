@@ -29,17 +29,17 @@ function RoundButton({ onClick, active, danger, accent, label, children, size = 
         className={`${dim} flex-shrink-0 rounded-full flex items-center justify-center transition active:scale-90 hover:scale-105`}
         style={
           danger
-            ? { background: 'linear-gradient(135deg, #E94B64, #E94B64)', color: '#fff', boxShadow: '0 10px 28px rgba(233, 75, 100, 0.45)' }
+            ? { background: 'rgb(var(--status-danger))', color: 'rgb(var(--on-accent))', boxShadow: '0 10px 28px -6px rgb(var(--status-danger)/0.6)' }
             : accent
-              ? { background: 'linear-gradient(135deg, #7655F5, #536CFF)', color: '#fff', boxShadow: '0 6px 20px rgba(118, 85, 245, 0.35)' }
+              ? { background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))', color: 'rgb(var(--on-accent))', boxShadow: '0 6px 20px -6px rgb(var(--accent-blue)/0.6)' }
               : active
-              ? { background: '#F4F3FF', color: '#101329' }
-              : { background: 'rgba(255, 255, 255, 0.08)', color: '#F4F3FF', border: '1px solid rgba(255,255,255,0.1)' }
+              ? { background: 'rgb(var(--text-primary))', color: 'rgb(var(--bg-base))' }
+              : { background: 'rgb(var(--surface-2)/0.7)', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--border-glow)/0.2)', backdropFilter: 'blur(12px)' }
         }
       >
         {children}
       </button>
-      <span className="text-[10px] sm:text-[11px] font-medium truncate max-w-full" style={{ color: '#999BBE' }}>{label}</span>
+      <span className="text-[10px] sm:text-[11px] font-medium truncate max-w-full" style={{ color: 'rgb(var(--text-muted))' }}>{label}</span>
     </div>
   );
 }
@@ -68,7 +68,7 @@ function DeviceMenu({ call, onOpenSettings, onClose }: DeviceMenuProps) {
       type="button"
       onClick={onPick}
       className="w-full min-h-[40px] text-left text-sm px-3 py-2 rounded-lg truncate transition"
-      style={{ background: active ? 'rgba(118,85,245,0.22)' : 'transparent', color: active ? '#F4F3FF' : '#999BBE' }}
+      style={{ background: active ? 'rgb(var(--accent-blue)/0.22)' : 'transparent', color: active ? 'rgb(var(--text-primary))' : 'rgb(var(--text-muted))' }}
     >
       {active ? '● ' : '○ '}{label}
     </button>
@@ -78,9 +78,9 @@ function DeviceMenu({ call, onOpenSettings, onClose }: DeviceMenuProps) {
     <div
       ref={ref}
       className="call-pop absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-72 max-w-[calc(100vw-1.5rem)] max-h-[60vh] overflow-y-auto rounded-2xl p-2 text-left"
-      style={{ background: '#151832', border: '1px solid rgba(125,105,255,0.25)', boxShadow: '0 20px 50px rgba(0,0,0,0.55)' }}
+      style={{ background: 'rgb(var(--surface-1)/0.8)', backdropFilter: 'blur(20px)', border: '1px solid rgb(var(--border-glow)/0.25)', boxShadow: '0 20px 50px -10px rgb(var(--bg-void)/0.8)' }}
     >
-      <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: '#7655F5' }}>
+      <div className="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgb(var(--accent-blue))' }}>
         <Headphones className="inline w-3 h-3 mr-1" />Hangkimenet
       </div>
       {devices.supportsOutputSelection ? (
@@ -90,9 +90,9 @@ function DeviceMenu({ call, onOpenSettings, onClose }: DeviceMenuProps) {
             row(settings.outputDeviceId === d.deviceId, d.label || `Kimenet ${i + 1}`, () => { updateCallSettings({ outputDeviceId: d.deviceId }); call.setOutputDevice(d.deviceId); }))}
         </>
       ) : (
-        <p className="px-3 pb-2 text-xs" style={{ color: '#999BBE' }}>Ez a böngésző nem engedi a kimenet váltását.</p>
+        <p className="px-3 pb-2 text-xs" style={{ color: 'rgb(var(--text-muted))' }}>Ez a böngésző nem engedi a kimenet váltását.</p>
       )}
-      <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: '#7655F5' }}>
+      <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'rgb(var(--accent-blue))' }}>
         <Mic className="inline w-3 h-3 mr-1" />Mikrofon
       </div>
       {row(settings.inputDeviceId === 'default', 'Rendszer alapértelmezett', () => { updateCallSettings({ inputDeviceId: 'default' }); call.setInputDevice('default'); })}
@@ -102,7 +102,7 @@ function DeviceMenu({ call, onOpenSettings, onClose }: DeviceMenuProps) {
         type="button"
         onClick={() => { onClose(); onOpenSettings(); }}
         className="w-full min-h-[40px] mt-1 text-xs font-semibold px-3 py-2 rounded-lg"
-        style={{ background: 'rgba(118,85,245,0.15)', color: '#F4F3FF' }}
+        style={{ background: 'rgb(var(--accent-blue)/0.15)', color: 'rgb(var(--text-primary))' }}
       >
         További hangbeállítások…
       </button>

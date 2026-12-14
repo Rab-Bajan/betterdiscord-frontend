@@ -164,7 +164,11 @@ export class VoiceSession {
       ['voice:peer-left', (p) => this.#onPeerLeft(p)],
       ['voice:user-camera', (p) => { if (isRecord(p) && !p.isOn) this.#removeRemoteStream('remoteCameraStreams', stringField(p, 'userId') ?? ''); }],
       ['voice:user-screen-sharing', (p) => { if (isRecord(p) && !p.isSharing) this.#removeRemoteStream('remoteScreenStreams', stringField(p, 'userId') ?? ''); }],
-      ['webrtc:signal', (p) => { void this.#onSignal(p); }]
+      ['webrtc:signal', (p) => { void this.#onSignal(p); }],
+      // Némításkor a szerver kiléptet (vagy elutasítja a belépést): a kliens is bontson, ne maradjon "bent" élő mikrofonnal
+      ['moderation:muted', (p) => {
+        if (isRecord(p) && typeof p.until === 'number' && p.until > Date.now() && this.#state.activeVoiceChannel) this.leaveChannel();
+      }]
     ];
     handlers.forEach(([event, handler]) => this.#socket.on(event, handler));
 

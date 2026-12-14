@@ -4,7 +4,7 @@
 // Semmi sem vet árnyékot; a GPU-ra csak a használt példánytartomány megy fel.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { machinePbr, PartsBuilder, type PbrPreset, uploadInstances } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { BAG_TIERS, BELT_MPS, CRANE, STRUCT_TYPES, T_BALER, T_HOPPER, T_MAGNET, T_STRIPPER, T_TROMMEL, bagColor, deckY, footprintSize, isBeltLike, isMachine, lotColor, rotYOf, type StructFamily } from './tables';
 import { pathPoint } from './network';
@@ -58,9 +58,13 @@ function rollerMaterial(): THREE.Material {
   });
 }
 
+/** Structures are machines (see machinePbr) on concrete slabs, rubber belts and steel legs. */
+const STRUCT_PBR = new Map<number, PbrPreset>([[0x9c9a94, 'concrete'], [0x2e3136, 'rubber'], [0x4a4f57, 'steel'], [0x50555d, 'steel'], [0x5a5f66, 'galvanised']]);
+const structPbr = (color: number): PbrPreset => STRUCT_PBR.get(color) ?? machinePbr(color);
+
 function familyGeometry(family: StructFamily): THREE.BufferGeometry {
   return AssetCache.get().geometry(`logistics.${family}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(structPbr);
     const legs = (zs: readonly number[]): void => {
       for (const z of zs) for (const x of [-0.42, 0.42]) b.box(0.06, LEG_M, 0.06, 0x4a4f57, { x, y: -LEG_M / 2 - 0.08, z });
     };
@@ -516,7 +520,7 @@ export class LogisticsRenderer {
 
 /** The fixed gantry rig (74): four legs at the area corners, two girders and the console. */
 function craneRigGeometry(): THREE.BufferGeometry {
-  const b = new PartsBuilder();
+  const b = new PartsBuilder(structPbr);
   const { x0, x1, z0, z1 } = CRANE.area;
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) b.cyl(CRANE.legR, CRANE.legR, CRANE.legH, 0xd6a21e, { x, z }, 8);
   b.box(x1 - x0 + 0.6, 0.5, 0.5, 0xd6a21e, { x: (x0 + x1) / 2, y: CRANE.legH, z: z0 }).box(x1 - x0 + 0.6, 0.5, 0.5, 0xd6a21e, { x: (x0 + x1) / 2, y: CRANE.legH, z: z1 });

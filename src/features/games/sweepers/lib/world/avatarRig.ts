@@ -2,7 +2,7 @@
 // csíkokkal, bakancs, simlis sapka; AnimationMixer alsó / felső test klipekkel (I.7, nincs .glb).
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder } from './geometryKit';
+import { PartsBuilder, type PbrPreset } from './geometryKit';
 import { litMaterial } from './materials';
 import { SPRINT_SPEED, WALK_SPEED } from '../movement/MovementModel';
 import type { PlayerAnimState } from '../../types';
@@ -79,13 +79,16 @@ const SHIRT = 0x4a505c;
 const SKIN = 0xe0b48f;
 const BOOT = 0x151515;
 const PEAK = 0x202020;
+/** Work clothes: denim and shirt cloth, the vest and its reflective stripes, rubber boots, a plastic peak. */
+const AVATAR_PBR = new Map<number, PbrPreset>([[DENIM, 'cloth'], [SHIRT, 'cloth'], [VEST, 'hivis'], [STRIPE, 'hivis'], [BOOT, 'rubber'], [PEAK, 'plastic']]);
+const avatarPbr = (color: number): PbrPreset => AVATAR_PBR.get(color) ?? 'default';
 
 /** Every part is rigid on one bone (skinWeight 1): one merged geometry, one draw call, one shadow caster. */
 export function avatarGeometry(capHex: number): THREE.BufferGeometry {
   return AssetCache.get().geometry(`fig.rig.${capHex.toString(16)}`, () => {
     const parts: THREE.BufferGeometry[] = [];
     const bone = (name: BoneName, build: (b: PartsBuilder) => PartsBuilder): void => {
-      const g = build(new PartsBuilder()).build();
+      const g = build(new PartsBuilder(avatarPbr)).build();
       const n = g.getAttribute('position').count;
       const idx = new Uint16Array(n * 4);
       const w = new Float32Array(n * 4);

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach , beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { WorldBuilder } from '../../../../../src/features/games/sweepers/lib/world/WorldBuilder';
 import { AssetCache } from '../../../../../src/features/games/sweepers/lib/engine/AssetCache';
@@ -15,6 +15,9 @@ import { realInit, smallInit } from './fixtures';
 import { DebrisWorld } from '../../../../../src/features/games/sweepers/lib/debris/DebrisWorld';
 import { ToolRig } from '../../../../../src/features/games/sweepers/lib/tools/ToolRig';
 import { PHASE_C_DRAW_CALLS, PHASE_D_DRAW_CALLS, PHASE_E_DRAW_CALLS, PHASE_F_DRAW_CALLS, PHASE_G_DRAW_CALLS, PHASE_I_DRAW_CALLS } from '../../../../../src/features/games/sweepers/lib/engine/SweepersGame';
+import { beginQualitySession } from '../../../../../src/features/games/sweepers/lib/engine/quality';
+// the budget is measured at medium (sky dome on), the costliest Phase 1 preset; low is the default
+beforeAll(() => { beginQualitySession('medium'); });
 
 const camera = (x: number, z: number, yaw = 0): THREE.PerspectiveCamera => {
   const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 900);

@@ -20,7 +20,7 @@ function OfferEditor({ trade, inventory, onSave }: OfferEditorProps) {
     <div className="mt-2 space-y-1.5">
       <div className="flex flex-wrap gap-1">
         {inventory.filter((i) => i.item.tradable).map((i) => (
-          <button key={i.id} type="button" onClick={() => toggle(i.id)} className="px-2 py-1 rounded text-[11px] font-bold" style={{ background: items.includes(i.id) ? '#7655F5' : '#1B2040', color: RARITY_COLORS[i.item.rarity] }}>{i.item.name}</button>
+          <button key={i.id} type="button" onClick={() => toggle(i.id)} className="px-2 py-1 rounded text-[11px] font-bold" style={{ background: items.includes(i.id) ? 'rgb(var(--accent-blue))' : 'rgb(var(--surface-2))', color: RARITY_COLORS[i.item.rarity] }}>{i.item.name}</button>
         ))}
       </div>
       <div className="flex gap-2 items-center"><Input type="number" min="0" value={coins} onChange={(e) => setCoins(Math.max(0, Math.floor(Number(e.target.value) || 0)))} className="w-28" /><span className="text-xs text-white">érme</span><Btn kind="ghost" onClick={() => onSave({ items, coins })}>Ajánlat mentése</Btn></div>

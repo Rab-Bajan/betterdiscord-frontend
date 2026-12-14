@@ -18,8 +18,8 @@ function PlayerStrip({ player, color }: { player: PlayerInfo; color: PlayerColor
   return (
     <div className="flex items-center gap-2 px-1 py-1.5 min-w-0">
       <span className="w-3.5 h-3.5 rounded-full flex-shrink-0" style={{ background: color === 'white' ? '#F1F1FA' : '#14142B', border: '1px solid #7C80C2' }} />
-      <span className="text-sm font-bold truncate" style={{ color: '#F4F3FF' }}>{player.name}</span>
-      {player.rating && <span className="text-xs" style={{ color: '#999BBE' }}>({player.rating})</span>}
+      <span className="text-sm font-bold truncate" style={{ color: 'rgb(var(--text-primary))' }}>{player.name}</span>
+      {player.rating && <span className="text-xs" style={{ color: 'rgb(var(--text-muted))' }}>({player.rating})</span>}
     </div>
   );
 }
@@ -96,11 +96,11 @@ export default function ReviewScreen({ result }: { result: AnalysisResult }) {
             [ChevronRight, 'Következő lépés (→)', () => go(ply + 1), ply === last],
             [ChevronsRight, 'Utolsó állás (End)', () => go(last), ply === last]
           ] satisfies Array<[LucideIcon, string, () => void, boolean]>).map(([Icon, label, action, disabled]) => (
-            <button key={label} type="button" onClick={action} disabled={disabled} title={label} aria-label={label} className={navButton} style={{ background: '#1B2040', color: '#F4F3FF' }}>
+            <button key={label} type="button" onClick={action} disabled={disabled} title={label} aria-label={label} className={navButton} style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))' }}>
               <Icon className="w-5 h-5" />
             </button>
           ))}
-          <button type="button" onClick={() => setFlipped((v) => !v)} title="Tábla megfordítása (F)" aria-label="Tábla megfordítása" className={`${navButton} ml-2`} style={{ background: '#1B2040', color: '#F4F3FF' }}>
+          <button type="button" onClick={() => setFlipped((v) => !v)} title="Tábla megfordítása (F)" aria-label="Tábla megfordítása" className={`${navButton} ml-2`} style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))' }}>
             <RefreshCw className="w-5 h-5" />
           </button>
           {canShowBest && (
@@ -108,7 +108,7 @@ export default function ReviewScreen({ result }: { result: AnalysisResult }) {
               type="button"
               onClick={() => setShowBest((v) => !v)}
               className="ml-2 px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition"
-              style={{ background: showingBest ? '#96BC4B' : '#1B2040', color: showingBest ? '#090A18' : '#F4F3FF' }}
+              style={{ background: showingBest ? '#96BC4B' : 'rgb(var(--surface-2))', color: showingBest ? 'rgb(var(--bg-void))' : 'rgb(var(--text-primary))' }}
               aria-pressed={showingBest}
             >
               <Lightbulb className="w-4 h-4" /> Legjobb lépés
@@ -123,8 +123,8 @@ export default function ReviewScreen({ result }: { result: AnalysisResult }) {
       <div className="flex-1 min-w-0 flex flex-col gap-3">
         <MoveDetail move={move} positions={positions} />
 
-        <div className="rounded-xl flex flex-col min-h-0" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.15)' }}>
-          <div className="flex gap-1 p-2" role="tablist" style={{ borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
+        <div className="rounded-xl flex flex-col min-h-0" style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.15)' }}>
+          <div className="flex gap-1 p-2" role="tablist" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.12)' }}>
             {TABS.map(([id, label]) => (
               <button
                 key={id}
@@ -133,7 +133,7 @@ export default function ReviewScreen({ result }: { result: AnalysisResult }) {
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
                 className="px-3 py-1.5 rounded-lg text-xs font-semibold transition"
-                style={{ background: tab === id ? '#7655F5' : 'transparent', color: tab === id ? '#fff' : '#999BBE' }}
+                style={{ background: tab === id ? 'rgb(var(--accent-blue))' : 'transparent', color: tab === id ? '#fff' : 'rgb(var(--text-muted))' }}
               >
                 {label}
               </button>

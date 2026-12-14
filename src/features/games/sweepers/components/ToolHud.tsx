@@ -8,9 +8,9 @@ import type { SweepersPlayerHud } from '../lib/engine/SweepersGame';
 
 const panel = { background: 'rgba(16, 19, 41, 0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' } as const;
 /** Active hotbar slot border (spec 60). */
-export const ACTIVE_SLOT_COLOR = '#7655F5';
+export const ACTIVE_SLOT_COLOR = 'rgb(var(--accent-blue))';
 /** Stamina bar colour (142). */
-export const STAMINA_COLOR = '#28C997';
+export const STAMINA_COLOR = 'rgb(var(--status-online))';
 /** Hotbar fill gauge (142), hunger / thirst bars (I.7 DEFAULT colours). */
 export const FILL_COLOR = '#7655F5';
 export const FOOD_COLOR = '#E0A030';

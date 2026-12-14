@@ -5,11 +5,11 @@ const SIZES = { xs: 20, sm: 28, md: 36, lg: 48, xl: 72, '2xl': 104 } as const;
 export type AvatarStatus = 'online' | 'idle' | 'streaming' | 'muted' | 'offline';
 
 const STATUS_COLORS: Record<AvatarStatus, string> = {
-  online: '#28C997',
-  idle: '#F5B041',
-  streaming: '#7655F5',
-  muted: '#E94B64',
-  offline: '#999BBE'
+  online: 'rgb(var(--status-online))',
+  idle: 'rgb(var(--status-warn))',
+  streaming: 'rgb(var(--accent-blue))',
+  muted: 'rgb(var(--status-danger))',
+  offline: 'rgb(var(--text-muted))'
 };
 
 export type AvatarSize = keyof typeof SIZES | number | 'fill';
@@ -48,7 +48,7 @@ export default function Avatar({
   size = 'md',
   speaking = false,
   status = null,
-  badgeBorderColor = '#101329',
+  badgeBorderColor = 'rgb(var(--bg-base))',
   className = '',
   style,
   title
@@ -69,9 +69,9 @@ export default function Avatar({
       title={title ?? username ?? undefined}
     >
       <span
-        className="flex items-center justify-center w-full h-full flex-shrink-0 aspect-square rounded-full overflow-hidden text-white font-bold select-none"
+        className={`flex items-center justify-center w-full h-full flex-shrink-0 aspect-square rounded-full overflow-hidden font-bold select-none ${avatarColor ? 'text-white' : 'text-on-accent'}`}
         style={{
-          backgroundColor: avatarColor || '#7655F5',
+          backgroundColor: avatarColor || 'rgb(var(--accent-blue))',
           fontSize: px ? Math.max(9, Math.round(px * 0.42)) : undefined,
           containerType: fill ? 'size' : undefined
         }}

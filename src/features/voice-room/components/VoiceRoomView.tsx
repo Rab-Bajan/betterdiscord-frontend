@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Maximize, Minimize } from 'lucide-react';
+import { Minimize } from 'lucide-react';
+import { IconButton } from '../../../shared/ui/controls';
 import WhiteboardView from '../../activities/whiteboard/components/WhiteboardView';
 import CodeEditorView from '../../activities/code-editor/components/CodeEditorView';
 import CasinoView from '../../games/casino/components/CasinoView';
@@ -35,6 +36,10 @@ interface VoiceRoomViewProps {
   voice: VoiceApi;
   activities: RoomActivitiesApi;
   onOpenSpeedTest: () => void;
+  /** Optional: the control bar shows a settings button only when given. */
+  onOpenSettings?: (() => void) | undefined;
+  /** Opens a sub-view from outside (sidebar tiles); seq makes repeat clicks re-trigger. */
+  openView?: { view: RoomSubView; seq: number } | null | undefined;
   onClose: () => void;
   onOpenMobileSidebar: () => void;
 }
@@ -48,6 +53,8 @@ export default function VoiceRoomView({
   voice,
   activities,
   onOpenSpeedTest,
+  onOpenSettings,
+  openView,
   onClose,
   onOpenMobileSidebar
 }: VoiceRoomViewProps) {
@@ -68,6 +75,7 @@ export default function VoiceRoomView({
 
   const [subView, setSubView] = useState<RoomSubView>('stage');
   const backToStage = () => setSubView('stage');
+  useEffect(() => { if (openView) setSubView(openView.view); }, [openView]);
 
   // Teljes képernyő a játékokhoz / aktivitásokhoz (a böngészőnek és a MiskolcSweepersnek saját gombja van)
   const mainRef = useRef<HTMLDivElement>(null);
@@ -119,13 +127,14 @@ export default function VoiceRoomView({
     switch (subView) {
       case 'game':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>Játék betöltése...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>Játék betöltése...</div>}>
             <GameView socket={socket} channelId={channelId} isAdmin={currentUser?.isAdmin === true} participants={participants} setPeerVolume={setPeerVolume} />
           </Suspense>
         );
       case 'browser':
         return (
           <BrowserView
+            participants={participants}
             channelId={channelId}
             channelName={channelName}
             currentUser={currentUser}
@@ -146,13 +155,13 @@ export default function VoiceRoomView({
         );
       case 'empire':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>MiskolcEmpire betöltése...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MiskolcEmpire betöltése...</div>}>
             <MiskolcEmpireView socket={socket} currentUser={currentUser} channelId={channelId} channelSession={empireSession} onClose={backToStage} />
           </Suspense>
         );
       case 'phobia':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>A MÉH Telep betöltése (MiskolcPhobia)...</div>}>
             <MiskolcPhobiaView
               socket={socket}
               channelId={channelId}
@@ -165,7 +174,7 @@ export default function VoiceRoomView({
         );
       case 'sweepers':
         return (
-          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: '#999BBE' }}>MVK Zrt. Járatbetöltés...</div>}>
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MVK Zrt. Járatbetöltés...</div>}>
             <MiskolcSweepersView
               socket={socket}
               channelId={channelId}
@@ -199,6 +208,7 @@ export default function VoiceRoomView({
       case 'watch':
         return (
           <WatchPartyView
+            participants={participants}
             channelId={channelId}
             channelName={channelName}
             currentUser={currentUser}
@@ -222,6 +232,7 @@ export default function VoiceRoomView({
       case 'code':
         return (
           <CodeEditorView
+            participants={participants}
             channelId={channelId}
             socket={socket}
             currentUser={currentUser}
@@ -233,6 +244,7 @@ export default function VoiceRoomView({
       case 'whiteboard':
         return (
           <WhiteboardView
+            participants={participants}
             channelId={channelId}
             socket={socket}
             currentUser={currentUser}
@@ -246,7 +258,7 @@ export default function VoiceRoomView({
         );
       default:
         return (
-          <div className="flex-1 flex flex-col min-h-0 overflow-hidden p-2 sm:p-4">
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden px-3 pb-2 sm:px-7 sm:pb-0">
             {sharers.activeStream ? (
               <ScreenShareStage
                 participants={participants}
@@ -273,11 +285,14 @@ export default function VoiceRoomView({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full relative select-none min-w-0 max-w-full overflow-hidden" style={{ background: '#090A18' }}>
+    <div className="flex-1 flex flex-col h-full relative select-none min-w-0 max-w-full overflow-hidden" style={{ background: 'radial-gradient(60% 50% at 20% 0%, rgb(var(--accent-blue)/0.18), transparent 70%), radial-gradient(50% 45% at 90% 100%, rgb(var(--accent-cyan)/0.12), transparent 70%), rgb(var(--bg-void))' }}>
       <RoomTopBar
         channel={channel}
         participantCount={participants.length}
         sharerCount={sharers.screenSharers.length}
+        joinedAt={voice.joinedAt}
+        ping={participants.find((p) => p.id === currentUserId)?.speedTest?.ping}
+        onStartCasino={activities.startCasino}
         subView={subView}
         onChangeView={setSubView}
         whiteboardCount={whiteboards.length}
@@ -291,6 +306,7 @@ export default function VoiceRoomView({
         gameActive={!!gameSession}
         onClose={onClose}
         onOpenMobileSidebar={onOpenMobileSidebar}
+        onToggleFullscreen={canFullscreen ? toggleMainFullscreen : undefined}
       />
 
       <ActivityBanners
@@ -309,20 +325,17 @@ export default function VoiceRoomView({
       <div
         ref={mainRef}
         className="flex-1 flex flex-col min-h-0 min-w-0 relative overflow-hidden"
-        style={{ background: '#090A18' }}
+        style={{ background: 'transparent' }}
       >
-        {renderMain()}
-        {canFullscreen && (
-          <button
-            type="button"
-            onClick={toggleMainFullscreen}
-            title={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            aria-label={isMainFullscreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-            className="absolute top-2 right-2 z-[70] p-2 rounded-lg bg-black/60 hover:bg-black/80 text-white/80 hover:text-white border border-white/10 transition"
-          >
-            {isMainFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-          </button>
+        {/* Kilépés gomb csak teljes képernyőben, saját sávban, hogy ne takarja a panelt */}
+        {isMainFullscreen && (
+          <div className="flex justify-end px-3 pt-3 flex-shrink-0">
+            <IconButton label="Kilépés a teljes képernyőből" onClick={toggleMainFullscreen}>
+              <Minimize className="w-4 h-4" />
+            </IconButton>
+          </div>
         )}
+        {renderMain()}
       </div>
 
       <RoomControlBar
@@ -334,17 +347,12 @@ export default function VoiceRoomView({
         isCameraOn={isCameraOn}
         onToggleCamera={voice.toggleCamera}
         whiteboardCount={whiteboards.length}
-        casinoActive={!!casinoSession?.active}
         watchActive={!!watchState?.active}
-        chessActive={!!chessSession?.active}
-        empireActive={!!empireSession?.active}
-        browserActive={!!browserSession?.active}
-        gameActive={!!gameSession}
         onToggleMute={voice.toggleMute}
         onToggleDeafen={voice.toggleDeafen}
         onToggleScreenShare={voice.toggleScreenShare}
-        onStartCasino={activities.startCasino}
         onOpenSpeedTest={onOpenSpeedTest}
+        onOpenSettings={onOpenSettings}
         onDisconnect={voice.leaveChannel}
       />
     </div>

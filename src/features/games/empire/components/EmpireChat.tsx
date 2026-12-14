@@ -49,30 +49,30 @@ export default function EmpireChat({ store, onSend }: { store: EmpireStore; onSe
       <button
         onClick={() => setOpen(true)}
         className="pointer-events-auto relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125"
-        style={{ background: 'rgba(14,16,36,0.78)', color: '#c9cdea', border: '1px solid rgba(125,105,255,0.25)', backdropFilter: 'blur(10px)' }}
+        style={{ background: 'rgba(14,16,36,0.78)', color: '#c9cdea', border: '1px solid rgb(var(--accent-blue)/0.25)', backdropFilter: 'blur(10px)' }}
         title="Csevegés (Enter)"
       >
         <MessageSquare className="w-3.5 h-3.5" /> Csevegés
-        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-black flex items-center justify-center" style={{ background: '#E94B64', color: '#fff' }}>{unread}</span>}
+        {unread > 0 && <span className="absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-black flex items-center justify-center" style={{ background: 'rgb(var(--status-danger))', color: '#fff' }}>{unread}</span>}
       </button>
     );
   }
   return (
-    <div className="pointer-events-auto w-[300px] max-w-[80vw] rounded-2xl overflow-hidden flex flex-col" style={{ background: 'rgba(14,16,36,0.82)', border: '1px solid rgba(125,105,255,0.25)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
-      <div className="flex items-center justify-between px-3 py-1.5" style={{ borderBottom: '1px solid rgba(125,105,255,0.15)' }}>
+    <div className="pointer-events-auto w-[300px] max-w-[80vw] rounded-2xl overflow-hidden flex flex-col" style={{ background: 'rgba(14,16,36,0.82)', border: '1px solid rgb(var(--accent-blue)/0.25)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+      <div className="flex items-center justify-between px-3 py-1.5" style={{ borderBottom: '1px solid rgb(var(--accent-blue)/0.15)' }}>
         <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: '#c7bfff' }}><MessageSquare className="w-3.5 h-3.5" /> Meccs csevegés</span>
-        <button onClick={() => setOpen(false)} className="p-0.5 rounded hover:bg-white/10" title="Összecsukás"><ChevronDown className="w-4 h-4" style={{ color: '#999BBE' }} /></button>
+        <button onClick={() => setOpen(false)} className="p-0.5 rounded hover:bg-white/10" title="Összecsukás"><ChevronDown className="w-4 h-4" style={{ color: 'rgb(var(--text-muted))' }} /></button>
       </div>
       <div ref={listRef} className="px-3 py-2 space-y-1 overflow-y-auto text-[12px]" style={{ maxHeight: 170, minHeight: 60 }}>
         {store.chat.length === 0 && <div className="text-[11px] italic" style={{ color: '#7f83a8' }}>Még nincs üzenet. Írj valamit a többieknek!</div>}
         {store.chat.map((m, i) => (
           <div key={`${m.t}-${i}`} className="break-words leading-snug">
-            <span className="font-bold" style={{ color: m.spectator ? '#999BBE' : playerColor(store, m.idx) }}>{m.from}:</span>{' '}
-            <span style={{ color: m.spectator ? '#b9bcd6' : '#F4F3FF' }}>{m.text}</span>
+            <span className="font-bold" style={{ color: m.spectator ? 'rgb(var(--text-muted))' : playerColor(store, m.idx) }}>{m.from}:</span>{' '}
+            <span style={{ color: m.spectator ? '#b9bcd6' : 'rgb(var(--text-primary))' }}>{m.text}</span>
           </div>
         ))}
       </div>
-      <form onSubmit={submit} className="flex items-center gap-1.5 px-2 py-1.5" style={{ borderTop: '1px solid rgba(125,105,255,0.15)' }}>
+      <form onSubmit={submit} className="flex items-center gap-1.5 px-2 py-1.5" style={{ borderTop: '1px solid rgb(var(--accent-blue)/0.15)' }}>
         <input
           ref={inputRef}
           value={text}
@@ -81,9 +81,9 @@ export default function EmpireChat({ store, onSend }: { store: EmpireStore; onSe
           onKeyDown={(e) => { if (e.key === 'Escape') { e.currentTarget.blur(); setOpen(false); } }}
           placeholder="Üzenet..."
           className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs outline-none"
-          style={{ background: '#101329', color: '#F4F3FF', border: '1px solid rgba(125,105,255,0.2)' }}
+          style={{ background: 'rgb(var(--bg-base))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
         />
-        <button type="submit" disabled={!text.trim() || sending} className="p-1.5 rounded-lg transition enabled:hover:brightness-125 disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#7655F5,#536CFF)', color: '#fff' }} title="Küldés">
+        <button type="submit" disabled={!text.trim() || sending} className="p-1.5 rounded-lg transition enabled:hover:brightness-125 disabled:opacity-40" style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', color: '#fff' }} title="Küldés">
           <Send className="w-3.5 h-3.5" />
         </button>
       </form>

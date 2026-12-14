@@ -190,6 +190,21 @@ describe('VoiceSession', () => {
     expect(session.getSnapshot().activeVoiceChannel).toBeNull();
     expect(onLeft).toHaveBeenCalledOnce();
   });
+
+  it('leaves the room on an active mute (force-left or refused join), not on a lifted one', async () => {
+    await session.joinChannel('room1');
+    socket.serverSends('moderation:muted', { until: null, reason: null });
+    socket.serverSends('moderation:muted', { until: Date.now() - 1000, reason: null });
+    expect(session.getSnapshot().activeVoiceChannel).toBe('room1');
+
+    socket.serverSends('moderation:muted', { until: Date.now() + 60_000, reason: 'spam' });
+    expect(session.getSnapshot().activeVoiceChannel).toBeNull();
+    expect(mic.tracks[0]?.stop).toHaveBeenCalled();
+    expect(onLeft).toHaveBeenCalledOnce();
+
+    socket.serverSends('moderation:muted', { until: Date.now() + 60_000, reason: 'spam' }); // already out: no second leave
+    expect(socket.sent('voice:leave')).toHaveLength(1);
+  });
 });
 
 describe('VoiceSession store', () => {

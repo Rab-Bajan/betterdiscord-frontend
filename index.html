@@ -8,8 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+      // Apply the saved theme before first paint (no flash). Ids: src/features/settings/lib/themeStore.ts.
+      try { var t = localStorage.getItem('sharkvoic_theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
   </head>
-  <body class="h-full select-none antialiased overflow-hidden font-sans" style="background-color: #090A18; color: #F4F3FF;">
+  <body class="h-full select-none antialiased overflow-hidden font-sans" style="background-color: rgb(var(--bg-void)); color: rgb(var(--text-primary));">
     <div id="root" class="h-full flex flex-col"></div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
