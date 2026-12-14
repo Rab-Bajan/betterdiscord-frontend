@@ -74,6 +74,12 @@ export function useServerData(socket: SocketLike, currentUserRef: RefObject<User
       const me = currentUserRef.current;
       if (me && msg.senderId !== me.id) playMessageSound();
     },
+    'chat:messages-deleted': (value) => {
+      if (!isRecord(value) || !isString(value.channelId) || !Array.isArray(value.ids)) return;
+      const { channelId } = value;
+      const ids = new Set(value.ids.filter(isString));
+      setMessages((prev) => (prev[channelId] ? { ...prev, [channelId]: prev[channelId].filter((m) => !ids.has(m.id)) } : prev));
+    },
     'voice:user-speaking': (value) => {
       if (!isRecord(value) || !isString(value.userId)) return;
       const { userId } = value;

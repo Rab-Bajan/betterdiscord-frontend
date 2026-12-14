@@ -66,6 +66,9 @@ export interface PersonalState {
   readonly greaseGun: boolean;
   /** Held jerry can (Phase F): 0 none, 1 benzin, 2 dízel. */
   readonly jerry: 0 | 1 | 2;
+  /** Hunger / thirst (Phase I, 142): permille 0..1000, full = 1000. */
+  readonly food: number;
+  readonly drink: number;
 }
 
 export const EMPTY_LOAD: Load = { dustG: 0, seedG: 0, cans: 0, crushed: 0, ironG: 0, copperG: 0, jackpots: [], kg: 0, l: 0 };
@@ -90,7 +93,9 @@ export const DEFAULT_PERSONAL: PersonalState = {
   fx: {},
   bags: [0, 0, 0],
   greaseGun: false,
-  jerry: 0
+  jerry: 0,
+  food: 1000,
+  drink: 1000
 };
 
 export function parseLoad(value: unknown): Load {
@@ -154,7 +159,9 @@ export function parsePersonalState(value: unknown): PersonalState | null {
     fx: parseFx(value.fx),
     bags: parseBagStock(value.bags),
     greaseGun: value.greaseGun === true,
-    jerry: value.jerry === 1 || value.jerry === 2 ? value.jerry : 0
+    jerry: value.jerry === 1 || value.jerry === 2 ? value.jerry : 0,
+    food: intIn(value.food, 0, 1000, d.food),
+    drink: intIn(value.drink, 0, 1000, d.drink)
   };
 }
 

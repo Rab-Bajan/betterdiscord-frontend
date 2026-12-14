@@ -10,22 +10,22 @@ interface FileIconProps {
 export default function FileIcon({ mimeType = '', filename = '' }: FileIconProps) {
   const ext = filename.split('.').pop()?.toLowerCase() || '';
   if (mimeType.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
-    return <ImageIcon className="w-5 h-5 text-[#7655F5]" />;
+    return <ImageIcon className="w-5 h-5 text-accent-blue" />;
   }
   if (mimeType.startsWith('video/') || ['mp4', 'webm', 'mov', 'mkv', 'avi'].includes(ext)) {
-    return <Film className="w-5 h-5 text-[#E94B64]" />;
+    return <Film className="w-5 h-5 text-danger" />;
   }
   if (mimeType.startsWith('audio/') || ['mp3', 'wav', 'ogg', 'm4a'].includes(ext)) {
-    return <Volume2 className="w-5 h-5 text-[#28C997]" />;
+    return <Volume2 className="w-5 h-5 text-online" />;
   }
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext) || mimeType.includes('zip') || mimeType.includes('archive')) {
-    return <FileArchive className="w-5 h-5 text-[#F5B041]" />;
+    return <FileArchive className="w-5 h-5 text-warn" />;
   }
   if (['js', 'jsx', 'ts', 'tsx', 'html', 'css', 'json', 'py', 'c', 'cpp', 'java', 'sql', 'sh', 'bat'].includes(ext)) {
-    return <FileCode className="w-5 h-5 text-[#536CFF]" />;
+    return <FileCode className="w-5 h-5 text-accent-cyan" />;
   }
   if (['pdf', 'doc', 'docx', 'txt', 'rtf', 'md'].includes(ext) || mimeType.includes('pdf') || mimeType.includes('document')) {
-    return <FileText className="w-5 h-5 text-[#536CFF]" />;
+    return <FileText className="w-5 h-5 text-accent-cyan" />;
   }
-  return <File className="w-5 h-5 text-[#999BBE]" />;
+  return <File className="w-5 h-5 text-fg-muted" />;
 }

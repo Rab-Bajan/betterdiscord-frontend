@@ -4,17 +4,19 @@ import {
   RotateCcw,
   Maximize2,
   Minimize2,
-  LogOut,
   PowerOff,
   Timer,
-  Radio
+  Radio,
+  Youtube
 } from 'lucide-react';
 import { extractYouTubeId, isWatchState } from '../lib/youtube';
 import { loadYouTubeApi, YouTubeSyncPlayer } from '../lib/YouTubeSyncPlayer';
 import WatchPartyStartPanel from './WatchPartyStartPanel';
 import { isRecord, stringField } from '../../../../shared/lib/guards';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
-import type { CurrentUser } from '../../../../shared/types';
+import type { CurrentUser, PresenceUser } from '../../../../shared/types';
+import { Button, IconButton } from '../../../../shared/ui/controls';
+import ActivityHeader from '../../ActivityHeader';
 import type { RoomSession } from '../../../voice-room/types';
 
 interface FloatingReaction {
@@ -31,6 +33,8 @@ interface WatchPartyViewProps {
   socket: SocketLike | null | undefined;
   watchState: RoomSession | undefined;
   onClose: () => void;
+  /** Room members for the header avatar stack. */
+  participants?: PresenceUser[];
 }
 
 export default function WatchPartyView({
@@ -39,7 +43,8 @@ export default function WatchPartyView({
   currentUser,
   socket,
   watchState: session,
-  onClose
+  onClose,
+  participants = []
 }: WatchPartyViewProps) {
   const watchState = isWatchState(session) ? session : null;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -202,130 +207,58 @@ export default function WatchPartyView({
     return () => document.removeEventListener('fullscreenchange', handleFsChange);
   }, []);
 
+  const subtitle = isSessionActive
+    ? `Élő szinkron · ${watchState?.title || watchState?.url} · Indította: ${watchState?.startedBy || 'Valaki'}`
+    : `${channelName || 'Szoba'} · Nincs lejátszott videó`;
+
   return (
     <div
       ref={containerRef}
-      className="flex-1 flex flex-col bg-[#090A18] overflow-hidden select-none border-t border-[#7655F5]/15 relative"
+      className={`flex-1 flex flex-col min-h-0 overflow-hidden select-none relative ${isFullScreen ? 'bg-void' : ''}`}
     >
-      {/* 1. FEJLÉC SÁV */}
-      <div className="h-13 bg-[#101329] border-b border-[#7655F5]/15 px-4 flex items-center justify-between shadow-md flex-shrink-0 z-20 gap-3">
-        <div className="flex items-center gap-2.5 truncate">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#E94B64] to-[#c93a52] flex items-center justify-center text-white shadow-md shadow-[#E94B64]/20 flex-shrink-0">
-            <span className="text-base">🔴</span>
-          </div>
-          <div className="truncate">
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#F4F3FF] to-[#999BBE] text-sm tracking-wide">
-                YOUTUBE WATCH TOGETHER
-              </span>
-              {isSessionActive && (
-                <span className="text-[10px] bg-[#E94B64]/20 text-[#E94B64] border border-[#E94B64]/40 px-2 py-0.2 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E94B64] inline-block"></span>
-                  ÉLŐ SZINKRON
-                </span>
-              )}
-            </div>
-            {isSessionActive && (
-              <div className="text-[11px] text-[#999BBE] truncate">
-                Videó: <strong className="text-[#F4F3FF]">{watchState?.title || watchState?.url}</strong> • Indította: {watchState?.startedBy || 'Valaki'}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Gyors YouTube link beviteli mező a fejlécben */}
-        <div className="hidden lg:flex items-center gap-2 flex-1 max-w-xl mx-4">
-          <div className="flex-1 flex items-center bg-[#1B2040] border border-[#7655F5]/20 rounded-lg px-2.5 py-1 focus-within:border-[#7655F5]/60 transition">
-            <input
-              type="text"
-              value={inputUrl}
-              onChange={(e) => setInputUrl(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleStartMedia()}
-              placeholder="Másolj be YouTube videó linket (pl. https://youtu.be/...)"
-              className="bg-transparent text-xs text-[#F4F3FF] placeholder-[#999BBE] focus:outline-none flex-1 truncate"
-            />
-            {inputUrl && (
-              <button
-                onClick={() => setInputUrl('')}
-                className="text-[#999BBE] hover:text-white text-xs px-1"
-              >
-                ×
-              </button>
-            )}
-          </div>
-          <button
-            onClick={() => handleStartMedia()}
-            className="px-3 py-1.5 bg-gradient-to-r from-[#E94B64] to-[#c93a52] hover:brightness-110 text-white rounded-lg text-xs font-bold shadow transition flex items-center gap-1.5 flex-shrink-0"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>Betöltés</span>
-          </button>
-        </div>
-
-        {/* Fejléc Művelet Gombok */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {isSessionActive && (
-            <>
-              {/* Újraszinkronizálás gomb */}
-              <button
-                onClick={handleResync}
-                title="Videó időkód újraszinkronizálása a szobához"
-                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1B2040] hover:bg-[#242b50] text-[#999BBE] hover:text-white transition border border-[#7655F5]/20"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
-
-              {/* 3-2-1 Szinkron Visszaszámláló gomb */}
-              <button
-                onClick={handleTriggerCountdown}
-                title="Közös visszaszámlálás indítása (3-2-1)"
-                className="flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-lg bg-[#F5B041]/10 hover:bg-[#F5B041]/20 text-[#F5B041] border border-[#F5B041]/30 text-xs font-semibold transition"
-              >
-                <Timer className="w-3.5 h-3.5 animate-pulse" />
-                <span className="hidden sm:inline">3-2-1 Szinkron</span>
-              </button>
-
-              <button
-                onClick={toggleFullScreen}
-                title={isFullScreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'}
-                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg bg-[#1B2040] hover:bg-[#242b50] text-[#F4F3FF] transition border border-[#7655F5]/20"
-              >
-                {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
-
-              <button
-                onClick={handleStopSession}
-                title="YouTube session leállítása mindenki számára"
-                className="flex items-center gap-1 px-2.5 py-2 min-h-[40px] rounded-lg bg-[#E94B64]/15 hover:bg-[#E94B64]/25 border border-[#E94B64]/30 text-[#E94B64] text-xs font-semibold transition"
-              >
-                <PowerOff className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Leállítás</span>
-              </button>
-            </>
-          )}
-
-          <button
-            onClick={onClose}
-            title="Vissza a szobába (Hang és videó a háttérben megmarad)"
-            className="flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg bg-[#1B2040] hover:bg-[#242b50] text-[#F4F3FF] text-xs font-semibold transition border border-[#7655F5]/20"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Vissza</span>
-          </button>
-        </div>
-      </div>
+      {/* 1. FEJLÉC */}
+      <ActivityHeader icon={<Youtube />} title="Közös YouTube" subtitle={subtitle} onBack={onClose} backLabel="Vissza a szobába (Hang és videó a háttérben megmarad)" participants={participants}>
+        {isSessionActive && (
+          <>
+            <IconButton label="Videó időkód újraszinkronizálása a szobához" onClick={handleResync}>
+              <RotateCcw className="w-4 h-4" />
+            </IconButton>
+            <Button
+              kind="glass"
+              onClick={handleTriggerCountdown}
+              title="Közös visszaszámlálás indítása (3-2-1)"
+              className="px-3 !text-warn !border-warn/30"
+            >
+              <Timer className="w-4 h-4" />
+              <span className="hidden sm:inline">3-2-1 Szinkron</span>
+            </Button>
+            <IconButton label={isFullScreen ? 'Kilépés a teljes képernyőből' : 'Teljes képernyő'} onClick={toggleFullScreen} className="hidden sm:inline-flex">
+              {isFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </IconButton>
+            <Button
+              kind="glass"
+              onClick={handleStopSession}
+              title="YouTube session leállítása mindenki számára"
+              className="px-3 !text-danger !border-danger/30"
+            >
+              <PowerOff className="w-4 h-4" />
+              <span className="hidden sm:inline">Leállítás</span>
+            </Button>
+          </>
+        )}
+      </ActivityHeader>
 
       {/* 2. LEBEGŐ SZINKRON VISSZASZÁMLÁLÓ (3... 2... 1... INDÍTÁS!) */}
       {countdownNumber !== null && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md pointer-events-none animate-in fade-in duration-200">
           <div className="flex flex-col items-center gap-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#F5B041] bg-[#F5B041]/20 px-3 py-1 rounded-full border border-[#F5B041]/30">
+            <span className="text-xs font-bold uppercase tracking-widest text-warn bg-warn/20 px-3 py-1 rounded-full border border-warn/30">
               ⏱️ {countdownSender} szinkron visszaszámlálást indított
             </span>
-            <div className="text-8xl sm:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-tr from-[#F5B041] to-[#E94B64] animate-bounce">
+            <div className="text-8xl sm:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-tr from-warn to-danger animate-bounce">
               {countdownNumber === 0 ? '▶️ INDÍTÁS!' : countdownNumber}
             </div>
-            <span className="text-xs text-[#999BBE]">
+            <span className="text-xs text-fg-muted">
               {countdownNumber === 0 ? 'Kattints a lejátszásra most!' : 'Készülj fel a lejátszásra...'}
             </span>
           </div>
@@ -348,44 +281,59 @@ export default function WatchPartyView({
         ))}
       </div>
 
-      {/* 4. TARTALOM TERÜLET */}
-      {!isSessionActive ? (
-        <WatchPartyStartPanel inputUrl={inputUrl} setInputUrl={setInputUrl} onStartMedia={handleStartMedia} />
-      ) : (
-        /* AKTÍV YOUTUBE LEJÁTSZÓ NÉZET */
-        <div className="flex-1 flex flex-col min-h-0 relative bg-black">
-          <div className="flex-1 w-full h-full flex items-center justify-center bg-black relative">
-            <div ref={playerHostRef} className="w-full h-full max-h-full"></div>
+      {/* 4. SZÍNPAD */}
+      <div className={`flex-1 min-h-0 mx-3 sm:mx-4 rounded-3xl overflow-hidden border border-white/[0.08] bg-black relative flex flex-col ${isSessionActive ? '' : 'mb-3'}`}>
+        {!isSessionActive ? (
+          <WatchPartyStartPanel inputUrl={inputUrl} setInputUrl={setInputUrl} onStartMedia={handleStartMedia} />
+        ) : (
+          <div ref={playerHostRef} className="w-full h-full max-h-full"></div>
+        )}
+      </div>
+
+      {/* 5. ÜVEG VEZÉRLŐSÁV: szinkron állapot, videó csere, reakciók */}
+      {isSessionActive && (
+        <div className="m-3 sm:mx-4 px-3 py-2 rounded-2xl bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex items-center justify-between gap-3 text-xs text-fg-muted z-10 flex-shrink-0">
+          <span className="flex items-center gap-1.5 text-online font-semibold truncate min-w-0" title="A Play, Pause és Seek műveletek valós időben szinkronizálódnak mindenkinek!">
+            <Radio className="w-3.5 h-3.5 animate-pulse flex-shrink-0" />
+            <span className="truncate">Szinkronban ({channelName || 'Szoba'})</span>
+          </span>
+
+          {/* Videó csere link */}
+          <div className="hidden lg:flex items-center gap-2 flex-1 max-w-xl">
+            <div className="flex-1 flex items-center h-9 bg-surface-2/70 border border-white/10 rounded-xl px-3 focus-within:border-accent-blue/60 transition">
+              <input
+                type="text"
+                value={inputUrl}
+                onChange={(e) => setInputUrl(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleStartMedia()}
+                placeholder="Másolj be YouTube videó linket (pl. https://youtu.be/...)"
+                aria-label="YouTube videó link"
+                className="bg-transparent text-xs text-fg placeholder-fg-muted focus:outline-none flex-1 truncate"
+              />
+              {inputUrl && (
+                <button onClick={() => setInputUrl('')} aria-label="Link törlése" className="text-fg-muted hover:text-fg text-xs px-1">
+                  ×
+                </button>
+              )}
+            </div>
+            <Button onClick={() => handleStartMedia()} className="h-9 px-3 text-xs">
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Betöltés</span>
+            </Button>
           </div>
 
-          {/* ALSÓ VEZÉRLŐ ÉS REAKCIÓ SÁV */}
-          <div className="min-h-[48px] py-1 gap-2 bg-[#101329] border-t border-[#7655F5]/15 px-4 flex items-center justify-between text-xs text-[#999BBE] z-10 flex-shrink-0">
-            {/* Szinkron állapot */}
-            <div className="flex items-center gap-2 truncate">
-              <span className="flex items-center gap-1 text-[#28C997] font-semibold">
-                <Radio className="w-3.5 h-3.5 animate-pulse" />
-                <span>Szinkronban ({channelName || 'Szoba'})</span>
-              </span>
-              <span className="text-[#999BBE]">•</span>
-              <span className="text-[#999BBE] text-[11px] truncate">
-                A Play, Pause és Seek műveletek valós időben szinkronizálódnak mindenkinek!
-              </span>
-            </div>
-
-            {/* Lebegő reakció gombok */}
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <span className="text-[11px] text-[#999BBE] hidden sm:inline mr-1">Reakciók:</span>
-              {['🍿', '🔥', '😂', '❤️', '😱', '👏'].map((emoji) => (
-                <button
-                  key={emoji}
-                  onClick={() => handleSendReaction(emoji)}
-                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/5 hover:bg-white/20 active:scale-125 transition flex items-center justify-center text-sm"
-                  title={`Reakció küldése: ${emoji}`}
-                >
-                  {emoji}
-                </button>
-              ))}
-            </div>
+          {/* Lebegő reakció gombok */}
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {['🍿', '🔥', '😂', '❤️', '😱', '👏'].map((emoji) => (
+              <button
+                key={emoji}
+                onClick={() => handleSendReaction(emoji)}
+                className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-white/5 hover:bg-white/20 active:scale-125 transition flex items-center justify-center text-sm"
+                title={`Reakció küldése: ${emoji}`}
+              >
+                {emoji}
+              </button>
+            ))}
           </div>
         </div>
       )}

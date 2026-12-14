@@ -10,7 +10,7 @@ describe('sweepers key map (spec 9)', () => {
       KeyQ: 'tieBag', KeyE: 'interact', KeyB: 'toggleBuild', KeyR: 'rotateBuild', Tab: 'togglePda',
       Digit1: 'hotbar1', Digit2: 'hotbar2', Digit3: 'hotbar3', Digit4: 'hotbar4', Digit5: 'hotbar5', Digit6: 'hotbar6',
       KeyV: 'voiceWheel', F3: 'toggleDebug', F11: 'toggleFullscreen', KeyM: 'toggleMap',
-      KeyL: 'headlights', KeyK: 'beacon', KeyH: 'horn'
+      KeyL: 'headlights', KeyK: 'beacon', KeyH: 'horn', KeyO: 'audioSettings', KeyN: 'radio'
     };
     for (const [code, action] of Object.entries(expected)) expect(actionForKey(code), code).toBe(action);
     expect(actionForKey('Digit7')).toBeNull();

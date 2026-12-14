@@ -22,11 +22,11 @@ const CLASS_HU: Readonly<Record<string, string>> = {
 
 export function CostChips({ cost, res }: { cost: Cost | undefined; res: Partial<ResourceView> | undefined }): JSX.Element {
   const entries = costEntries(cost);
-  if (!entries.length) return <span className="text-[10px]" style={{ color: '#999BBE' }}>ingyen</span>;
+  if (!entries.length) return <span className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>ingyen</span>;
   return (
     <span className="flex flex-wrap gap-x-1.5 text-[10px] font-semibold">
       {entries.map(([k, v]) => (
-        <span key={k} style={{ color: (res?.[k] || 0) >= v ? '#c9cdea' : '#E94B64' }} title={RES_META[k].hint}>
+        <span key={k} style={{ color: (res?.[k] || 0) >= v ? '#c9cdea' : 'rgb(var(--status-danger))' }} title={RES_META[k].hint}>
           {RES_META[k].icon}{v}
         </span>
       ))}
@@ -34,7 +34,7 @@ export function CostChips({ cost, res }: { cost: Cost | undefined; res: Partial<
   );
 }
 
-export function Bar({ frac, color = '#28C997', h = 6 }: { frac: number; color?: string; h?: number }): JSX.Element {
+export function Bar({ frac, color = 'rgb(var(--status-online))', h = 6 }: { frac: number; color?: string; h?: number }): JSX.Element {
   return (
     <div className="rounded-full overflow-hidden" style={{ background: 'rgba(0,0,0,0.4)', height: h }}>
       <div style={{ width: `${Math.max(0, Math.min(1, frac)) * 100}%`, background: color, height: '100%', transition: 'width .25s' }} />
@@ -62,16 +62,16 @@ function ActionButton({ label, sub, cost, res, disabled, reason, active, onClick
       className="text-left rounded-xl px-2.5 py-1.5 transition-all duration-150 enabled:hover:-translate-y-0.5 enabled:active:scale-95 disabled:cursor-not-allowed"
       style={{
         minWidth: 112,
-        background: active ? 'linear-gradient(135deg,#7655F5,#536CFF)' : '#1B2040',
-        border: '1px solid rgba(125,105,255,0.25)',
+        background: active ? 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))' : 'rgb(var(--surface-2))',
+        border: '1px solid rgb(var(--accent-blue)/0.25)',
         opacity: disabled ? 0.45 : 1,
-        color: '#F4F3FF'
+        color: 'rgb(var(--text-primary))'
       }}
     >
       <div className="text-xs font-bold truncate">{label}</div>
-      {sub && <div className="text-[10px]" style={{ color: '#999BBE' }}>{sub}</div>}
+      {sub && <div className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>{sub}</div>}
       <CostChips cost={cost} res={res} />
-      {disabled && reason && <div className="text-[9px] font-semibold" style={{ color: '#f5b041' }}>{reason}</div>}
+      {disabled && reason && <div className="text-[9px] font-semibold" style={{ color: 'rgb(var(--status-warn))' }}>{reason}</div>}
     </button>
   );
 }
@@ -93,17 +93,17 @@ export function InfoPanel({ store, content, sel }: PanelProps): JSX.Element {
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: playerColor(store, u.o) }} />
           <span className="font-bold text-sm">{u.k === 'civilian' ? 'Vándorló civil' : unitLabel(content, u.k)}</span>
-          <span className="text-[10px]" style={{ color: '#999BBE' }}>{u.k === 'civilian' ? 'Semleges' : CLASS_HU[def?.class ?? ''] || def?.class || ''}</span>
+          <span className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>{u.k === 'civilian' ? 'Semleges' : CLASS_HU[def?.class ?? ''] || def?.class || ''}</span>
         </div>
         <div className="mt-1"><Bar frac={u.hp / u.mhp} color="#28C997" /></div>
         <div className="text-[11px] mt-0.5" style={{ color: '#c9cdea' }}>{Math.ceil(u.hp)}/{Math.ceil(u.mhp)} élet · {STATUS_HU[u.st] || u.st}</div>
-        <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 mt-1.5 text-[11px]" style={{ color: '#999BBE' }}>
-          {(def?.attack ?? 0) > 0 && def && <span>Sebzés: <b style={{ color: '#F4F3FF' }}>{def.attack}</b></span>}
-          {(def?.range ?? 0) > 0 && def && <span>Hatótáv: <b style={{ color: '#F4F3FF' }}>{def.range}</b></span>}
-          {(def?.speed ?? 0) > 0 && def && <span>Sebesség: <b style={{ color: '#F4F3FF' }}>{def.speed}</b></span>}
-          {def?.armor !== undefined && <span>Páncél: <b style={{ color: '#F4F3FF' }}>{def.armor}</b></span>}
-          {(def?.sight ?? 0) > 0 && def && <span>Látótáv: <b style={{ color: '#F4F3FF' }}>{def.sight}</b></span>}
-          {u.c > 0 && <span>Rakomány: <b style={{ color: '#F4F3FF' }}>{Math.floor(u.c)} {RES_HU[u.ct ?? ''] || ''}</b></span>}
+        <div className="grid grid-cols-3 gap-x-3 gap-y-0.5 mt-1.5 text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>
+          {(def?.attack ?? 0) > 0 && def && <span>Sebzés: <b style={{ color: 'rgb(var(--text-primary))' }}>{def.attack}</b></span>}
+          {(def?.range ?? 0) > 0 && def && <span>Hatótáv: <b style={{ color: 'rgb(var(--text-primary))' }}>{def.range}</b></span>}
+          {(def?.speed ?? 0) > 0 && def && <span>Sebesség: <b style={{ color: 'rgb(var(--text-primary))' }}>{def.speed}</b></span>}
+          {def?.armor !== undefined && <span>Páncél: <b style={{ color: 'rgb(var(--text-primary))' }}>{def.armor}</b></span>}
+          {(def?.sight ?? 0) > 0 && def && <span>Látótáv: <b style={{ color: 'rgb(var(--text-primary))' }}>{def.sight}</b></span>}
+          {u.c > 0 && <span>Rakomány: <b style={{ color: 'rgb(var(--text-primary))' }}>{Math.floor(u.c)} {RES_HU[u.ct ?? ''] || ''}</b></span>}
         </div>
         {def?.description && <div className="text-[10px] mt-1 italic" style={{ color: '#7f83a8' }}>{def.description}</div>}
       </div>
@@ -117,7 +117,7 @@ export function InfoPanel({ store, content, sel }: PanelProps): JSX.Element {
         <div className="font-bold text-sm mb-1">{units.length} egység kijelölve</div>
         <div className="flex flex-wrap gap-1.5">
           {[...counts].map(([k, n]) => (
-            <span key={k} className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: '#1B2040' }}>{k === 'civilian' ? 'Vándorló civil' : unitLabel(content, k)} ×{n}</span>
+            <span key={k} className="px-2 py-0.5 rounded-lg text-[11px]" style={{ background: 'rgb(var(--surface-2))' }}>{k === 'civilian' ? 'Vándorló civil' : unitLabel(content, k)} ×{n}</span>
           ))}
         </div>
       </div>
@@ -132,16 +132,16 @@ export function InfoPanel({ store, content, sel }: PanelProps): JSX.Element {
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full" style={{ background: playerColor(store, b.o) }} />
           <span className="font-bold text-sm">{buildingLabel(content, b.k, owner?.epoch ?? res.epoch)}</span>
-          {buildings.length > 1 && <span className="text-[10px]" style={{ color: '#999BBE' }}>+{buildings.length - 1} további</span>}
+          {buildings.length > 1 && <span className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>+{buildings.length - 1} további</span>}
         </div>
-        <div className="mt-1"><Bar frac={b.bp < 100 ? b.bp / 100 : b.hp / b.mhp} color={b.bp < 100 ? '#536CFF' : '#28C997'} /></div>
+        <div className="mt-1"><Bar frac={b.bp < 100 ? b.bp / 100 : b.hp / b.mhp} color={b.bp < 100 ? 'rgb(var(--accent-cyan))' : 'rgb(var(--status-online))'} /></div>
         <div className="text-[11px] mt-0.5" style={{ color: '#c9cdea' }}>
           {b.bp < 100 ? `Épül: ${Math.floor(b.bp)}%` : `${Math.ceil(b.hp)}/${Math.ceil(b.mhp)} élet`}
         </div>
         {buildingLevelCount(content, b.k) > 1 && b.bp >= 100 && (
           <div className="text-[11px] mt-0.5" style={{ color: '#c9cdea' }}>
             {b.lv || 1}/{buildingLevelCount(content, b.k)}. szint
-            {levelPopCap(content, b.k, b.lv || 1) > 0 && <> · <b style={{ color: '#F4F3FF' }}>{levelPopCap(content, b.k, b.lv || 1)}</b> lakóhely</>}
+            {levelPopCap(content, b.k, b.lv || 1) > 0 && <> · <b style={{ color: 'rgb(var(--text-primary))' }}>{levelPopCap(content, b.k, b.lv || 1)}</b> lakóhely</>}
           </div>
         )}
         {b.up >= 0 && (
@@ -156,7 +156,7 @@ export function InfoPanel({ store, content, sel }: PanelProps): JSX.Element {
         {b.q?.length > 0 && isMine(store, b.o) && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {b.q.map((it, i) => (
-              <span key={i} className="flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-lg text-[11px]" style={{ background: '#1B2040' }}>
+              <span key={i} className="flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-lg text-[11px]" style={{ background: 'rgb(var(--surface-2))' }}>
                 {unitLabel(content, it.u)}{i === 0 ? ` ${Math.floor(it.p || 0)}%` : ''}
                 <button title="Megszakítás" onClick={() => store.onCancelTrain?.(b.i, i)} className="p-0.5 rounded hover:bg-white/10"><X className="w-3 h-3" /></button>
               </span>
@@ -172,13 +172,13 @@ export function InfoPanel({ store, content, sel }: PanelProps): JSX.Element {
       <div>
         <div className="font-bold text-sm">{isResKey(node.k) ? RES_META[node.k].icon : undefined} {RES_HU[node.k] || node.k} lelőhely</div>
         <div className="text-[11px] mt-1" style={{ color: '#c9cdea' }}>Hátralévő mennyiség: <b>{Math.floor(node.a)}</b></div>
-        <div className="text-[10px] mt-1" style={{ color: '#999BBE' }}>Jobb gombbal a kijelölt gyűjtőkkel kiaknázható.</div>
+        <div className="text-[10px] mt-1" style={{ color: 'rgb(var(--text-muted))' }}>Jobb gombbal a kijelölt gyűjtőkkel kiaknázható.</div>
       </div>
     );
   }
   return (
-    <div className="text-[11px] leading-relaxed" style={{ color: '#999BBE' }}>
-      <div className="font-bold text-sm mb-1" style={{ color: '#F4F3FF' }}>{store.spectator ? 'Megfigyelő mód' : 'Parancsnoki híd'}</div>
+    <div className="text-[11px] leading-relaxed" style={{ color: 'rgb(var(--text-muted))' }}>
+      <div className="font-bold text-sm mb-1" style={{ color: 'rgb(var(--text-primary))' }}>{store.spectator ? 'Megfigyelő mód' : 'Parancsnoki híd'}</div>
       {store.spectator ? (
         <>Szabad kamera: WASD vagy a képernyő széle · Görgő: nagyítás · Középső gomb (vagy Alt+bal gomb): forgatás · Q/E: elforgatás<br />Kattints egy egységre vagy épületre a részletekért.</>
       ) : (
@@ -251,7 +251,7 @@ function DemolishButton({ store, content, buildings, onDemolish }: DemolishButto
   const previewEntries = RES_KEYS.filter((k) => (preview[k] ?? 0) > 0);
   return (
     <div key="demolish">
-      <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#999BBE' }}>Bontás</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Bontás</div>
       <button
         onPointerDown={(e) => { e.preventDefault(); begin(); }}
         onPointerUp={cancel}
@@ -274,7 +274,7 @@ function DemolishButton({ store, content, buildings, onDemolish }: DemolishButto
           </span>
         </span>
       </button>
-      <div className="text-[10px] mt-1" style={{ color: '#999BBE' }}>
+      <div className="text-[10px] mt-1" style={{ color: 'rgb(var(--text-muted))' }}>
         Várható visszatérítés: {previewEntries.length ? previewEntries.map((k) => `${RES_META[k].icon}${preview[k]}`).join(' ') : 'semmi'}
       </div>
     </div>
@@ -299,7 +299,7 @@ export function ActionPanel({ store, content, sel, onCommand, onDemolish }: Acti
   if (hasBuilder && content) {
     sections.push(
       <div key="build">
-        <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#999BBE' }}>Építés</div>
+        <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Építés</div>
         <div className="flex flex-wrap gap-1.5">
           {content.buildingList.filter((d) => d.buildable !== false).map((d) => {
             const locked = reqEpoch(d) > epoch;
@@ -329,7 +329,7 @@ export function ActionPanel({ store, content, sel, onCommand, onDemolish }: Acti
     if (trainable.length) {
       sections.push(
         <div key="train">
-          <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#999BBE' }}>Gyártás</div>
+          <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Gyártás</div>
           <div className="flex flex-wrap gap-1.5">
             {trainable.map((d) => {
               const locked = reqEpoch(d) > epoch;
@@ -361,7 +361,7 @@ export function ActionPanel({ store, content, sel, onCommand, onDemolish }: Acti
       const gain = (up.popCap ?? 0) - levelPopCap(content, b.k, lv);
       sections.push(
         <div key="upgrade">
-          <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#999BBE' }}>Épület fejlesztése</div>
+          <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Épület fejlesztése</div>
           <ActionButton
             label={`${lv + 1}. szintre`}
             sub={`${gain > 0 ? `+${gain} lakóhely · ` : ''}${up.buildTime} mp`}
@@ -374,7 +374,7 @@ export function ActionPanel({ store, content, sel, onCommand, onDemolish }: Acti
         </div>
       );
     } else if (buildingLevelCount(content, b.k) > 1) {
-      sections.push(<div key="upgrade" className="text-[10px]" style={{ color: '#999BBE' }}>Legmagasabb szint elérve.</div>);
+      sections.push(<div key="upgrade" className="text-[10px]" style={{ color: 'rgb(var(--text-muted))' }}>Legmagasabb szint elérve.</div>);
     }
     if (b.k === 'townCenter') {
       const next = content.epochs.find((e) => e.n === epoch + 1);
@@ -382,7 +382,7 @@ export function ActionPanel({ store, content, sel, onCommand, onDemolish }: Acti
         const poor = !canAfford(res, next.cost);
         sections.push(
           <div key="epoch">
-            <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: '#999BBE' }}>Fejlesztés</div>
+            <div className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--text-muted))' }}>Fejlesztés</div>
             <ActionButton
               label={next.name}
               sub={next.researchTime ? `${next.researchTime} mp kutatás` : undefined}

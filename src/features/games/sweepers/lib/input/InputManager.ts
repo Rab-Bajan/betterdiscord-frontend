@@ -21,6 +21,8 @@ export class InputManager {
   gameplayEnabled = false;
   /** Cursor in normalised device coordinates over the canvas (build mode hover), null when unknown. */
   pointer: { x: number; y: number } | null = null;
+  /** Locked-pointer mouse travel (px), summed; the V wheel resets and reads it (130). */
+  readonly mouseTravel = { x: 0, y: 0 };
 
   constructor(now: () => number = () => performance.now()) {
     this.#now = now;
@@ -111,6 +113,8 @@ export class InputManager {
       if (this.gameplayEnabled) this.wheel(e.deltaY);
     };
     const onMouseMove = (e: MouseEvent): void => {
+      this.mouseTravel.x += e.movementX || 0;
+      this.mouseTravel.y += e.movementY || 0;
       const r = mouseTarget.getBoundingClientRect();
       this.pointer = r.width > 0 && r.height > 0 ? { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 } : null;
     };

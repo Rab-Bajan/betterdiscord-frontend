@@ -9,7 +9,7 @@ const GLASS_DARK: CSSProperties = {
   background: 'rgba(14,16,36,0.8)',
   backdropFilter: 'blur(12px)',
   WebkitBackdropFilter: 'blur(12px)',
-  border: '1px solid rgba(125,105,255,0.22)'
+  border: '1px solid rgb(var(--accent-blue)/0.22)'
 };
 
 export function formatClock(sec: number): string {
@@ -71,7 +71,7 @@ export function DefeatBanner({ stats, onContinue }: { stats: Partial<DefeatStats
           {STAT_ROWS.map(([k, label, icon]) => (
             <div key={k} className="rounded-2xl px-2 py-2.5" style={{ ...GLASS_DARK, borderColor: 'rgba(233,75,100,0.3)' }}>
               <div className="text-lg">{icon}</div>
-              <div className="text-xl font-black tabular-nums" style={{ color: '#F4F3FF' }}>{Math.floor(stats?.[k] || 0)}</div>
+              <div className="text-xl font-black tabular-nums" style={{ color: 'rgb(var(--text-primary))' }}>{Math.floor(stats?.[k] || 0)}</div>
               <div className="text-[10px] leading-tight mt-0.5" style={{ color: '#c9a7ae' }}>{label}</div>
             </div>
           ))}
@@ -79,7 +79,7 @@ export function DefeatBanner({ stats, onContinue }: { stats: Partial<DefeatStats
         <button
           onClick={() => setLeaving(true)}
           className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition hover:brightness-110 active:scale-95"
-          style={{ background: 'linear-gradient(135deg,#7655F5,#536CFF)', color: '#fff', animation: 'empRise .6s ease 1.1s both' }}
+          style={{ background: 'linear-gradient(135deg,rgb(var(--accent-blue)),rgb(var(--accent-cyan)))', color: '#fff', animation: 'empRise .6s ease 1.1s both' }}
         >
           <Eye className="w-4 h-4" /> Megfigyelő mód ({Math.max(0, left)})
         </button>
@@ -103,17 +103,17 @@ export function SpectatorBar({ store, content, onLeave, onOpenTech, onToggleMute
   const rows = sv?.players || store.players.map((p) => ({ ...p, army: null, workers: null, buildings: null }));
   return (
     <div className="pointer-events-auto flex flex-wrap items-center gap-2 px-3 py-2 rounded-2xl" style={GLASS_DARK}>
-      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl" style={{ background: 'rgba(118,85,245,0.22)', color: '#c7bfff' }}>
+      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl" style={{ background: 'rgb(var(--accent-blue)/0.22)', color: '#c7bfff' }}>
         <Eye className="w-4 h-4" /><span className="text-xs font-black uppercase tracking-wider">Megfigyelő mód</span>
       </div>
-      <div className="px-2.5 py-1 rounded-xl text-sm font-black tabular-nums" style={{ background: '#101329', color: '#F4F3FF' }} title="Meccsidő">⏱ {formatClock(elapsed)}</div>
+      <div className="px-2.5 py-1 rounded-xl text-sm font-black tabular-nums" style={{ background: 'rgb(var(--bg-base))', color: 'rgb(var(--text-primary))' }} title="Meccsidő">⏱ {formatClock(elapsed)}</div>
       <div className="flex flex-wrap gap-1.5 min-w-0">
         {rows.map((p) => (
-          <div key={p.idx} className="flex items-center gap-2 px-2.5 py-1 rounded-xl min-w-0" style={{ background: '#101329', opacity: p.alive === false ? 0.5 : 1 }}>
+          <div key={p.idx} className="flex items-center gap-2 px-2.5 py-1 rounded-xl min-w-0" style={{ background: 'rgb(var(--bg-base))', opacity: p.alive === false ? 0.5 : 1 }}>
             <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: (typeof p.color === 'string' && p.color) || playerColor(store, p.idx) }} />
             <span className="text-xs font-bold truncate max-w-[110px]" title={p.name}>{p.name}</span>
             {p.alive === false ? (
-              <span className="text-[10px] font-bold" style={{ color: '#E94B64' }}>Kiesett</span>
+              <span className="text-[10px] font-bold" style={{ color: 'rgb(var(--status-danger))' }}>Kiesett</span>
             ) : (
               <span className="flex items-center gap-1.5 text-[11px] tabular-nums" style={{ color: '#c9cdea' }}>
                 {p.army !== null && <span title="Sereg">⚔️{p.army}</span>}
@@ -128,13 +128,13 @@ export function SpectatorBar({ store, content, onLeave, onOpenTech, onToggleMute
         ))}
       </div>
       <div className="ml-auto flex items-center gap-1.5">
-        <button onClick={onToggleMute} title={store.ui.muted ? 'Hang bekapcsolása' : 'Némítás'} className="p-1.5 rounded-xl transition hover:brightness-125" style={{ background: '#1B2040', color: '#999BBE' }}>
+        <button onClick={onToggleMute} title={store.ui.muted ? 'Hang bekapcsolása' : 'Némítás'} className="p-1.5 rounded-xl transition hover:brightness-125" style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-muted))' }}>
           {store.ui.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
         </button>
-        <button onClick={onOpenTech} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125,105,255,0.25)' }}>
+        <button onClick={onOpenTech} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition hover:brightness-125" style={{ background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}>
           <Library className="w-3.5 h-3.5" /><span className="hidden sm:inline">Technológiák</span>
         </button>
-        <button onClick={onLeave} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition hover:brightness-125" style={{ background: 'rgba(233,75,100,0.15)', color: '#E94B64', border: '1px solid rgba(233,75,100,0.4)' }}>
+        <button onClick={onLeave} className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition hover:brightness-125" style={{ background: 'rgba(233,75,100,0.15)', color: 'rgb(var(--status-danger))', border: '1px solid rgba(233,75,100,0.4)' }}>
           <LogOut className="w-3.5 h-3.5" /><span>Kilépés</span>
         </button>
       </div>

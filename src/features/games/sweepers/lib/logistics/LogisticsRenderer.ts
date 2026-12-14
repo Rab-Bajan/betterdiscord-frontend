@@ -4,7 +4,7 @@
 // Semmi sem vet árnyékot; a GPU-ra csak a használt példánytartomány megy fel.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { machinePbr, PartsBuilder, type PbrPreset, uploadInstances } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { BAG_TIERS, BELT_MPS, CRANE, STRUCT_TYPES, T_BALER, T_HOPPER, T_MAGNET, T_STRIPPER, T_TROMMEL, bagColor, deckY, footprintSize, isBeltLike, isMachine, lotColor, rotYOf, type StructFamily } from './tables';
 import { pathPoint } from './network';
@@ -12,9 +12,9 @@ import type { LogisticsStore } from './LogisticsStore';
 import type { ActiveArc } from './LogisticsStore';
 import type { StructRow } from '../../logisticsTypes';
 
-export const STRUCT_FAMILIES: readonly StructFamily[] = ['foundation', 'belt', 'bend', 'ramp', 'junction', 'hopper', 'packager', 'fence', 'stripper', 'baler', 'magnet', 'trommel', 'garage'];
+export const STRUCT_FAMILIES: readonly StructFamily[] = ['foundation', 'belt', 'bend', 'ramp', 'junction', 'hopper', 'packager', 'fence', 'stripper', 'baler', 'magnet', 'trommel', 'garage', 'dock'];
 /**
- * Main-pass draws: structures 13 (D 8 + E machines 4 + F garage), bags 5 (D 3 + E bala / köteg 2), lots 1, crane 2,
+ * Main-pass draws: structures 14 (D 8 + E machines 4 + F garage + G dock), bags 5 (D 3 + E bala / köteg 2), lots 1, crane 2,
  * strobe 1, ghost 1, grid 1, arc 1.
  */
 export const LOGISTICS_DRAW_CALLS = STRUCT_FAMILIES.length + BAG_TIERS.length + 1 + 2 + 1 + 1 + 1 + 1;
@@ -58,9 +58,13 @@ function rollerMaterial(): THREE.Material {
   });
 }
 
+/** Structures are machines (see machinePbr) on concrete slabs, rubber belts and steel legs. */
+const STRUCT_PBR = new Map<number, PbrPreset>([[0x9c9a94, 'concrete'], [0x2e3136, 'rubber'], [0x4a4f57, 'steel'], [0x50555d, 'steel'], [0x5a5f66, 'galvanised']]);
+const structPbr = (color: number): PbrPreset => STRUCT_PBR.get(color) ?? machinePbr(color);
+
 function familyGeometry(family: StructFamily): THREE.BufferGeometry {
   return AssetCache.get().geometry(`logistics.${family}`, () => {
-    const b = new PartsBuilder();
+    const b = new PartsBuilder(structPbr);
     const legs = (zs: readonly number[]): void => {
       for (const z of zs) for (const x of [-0.42, 0.42]) b.box(0.06, LEG_M, 0.06, 0x4a4f57, { x, y: -LEG_M / 2 - 0.08, z });
     };
@@ -114,6 +118,10 @@ function familyGeometry(family: StructFamily): THREE.BufferGeometry {
         for (let i = 0; i < 8; i++) b.box(4.02, 0.045, 0.4, 0xf2c230, { y: 0.022, z: -3.6 + i, ry: 0.35 });
         for (const [x, z] of [[-1.9, -3.9], [1.9, -3.9], [-1.9, 3.9], [1.9, 3.9]] as const) b.box(0.15, 3.4, 0.15, 0x8a8f96, { x, y: 1.7, z });
         b.box(4.3, 0.15, 8.3, 0xb5452c, { y: 3.45 }).box(0.5, 0.8, 0.5, 0xd9822b, { y: 2.95 }).box(0.06, 1.6, 0.06, 0x1c1c1c, { x: 0.15, y: 1.9 });
+        break;
+      case 'dock': // Phase G (G.7): charging pad, contact bar at +z, the funnel chute out of the −z edge
+        b.box(3, 0.08, 3, 0x3a3e45, { y: 0.04 }).box(2.6, 0.085, 0.2, 0x2fd67a, { y: 0.045, z: 1.2 }).box(0.3, 0.6, 0.3, 0x8a8f96, { y: 0.3, z: 1.35 })
+          .box(1, 0.5, 0.6, 0xd9822b, { y: 0.25, z: -1.6 }).box(0.8, 0.05, 0.5, 0x1c1c1c, { y: 0.52, z: -1.6 });
         break;
     }
     return b.build();
@@ -390,7 +398,7 @@ export class LogisticsRenderer {
       } else if (isMachine(r.type)) {
         this.#poseMachine(mesh, i, r, 0);
         if (r.type !== T_MAGNET) this.#animated.push({ row: r, mesh, i });
-      } else this.#compose(mesh, i, r.x, t.family === 'hopper' || t.family === 'packager' || t.family === 'fence' || t.family === 'garage' ? r.baseY : deck, r.z, rotY, 1, 1, 1);
+      } else this.#compose(mesh, i, r.x, t.family === 'hopper' || t.family === 'packager' || t.family === 'fence' || t.family === 'garage' || t.family === 'dock' ? r.baseY : deck, r.z, rotY, 1, 1, 1);
       if (t.family === 'junction') mesh.setColorAt(i, this.#c.set(r.type === 9 ? '#F5A623' : '#28C997'));
       const run = mesh.geometry.getAttribute('aRun');
       if (run instanceof THREE.InstancedBufferAttribute) run.setX(i, r.jammed ? 0 : 1);
@@ -512,7 +520,7 @@ export class LogisticsRenderer {
 
 /** The fixed gantry rig (74): four legs at the area corners, two girders and the console. */
 function craneRigGeometry(): THREE.BufferGeometry {
-  const b = new PartsBuilder();
+  const b = new PartsBuilder(structPbr);
   const { x0, x1, z0, z1 } = CRANE.area;
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) b.cyl(CRANE.legR, CRANE.legR, CRANE.legH, 0xd6a21e, { x, z }, 8);
   b.box(x1 - x0 + 0.6, 0.5, 0.5, 0xd6a21e, { x: (x0 + x1) / 2, y: CRANE.legH, z: z0 }).box(x1 - x0 + 0.6, 0.5, 0.5, 0xd6a21e, { x: (x0 + x1) / 2, y: CRANE.legH, z: z1 });

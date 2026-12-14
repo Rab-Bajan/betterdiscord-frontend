@@ -167,37 +167,37 @@ export default function ChessView({
   // Ha nincs még aktív parti ebben a csatornában
   if (!session || !session.active) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-[#090A18]/90 backdrop-blur-md">
-        <div className="max-w-md w-full bg-[#151832] border border-[#7655F5]/30 rounded-2xl p-8 shadow-2xl flex flex-col items-center relative overflow-hidden">
-          <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#7655F5]/10 rounded-full blur-2xl pointer-events-none" />
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#7655F5] to-[#536CFF] flex items-center justify-center text-white text-3xl shadow-lg mb-4">
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center select-none bg-void/90 backdrop-blur-md">
+        <div className="max-w-md w-full bg-surface-1 border border-accent-blue/30 rounded-2xl p-8 shadow-2xl flex flex-col items-center relative overflow-hidden">
+          <div className="absolute -top-12 -right-12 w-36 h-36 bg-accent-blue/10 rounded-full blur-2xl pointer-events-none" />
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-accent-blue to-accent-cyan flex items-center justify-center text-white text-3xl shadow-lg mb-4">
             <Swords className="w-8 h-8 text-white" />
           </div>
 
-          <h2 className="text-2xl font-bold text-[#F4F3FF] mb-2">1v1 Sakk Aréna</h2>
-          <p className="text-sm text-[#999BBE] mb-6">
+          <h2 className="text-2xl font-bold text-fg mb-2">1v1 Sakk Aréna</h2>
+          <p className="text-sm text-fg-muted mb-6">
             Hívd ki a szobában lévő barátaidat egy valós idejű sakkcsatára! A többiek élőben nézhetik a küzdelmet.
           </p>
 
           <div className="w-full space-y-3">
             <button
               onClick={() => onStart('white')}
-              className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-[#7655F5] to-[#536CFF] hover:brightness-110 text-white shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-accent-blue to-accent-cyan hover:brightness-110 text-white shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer"
             >
-              <Crown className="w-4 h-4 text-[#F5B041] group-hover:scale-110 transition-transform" />
+              <Crown className="w-4 h-4 text-warn group-hover:scale-110 transition-transform" />
               <span>Parti indítása (Fehérként kezdek)</span>
             </button>
 
             <button
               onClick={() => onStart('black')}
-              className="w-full py-3 px-4 rounded-xl font-semibold text-xs bg-[#1B2040] hover:bg-[#242b50] text-[#999BBE] hover:text-[#F4F3FF] border border-[#7655F5]/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl font-semibold text-xs bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-fg border border-accent-blue/20 transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Indítás Feketeként (Várok egy Fehér kihívóra)</span>
             </button>
           </div>
 
-          <div className="mt-6 flex items-center gap-2 text-xs text-[#999BBE]">
-            <Eye className="w-3.5 h-3.5 text-[#536CFF]" />
+          <div className="mt-6 flex items-center gap-2 text-xs text-fg-muted">
+            <Eye className="w-3.5 h-3.5 text-accent-cyan" />
             <span>Valós idejű nézői (Spectator) támogatás</span>
           </div>
         </div>
@@ -206,27 +206,27 @@ export default function ChessView({
   }
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#090A18]/95 select-none relative">
+    <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-void/95 select-none relative">
       {/* Felső fejléc sáv */}
-      <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-b border-[#7655F5]/20 bg-[#101329]/90 backdrop-blur-md z-10 flex-shrink-0">
+      <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 border-b border-accent-blue/20 bg-ground/90 backdrop-blur-md z-10 flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#7655F5] to-[#536CFF] flex items-center justify-center text-white text-lg flex-shrink-0 shadow-md">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-blue to-accent-cyan flex items-center justify-center text-white text-lg flex-shrink-0 shadow-md">
             ♟️
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-bold text-[#F4F3FF] truncate">
+              <h2 className="text-sm sm:text-base font-bold text-fg truncate">
                 SharkVoic Sakk
               </h2>
-              <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-[#28C997]/20 text-[#28C997] border border-[#28C997]/40 uppercase tracking-wider flex-shrink-0 animate-pulse">
+              <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-online/20 text-online border border-online/40 uppercase tracking-wider flex-shrink-0 animate-pulse">
                 ÉLŐ
               </span>
             </div>
-            <div className="text-[11px] text-[#999BBE] flex items-center gap-2 truncate">
+            <div className="text-[11px] text-fg-muted flex items-center gap-2 truncate">
               <span>{channelName || 'Hangcsatorna'}</span>
               <span>•</span>
               <span className="flex items-center gap-1">
-                <Users className="w-3 h-3 text-[#536CFF]" />
+                <Users className="w-3 h-3 text-accent-cyan" />
                 {session.spectators?.length || 0} néző
               </span>
             </div>
@@ -239,7 +239,7 @@ export default function ChessView({
             <button
               onClick={onResign}
               title="Parti feladása"
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#E94B64]/15 hover:bg-[#E94B64]/25 text-[#E94B64] border border-[#E94B64]/30 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-danger/15 hover:bg-danger/25 text-danger border border-danger/30 transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Flag className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Feladás</span>
@@ -250,7 +250,7 @@ export default function ChessView({
             <button
               onClick={onStop}
               title="Parti leállítása mindenkinél"
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1B2040] hover:bg-[#242b50] text-[#999BBE] hover:text-[#F4F3FF] border border-[#7655F5]/20 transition-all cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-2 hover:bg-surface-3 text-fg-muted hover:text-fg border border-accent-blue/20 transition-all cursor-pointer"
             >
               Leállítás
             </button>
@@ -260,7 +260,7 @@ export default function ChessView({
             <button
               onClick={onClose}
               title="Vissza a csatornához"
-              className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#999BBE] hover:text-white hover:bg-[#1B2040] transition-colors cursor-pointer"
+              className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-fg-muted hover:text-white hover:bg-surface-2 transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -275,7 +275,7 @@ export default function ChessView({
         <div className="flex flex-col items-center max-w-full">
           
           {/* Felső játékos kártya (Ellenfelem vagy a másik szín) */}
-          <div className="w-full max-w-[min(80vw,480px)] md:max-w-[min(520px,70vh)] lg:max-w-[min(560px,75vh)] flex items-center justify-between px-3 py-2 bg-[#151832] border border-[#7655F5]/20 rounded-t-xl mb-1 shadow-sm">
+          <div className="w-full max-w-[min(80vw,480px)] md:max-w-[min(520px,70vh)] lg:max-w-[min(560px,75vh)] flex items-center justify-between px-3 py-2 bg-surface-1 border border-accent-blue/20 rounded-t-xl mb-1 shadow-sm">
             {boardFlipped ? (
               // Ha meg van fordítva a tábla, felül a Fehér van
               <ChessPlayerCard
@@ -303,8 +303,8 @@ export default function ChessView({
 
           {/* Sakk tábla rács */}
           <div 
-            className="w-[min(80vw,480px)] h-[min(80vw,480px)] md:w-[min(520px,70vh)] md:h-[min(520px,70vh)] lg:w-[min(560px,75vh)] lg:h-[min(560px,75vh)] flex-shrink-0 bg-[#101329] p-1.5 sm:p-2 rounded-xl shadow-2xl border-2 border-[#7655F5]/30 flex flex-col relative select-none"
-            style={{ boxShadow: '0 20px 50px rgba(9, 10, 24, 0.8), 0 0 30px rgba(118, 85, 245, 0.15)' }}
+            className="w-[min(80vw,480px)] h-[min(80vw,480px)] md:w-[min(520px,70vh)] md:h-[min(520px,70vh)] lg:w-[min(560px,75vh)] lg:h-[min(560px,75vh)] flex-shrink-0 bg-ground p-1.5 sm:p-2 rounded-xl shadow-2xl border-2 border-accent-blue/30 flex flex-col relative select-none"
+            style={{ boxShadow: '0 20px 50px rgba(9, 10, 24, 0.8), 0 0 30px rgb(var(--accent-blue)/0.15)' }}
           >
             {ranks.map((rank) => (
               <div key={rank} className="flex-1 flex">
@@ -323,11 +323,11 @@ export default function ChessView({
                       onClick={() => handleSquareClick(square, piece)}
                       className={`flex-1 relative flex items-center justify-center cursor-pointer transition-colors ${
                         isLight 
-                          ? 'bg-[#293056] text-[#F4F3FF]' 
-                          : 'bg-[#181D3B] text-[#F4F3FF]'
-                      } ${isSelected ? '!bg-[#7655F5]/70' : ''} ${
-                        isLastMove && !isSelected ? 'ring-2 ring-[#7655F5]/50 ring-inset bg-[#536CFF]/20' : ''
-                      } ${isKingInCheck ? '!bg-[#E94B64]/60 ring-2 ring-[#E94B64] animate-pulse' : ''}`}
+                          ? 'bg-[#293056] text-fg' 
+                          : 'bg-[#181D3B] text-fg'
+                      } ${isSelected ? '!bg-accent-blue/70' : ''} ${
+                        isLastMove && !isSelected ? 'ring-2 ring-accent-blue/50 ring-inset bg-accent-cyan/20' : ''
+                      } ${isKingInCheck ? '!bg-danger/60 ring-2 ring-danger animate-pulse' : ''}`}
                     >
                       {/* Mező koordináták feliratai a széleken */}
                       {file === (boardFlipped ? 'h' : 'a') && (
@@ -345,9 +345,9 @@ export default function ChessView({
                       {isLegalTarget && (
                         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                           {piece ? (
-                            <div className="w-full h-full border-4 border-[#28C997] rounded-sm opacity-80 animate-pulse" />
+                            <div className="w-full h-full border-4 border-online rounded-sm opacity-80 animate-pulse" />
                           ) : (
-                            <div className="w-3.5 h-3.5 rounded-full bg-[#28C997] shadow-lg shadow-[#28C997]/50" />
+                            <div className="w-3.5 h-3.5 rounded-full bg-online shadow-lg shadow-online/50" />
                           )}
                         </div>
                       )}
@@ -357,7 +357,7 @@ export default function ChessView({
                         <span
                           className={`text-2xl sm:text-3xl md:text-4xl transition-transform duration-100 ${
                             isSelected ? 'scale-115' : 'hover:scale-105'
-                          } ${piece.color === 'w' ? 'drop-shadow-[0_2px_4px_rgba(255,255,255,0.4)] text-white' : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-[#999BBE]'}`}
+                          } ${piece.color === 'w' ? 'drop-shadow-[0_2px_4px_rgba(255,255,255,0.4)] text-white' : 'drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] text-fg-muted'}`}
                           style={{
                             lineHeight: 1,
                             userSelect: 'none'
@@ -374,7 +374,7 @@ export default function ChessView({
           </div>
 
           {/* Alsó játékos kártya (Én vagy a kezdő szín) */}
-          <div className="w-full max-w-[min(80vw,480px)] md:max-w-[min(520px,70vh)] lg:max-w-[min(560px,75vh)] flex items-center justify-between px-3 py-2 bg-[#151832] border border-[#7655F5]/20 rounded-b-xl mt-1 shadow-sm">
+          <div className="w-full max-w-[min(80vw,480px)] md:max-w-[min(520px,70vh)] lg:max-w-[min(560px,75vh)] flex items-center justify-between px-3 py-2 bg-surface-1 border border-accent-blue/20 rounded-b-xl mt-1 shadow-sm">
             {boardFlipped ? (
               // Ha meg van fordítva, lent a Fekete van
               <ChessPlayerCard
@@ -405,27 +405,27 @@ export default function ChessView({
         <div className="w-full lg:w-72 flex flex-col gap-3 min-w-0">
           
           {/* Státusz kártya */}
-          <div className="bg-[#151832] border border-[#7655F5]/20 rounded-xl p-4 shadow-lg">
-            <h3 className="text-xs font-bold text-[#999BBE] uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#7655F5]" />
+          <div className="bg-surface-1 border border-accent-blue/20 rounded-xl p-4 shadow-lg">
+            <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-accent-blue" />
               Állapot
             </h3>
 
             {session.status === 'waiting' && (
-              <div className="bg-[#101329] border border-[#F5B041]/30 rounded-lg p-3 text-center">
-                <p className="text-xs font-semibold text-[#F5B041] mb-2">
+              <div className="bg-ground border border-warn/30 rounded-lg p-3 text-center">
+                <p className="text-xs font-semibold text-warn mb-2">
                   Várakozás a 2. játékosra...
                 </p>
                 {canJoinBlack && (
                   <button
                     onClick={onJoin}
-                    className="w-full py-2 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-[#7655F5] to-[#536CFF] text-white hover:brightness-110 shadow transition-all cursor-pointer"
+                    className="w-full py-2 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-accent-blue to-accent-cyan text-white hover:brightness-110 shadow transition-all cursor-pointer"
                   >
                     Csatlakozás Feketeként (1v1)
                   </button>
                 )}
                 {isPlayer && (
-                  <p className="text-[11px] text-[#999BBE]">
+                  <p className="text-[11px] text-fg-muted">
                     Oszd meg a szobát a barátaiddal, hogy csatlakozzanak!
                   </p>
                 )}
@@ -437,8 +437,8 @@ export default function ChessView({
                 <div 
                   className="p-2.5 rounded-lg flex items-center justify-between border"
                   style={{
-                    background: session.turn === 'w' ? 'rgba(118, 85, 245, 0.15)' : 'rgba(83, 108, 255, 0.15)',
-                    borderColor: session.turn === 'w' ? '#7655F5' : '#536CFF'
+                    background: session.turn === 'w' ? 'rgb(var(--accent-blue)/0.15)' : 'rgba(83, 108, 255, 0.15)',
+                    borderColor: session.turn === 'w' ? 'rgb(var(--accent-blue))' : 'rgb(var(--accent-cyan))'
                   }}
                 >
                   <div className="flex items-center gap-2">
@@ -446,26 +446,26 @@ export default function ChessView({
                       {session.turn === 'w' ? '♔' : '♚'}
                     </span>
                     <div>
-                      <div className="text-xs font-bold text-[#F4F3FF]">
+                      <div className="text-xs font-bold text-fg">
                         {session.turn === 'w' 
                           ? `${session.white?.username || 'Fehér'} lépése`
                           : `${session.black?.username || 'Fekete'} lépése`}
                       </div>
-                      <div className="text-[10px] text-[#999BBE]">
+                      <div className="text-[10px] text-fg-muted">
                         {isMyTurn ? '👉 Te vagy a soron!' : 'Várakozás a lépésre...'}
                       </div>
                     </div>
                   </div>
                   {session.inCheck && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-[#E94B64] text-white animate-pulse">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-danger text-white animate-pulse">
                       SAKK!
                     </span>
                   )}
                 </div>
 
                 {isSpectator && (
-                  <div className="text-center py-1.5 px-2 bg-[#1B2040]/60 rounded-lg text-xs text-[#999BBE] flex items-center justify-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5 text-[#536CFF]" />
+                  <div className="text-center py-1.5 px-2 bg-surface-2/60 rounded-lg text-xs text-fg-muted flex items-center justify-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-accent-cyan" />
                     <span>Néző mód (Spectator)</span>
                   </div>
                 )}
@@ -474,15 +474,15 @@ export default function ChessView({
 
             {/* Játék vége nézet */}
             {['checkmate', 'draw', 'resigned'].includes(session.status) && (
-              <div className="bg-[#101329] border border-[#7655F5]/40 rounded-xl p-3 text-center space-y-2.5">
-                <Trophy className="w-8 h-8 text-[#F5B041] mx-auto" />
+              <div className="bg-ground border border-accent-blue/40 rounded-xl p-3 text-center space-y-2.5">
+                <Trophy className="w-8 h-8 text-warn mx-auto" />
                 <div>
-                  <div className="text-sm font-bold text-[#F4F3FF]">
+                  <div className="text-sm font-bold text-fg">
                     {session.status === 'checkmate' && '🏆 SAKK-MATT!'}
                     {session.status === 'resigned' && '🏳️ Feladás!'}
                     {session.status === 'draw' && '🤝 Döntetlen!'}
                   </div>
-                  <div className="text-xs text-[#28C997] font-semibold mt-0.5">
+                  <div className="text-xs text-online font-semibold mt-0.5">
                     {session.winner === 'white' && `${session.white?.username || 'Fehér'} győzött!`}
                     {session.winner === 'black' && `${session.black?.username || 'Fekete'} győzött!`}
                     {session.winner === 'draw' && 'A játszma döntetlennel zárult.'}
@@ -492,7 +492,7 @@ export default function ChessView({
                 {isPlayer && (
                   <button
                     onClick={onRematch}
-                    className="w-full py-2 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-[#28C997] to-[#28C997] text-white hover:brightness-110 shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-3 rounded-lg text-xs font-bold bg-gradient-to-r from-online to-online text-white hover:brightness-110 shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Új játék / Visszavágó</span>
@@ -503,10 +503,10 @@ export default function ChessView({
           </div>
 
           {/* Lépéstörténet */}
-          <div className="bg-[#151832] border border-[#7655F5]/20 rounded-xl p-3 shadow-lg flex-1 flex flex-col min-h-[140px] max-h-[220px]">
-            <h3 className="text-xs font-bold text-[#999BBE] uppercase tracking-wider mb-2 flex items-center justify-between">
+          <div className="bg-surface-1 border border-accent-blue/20 rounded-xl p-3 shadow-lg flex-1 flex flex-col min-h-[140px] max-h-[220px]">
+            <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center justify-between">
               <span>Lépéstörténet</span>
-              <span className="text-[10px] text-[#7655F5]">
+              <span className="text-[10px] text-accent-blue">
                 {session.history?.length || 0} fél-lépés
               </span>
             </h3>
@@ -514,14 +514,14 @@ export default function ChessView({
             <div className="flex-1 overflow-y-auto pr-1 space-y-1 font-mono text-xs">
               {session.history && session.history.length > 0 ? (
                 formatHistory(session.history).map((row, idx) => (
-                  <div key={idx} className="flex items-center justify-between px-2 py-1 rounded bg-[#101329]/60 text-[#999BBE] hover:text-[#F4F3FF]">
-                    <span className="text-[#7655F5] w-6">{idx + 1}.</span>
-                    <span className="flex-1 text-center font-bold text-[#F4F3FF]">{row.white}</span>
-                    <span className="flex-1 text-center text-[#999BBE]">{row.black || ''}</span>
+                  <div key={idx} className="flex items-center justify-between px-2 py-1 rounded bg-ground/60 text-fg-muted hover:text-fg">
+                    <span className="text-accent-blue w-6">{idx + 1}.</span>
+                    <span className="flex-1 text-center font-bold text-fg">{row.white}</span>
+                    <span className="flex-1 text-center text-fg-muted">{row.black || ''}</span>
                   </div>
                 ))
               ) : (
-                <div className="text-center py-6 text-xs text-[#999BBE]/60">
+                <div className="text-center py-6 text-xs text-fg-muted/60">
                   Még nincs megtett lépés.
                 </div>
               )}
@@ -530,18 +530,18 @@ export default function ChessView({
 
           {/* Nézők (Spectators) sáv */}
           {session.spectators && session.spectators.length > 0 && (
-            <div className="bg-[#151832] border border-[#7655F5]/20 rounded-xl p-3 shadow-lg">
-              <h3 className="text-xs font-bold text-[#999BBE] uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5 text-[#536CFF]" />
+            <div className="bg-surface-1 border border-accent-blue/20 rounded-xl p-3 shadow-lg">
+              <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5 text-accent-cyan" />
                 Nézők ({session.spectators.length})
               </h3>
               <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                 {session.spectators.map(spec => (
                   <span
                     key={spec.id}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-[#1B2040] text-[#999BBE] border border-[#7655F5]/10"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-surface-2 text-fg-muted border border-accent-blue/10"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#536CFF]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent-cyan" />
                     {spec.username}
                   </span>
                 ))}

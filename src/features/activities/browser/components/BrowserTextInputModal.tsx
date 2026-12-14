@@ -14,16 +14,16 @@ export default function BrowserTextInputModal({ customText, setCustomText, onSub
     <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
       <div
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 rounded-2xl shadow-2xl flex flex-col gap-4 animate-in fade-in zoom-in-95"
-        style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.25)' }}
+        style={{ background: 'rgb(var(--surface-1))', border: '1px solid rgb(var(--accent-blue)/0.25)' }}
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Keyboard className="w-5 h-5 text-[#7655F5]" />
-            <h3 className="font-bold text-sm text-[#F4F3FF]">Szöveg beillesztése a böngészőbe</h3>
+            <Keyboard className="w-5 h-5 text-accent-blue" />
+            <h3 className="font-bold text-sm text-fg">Szöveg beillesztése a böngészőbe</h3>
           </div>
-          <button onClick={onClose} className="p-2 rounded-xl text-[#999BBE] hover:text-white">✕</button>
+          <button onClick={onClose} className="p-2 rounded-xl text-fg-muted hover:text-fg">✕</button>
         </div>
-        <p className="text-xs text-[#999BBE]">
+        <p className="text-xs text-fg-muted">
           A beírt vagy beillesztett szöveg közvetlenül a fókuszban lévő beviteli mezőbe kerül.
         </p>
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
@@ -34,20 +34,20 @@ export default function BrowserTextInputModal({ customText, setCustomText, onSub
             rows={3}
             autoFocus
             className="w-full p-3 rounded-xl text-sm outline-none resize-none font-medium"
-            style={{ background: '#101329', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' }}
+            style={{ background: 'rgb(var(--bg-base))', color: 'rgb(var(--text-primary))', border: '1px solid rgb(var(--accent-blue)/0.2)' }}
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-[#999BBE]"
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-fg-muted"
             >
               Mégse
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl text-xs font-bold text-white shadow"
-              style={{ background: 'linear-gradient(135deg, #7655F5, #536CFF)' }}
+              className="px-5 py-2 rounded-xl text-xs font-bold text-on-accent shadow"
+              style={{ background: 'linear-gradient(135deg, rgb(var(--accent-blue)), rgb(var(--accent-cyan)))' }}
             >
               Beillesztés
             </button>

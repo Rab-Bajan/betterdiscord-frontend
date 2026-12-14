@@ -4,7 +4,7 @@ import { useSocketEvents } from '../../../../shared/hooks/useSocketEvents';
 import { isRecord, isString, stringField } from '../../../../shared/lib/guards';
 import type { SocketLike } from '../../../../shared/services/socket/SocketLike';
 import type { PresenceUser } from '../../../../shared/types';
-import GameClient, { QUALITY_PRESETS } from '../lib/GameClient';
+import GameClient, { QUALITY_PRESETS, QUALITY_KEY, VOICE_KEY } from '../lib/GameClient';
 import type { ArenaSocket } from '../lib/GameRpc';
 import { IS_TOUCH } from '../lib/arenaLabels';
 import {
@@ -17,8 +17,6 @@ import GameMenu, { MENU_TABS } from './GameMenu';
 import MatchResults from './MatchResults';
 import TouchControls from './TouchControls';
 
-const QUALITY_KEY = 'sudswar_quality';
-const VOICE_KEY = 'sudswar_voice';
 const PROXIMITY_FULL = 8;
 const PROXIMITY_ZERO = 45;
 const readStored = (key: string, fallback: string): string => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
@@ -202,13 +200,13 @@ export default function GameView({ socket, channelId, isAdmin = false, participa
 
   if (matchInfo) {
     return (
-      <div className="flex-1 relative min-h-0 overflow-hidden" style={{ background: '#101329' }}>
+      <div className="flex-1 relative min-h-0 overflow-hidden" style={{ background: 'rgb(var(--bg-base))' }}>
         <div ref={canvasHostRef} className="absolute inset-0" />
         <ArenaHud hud={hud} info={matchInfo} speaking={speaking} />
         {IS_TOUCH && <TouchControls clientRef={clientRef} />}
         {!connected && (
           <div className="absolute inset-x-0 top-14 flex justify-center pointer-events-none">
-            <div className="px-4 py-2 rounded-xl text-xs font-bold text-white" style={{ background: '#E94B64' }}>Megszakadt a kapcsolat, újracsatlakozás...</div>
+            <div className="px-4 py-2 rounded-xl text-xs font-bold text-white" style={{ background: 'rgb(var(--status-danger))' }}>Megszakadt a kapcsolat, újracsatlakozás...</div>
           </div>
         )}
       </div>
@@ -220,7 +218,7 @@ export default function GameView({ socket, channelId, isAdmin = false, participa
   if (!lobby || !catalog) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-2">
-        {error ? <p className="text-sm" style={{ color: '#E94B64' }}>{error}</p> : <Loader2 className="w-6 h-6 animate-spin text-[#7655F5]" />}
+        {error ? <p className="text-sm" style={{ color: 'rgb(var(--status-danger))' }}>{error}</p> : <Loader2 className="w-6 h-6 animate-spin text-accent-blue" />}
       </div>
     );
   }
@@ -230,15 +228,15 @@ export default function GameView({ socket, channelId, isAdmin = false, participa
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <div className="flex gap-1 p-2 overflow-x-auto flex-shrink-0" style={{ background: '#101329' }}>
+      <div className="flex gap-1 p-2 overflow-x-auto flex-shrink-0" style={{ background: 'rgb(var(--bg-base))' }}>
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setTab(id)} className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap" style={{ background: tab === id ? '#7655F5' : 'transparent', color: tab === id ? '#fff' : '#999BBE' }}>{label}</button>
+          <button key={id} type="button" onClick={() => setTab(id)} className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap" style={{ background: tab === id ? 'rgb(var(--accent-blue))' : 'transparent', color: tab === id ? '#fff' : 'rgb(var(--text-muted))' }}>{label}</button>
         ))}
       </div>
       {toast && (
-        <div className="mx-3 mt-2 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2" style={{ background: 'rgba(118,85,245,0.2)', color: '#F4F3FF' }}>
+        <div className="mx-3 mt-2 px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2" style={{ background: 'rgb(var(--accent-blue)/0.2)', color: 'rgb(var(--text-primary))' }}>
           <span>{toast.text}</span>
-          {toast.lobbyId && <button type="button" onClick={() => { setOtherLobby(toast.lobbyId ?? null); setToast(null); setTab('play'); }} className="px-2 py-1 rounded-lg font-bold text-white" style={{ background: '#7655F5' }}>Csatlakozás</button>}
+          {toast.lobbyId && <button type="button" onClick={() => { setOtherLobby(toast.lobbyId ?? null); setToast(null); setTab('play'); }} className="px-2 py-1 rounded-lg font-bold text-white" style={{ background: 'rgb(var(--accent-blue))' }}>Csatlakozás</button>}
         </div>
       )}
       {tab === 'play' ? (

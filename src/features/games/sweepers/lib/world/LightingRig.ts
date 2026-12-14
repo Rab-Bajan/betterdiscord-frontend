@@ -4,11 +4,10 @@
 // következő legközelebbi lámpákon. A fények száma állandó (nappal 0 erősség), így nincs shader-újrafordítás.
 import * as THREE from 'three';
 import { SODIUM } from './dayNight';
+import { sessionQuality } from '../engine/quality';
 import type { LayoutProp, Placement } from '../../worldTypes';
 
 export const POINT_LIGHT_POOL = 6;
-export const LAMP_SHADOW_MAP = 512;
-const FLOOD_SHADOW_MAP = 1024;
 const FLOOD_REFRESH_MS = 1000;
 const REASSIGN_MS = 250;
 
@@ -55,7 +54,8 @@ export class LightingRig {
     this.#heads = heads;
     this.#spot = new THREE.SpotLight(SODIUM, 0, 26, Math.PI / 3.2, 0.55, 1.6);
     this.#spot.castShadow = true;
-    this.#spot.shadow.mapSize.set(LAMP_SHADOW_MAP, LAMP_SHADOW_MAP);
+    const q = sessionQuality();
+    this.#spot.shadow.mapSize.set(q.lampShadow, q.lampShadow);
     this.#spot.shadow.camera.near = 0.5;
     this.#spot.shadow.camera.far = 28;
     this.#spot.shadow.autoUpdate = false;
@@ -64,7 +64,7 @@ export class LightingRig {
 
     this.#flood = new THREE.SpotLight(SODIUM, 0, 55, Math.PI / 4, 0.4, 1.4);
     this.#flood.castShadow = true;
-    this.#flood.shadow.mapSize.set(FLOOD_SHADOW_MAP, FLOOD_SHADOW_MAP);
+    this.#flood.shadow.mapSize.set(q.floodShadow, q.floodShadow);
     this.#flood.shadow.camera.near = 1;
     this.#flood.shadow.camera.far = 60;
     this.#flood.shadow.autoUpdate = false;

@@ -18,15 +18,15 @@ export default function ProfilePanel({ socket, lobbyId }: { socket: ArenaSocket;
         <>
           <Card title={`${d.profile.username || ''} · ${d.profile.level}. szint · ${d.profile.badge}`} right={d.profile.title && <span className="text-xs font-bold text-shark-gold">{d.profile.title}</span>}>
             <div className="flex flex-wrap gap-3 text-xs mb-2 text-white">{Object.entries(d.wallet).map(([k, v]) => <span key={k}>{CURRENCY_LABELS[k]}: <b>{v}</b></span>)}</div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs" style={{ color: '#F4F3FF' }}>
-              {Object.entries(STAT_LABELS).map(([k, label]) => <div key={k} className="flex justify-between gap-2"><span style={{ color: '#999BBE' }}>{label}</span><b>{d.profile.stats[k] || 0}</b></div>)}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs" style={{ color: 'rgb(var(--text-primary))' }}>
+              {Object.entries(STAT_LABELS).map(([k, label]) => <div key={k} className="flex justify-between gap-2"><span style={{ color: 'rgb(var(--text-muted))' }}>{label}</span><b>{d.profile.stats[k] || 0}</b></div>)}
             </div>
           </Card>
           <Card title="Meccselőzmények">
             {d.profile.history.length === 0 ? <Muted>Még nincs lejátszott meccsed.</Muted> : d.profile.history.map((m) => (
               <div key={m.ended_at} className="flex justify-between text-xs py-0.5 text-white">
                 <span>{MODE_LABELS[m.mode] || m.mode}</span>
-                <span style={{ color: m.outcome === 'win' ? '#28C997' : '#999BBE' }}>{m.outcome === 'win' ? 'Győzelem' : m.outcome === 'draw' ? 'Döntetlen' : 'Vereség'}</span>
+                <span style={{ color: m.outcome === 'win' ? 'rgb(var(--status-online))' : 'rgb(var(--text-muted))' }}>{m.outcome === 'win' ? 'Győzelem' : m.outcome === 'draw' ? 'Döntetlen' : 'Vereség'}</span>
                 <span>{m.kills}/{m.deaths} · +{m.xp_awarded} XP</span>
               </div>
             ))}

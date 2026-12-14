@@ -1,0 +1,425 @@
+{
+ "description": "Real backend output of MiskolcSweepers Phase I (co-op, HUD, persistence, permissions). Regenerate from the backend repo: node scripts/buildSweepersCoopFixture.mjs <out.json>",
+ "milestone": "M3 (full)",
+ "constants": {
+  "maxPlayers": 8,
+  "clearedC10": 950,
+  "districtBonusFt": [
+   60000,
+   150000,
+   120000,
+   200000,
+   120000,
+   180000
+  ],
+  "needs": {
+   "max": 1000,
+   "foodEmptyMs": 3600000,
+   "drinkEmptyMs": 2400000,
+   "emptyRegenFactor": 0.5,
+   "refills": {
+    "beer": {
+     "name": "Sör",
+     "food": 0,
+     "drink": 300
+    },
+    "kofola": {
+     "name": "Kofola",
+     "food": 0,
+     "drink": 500
+    },
+    "zsiros": {
+     "name": "Zsíros kenyér",
+     "food": 600,
+     "drink": 0
+    }
+   },
+   "personalUpdateStep": "food / drink are sent when floor(value / 10) changes (1 %)"
+  },
+  "securityDefaults": {
+   "guestBuild": true,
+   "ignitionLock": false,
+   "protectBelts": false,
+   "guestRobots": true
+  },
+  "securityToggles": [
+   "guestBuild",
+   "ignitionLock",
+   "protectBelts",
+   "guestRobots"
+  ],
+  "events": {
+   "roomSecurity": "miskolc:room_security",
+   "securityUpdate": "miskolc:security_update",
+   "districtCleared": "miskolc:district_cleared"
+  },
+  "rates": {
+   "roomSecurity": {
+    "perSecond": 2,
+    "burst": 4
+   }
+  },
+  "errors": {
+   "roomFull": "Megtelt a szoba – legfeljebb 8 játékos lehet bent.",
+   "notHost": "Ezt csak a szoba gazdája állíthatja.",
+   "hostNeedsAccount": "Csak bejelentkezett játékos lehet a szoba gazdája.",
+   "unknownPlayer": "Nincs ilyen játékos a szobában.",
+   "noBuildAccess": "A szoba gazdája letiltotta a vendégeknek az építést és a bontást.",
+   "beltProtected": "Ezt a szalagot csak az építője vagy a szoba gazdája bonthatja le.",
+   "ignitionLocked": "Gyújtászár: ezt a járművet csak a tulajdonosa vagy a gazda vezetheti.",
+   "robotsLocked": "A robotokat most csak a szoba gazdája irányíthatja."
+  }
+ },
+ "encodings": {
+  "SecurityPayload": "{ hostId: short id of the connected host | 0 (host offline or none), hostName: string | null, guestBuild, ignitionLock, protectBelts, guestRobots: boolean, owners: [vehicleId, ownerName][] } (owner keys never leave the server)",
+  "cleared": "uint, bit d = district d celebrated (once per room, never re-armed)",
+  "sold": "fleet_stats ack `sold` = [dustKg, seedKg, cans (incl. crushed), ironKg, copperKg], kg to 0.01, team-wide, counted at the scale",
+  "personal": "PersonalState gains food, drink: ints 0..1000 (permille)",
+  "districtCleared": "{ district, bonus (Ft into the team funds), teamFunds, lifetimeEarned, cleared } after the bonus",
+  "roomSecurity": "client → server { channelId, guestBuild?, ignitionLock?, protectBelts?, guestRobots?, transfer?: shortId } (at least one); ack { ok: true, security: SecurityPayload }",
+  "refusalOrder": {
+   "roomSecurity": "room → bucket → guard (VALIDATION_ERROR, also for an empty change) → notHost → transfer: unknownPlayer (not connected) → hostNeedsAccount",
+   "placeStructure": "room → bucket → guard → noBuildAccess → D.3 rules",
+   "deleteStructure": "room → bucket → guard → noBuildAccess → unknownStructure → beltProtected → tooFar → supportsStructures → dockInUse",
+   "vehicleEnter": "room → bucket → guard → unknownVehicle → ignitionLocked (seat 0 only) → F.4 rules",
+   "robotCommand": "room → bucket → guard → unknownRobot → robotsLocked → G.4 rules",
+   "joinRoom": "roomFull only for a new player record (graced and same-account records keep their slot)"
+  }
+ },
+ "initState": {
+  "security": {
+   "hostId": 1,
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": false,
+   "protectBelts": false,
+   "guestRobots": true,
+   "owners": []
+  },
+  "cleared": 0,
+  "personal": {
+   "food": 420,
+   "drink": 0
+  }
+ },
+ "securityUpdate": {
+  "hostOnline": {
+   "hostId": 1,
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": false,
+   "protectBelts": false,
+   "guestRobots": true,
+   "owners": []
+  },
+  "hostOffline": {
+   "hostId": 0,
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": true,
+   "protectBelts": true,
+   "guestRobots": false,
+   "owners": [
+    [
+     1,
+     "Gazda"
+    ]
+   ]
+  },
+  "none": {
+   "hostId": 0,
+   "hostName": null,
+   "guestBuild": true,
+   "ignitionLock": false,
+   "protectBelts": false,
+   "guestRobots": true,
+   "owners": []
+  },
+  "withOwners": {
+   "hostId": 1,
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": false,
+   "protectBelts": true,
+   "guestRobots": true,
+   "owners": [
+    [
+     1,
+     "Gazda"
+    ]
+   ]
+  },
+  "afterToggles": {
+   "hostId": 0,
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": true,
+   "protectBelts": true,
+   "guestRobots": false,
+   "owners": [
+    [
+     1,
+     "Gazda"
+    ]
+   ]
+  }
+ },
+ "districtCleared": {
+  "district": 0,
+  "bonus": 60000,
+  "teamFunds": 9775000,
+  "lifetimeEarned": 60000,
+  "cleared": 1
+ },
+ "acks": {
+  "room_security": {
+   "guestBuildOff": {
+    "ok": true,
+    "security": {
+     "hostId": 1,
+     "hostName": "Gazda",
+     "guestBuild": false,
+     "ignitionLock": false,
+     "protectBelts": false,
+     "guestRobots": true,
+     "owners": []
+    }
+   },
+   "protectBelts": {
+    "ok": true,
+    "security": {
+     "hostId": 1,
+     "hostName": "Gazda",
+     "guestBuild": true,
+     "ignitionLock": false,
+     "protectBelts": true,
+     "guestRobots": true,
+     "owners": []
+    }
+   },
+   "ignitionLock": {
+    "ok": true,
+    "security": {
+     "hostId": 1,
+     "hostName": "Gazda",
+     "guestBuild": true,
+     "ignitionLock": true,
+     "protectBelts": true,
+     "guestRobots": true,
+     "owners": [
+      [
+       1,
+       "Gazda"
+      ]
+     ]
+    }
+   },
+   "guestRobotsOff": {
+    "ok": true,
+    "security": {
+     "hostId": 1,
+     "hostName": "Gazda",
+     "guestBuild": true,
+     "ignitionLock": true,
+     "protectBelts": true,
+     "guestRobots": false,
+     "owners": [
+      [
+       1,
+       "Gazda"
+      ]
+     ]
+    }
+   }
+  },
+  "buy_upgrade": {
+   "vehicle": {
+    "ok": true,
+    "cash": 2000,
+    "teamFunds": 9760000
+   }
+  },
+  "vehicle_enter": {
+   "passengerSeat": {
+    "ok": true,
+    "seat": 1
+   }
+  },
+  "fleet_stats": {
+   "ok": true,
+   "days": [],
+   "sold": [
+    12.34,
+    5.6,
+    17,
+    8.9,
+    2.15
+   ]
+  }
+ },
+ "refusals": {
+  "room_security": {
+   "validationEmpty": {
+    "ok": false,
+    "error": "Érvénytelen adat.",
+    "code": "VALIDATION_ERROR"
+   },
+   "validationType": {
+    "ok": false,
+    "error": "Érvénytelen adat.",
+    "code": "VALIDATION_ERROR"
+   },
+   "notHost": {
+    "ok": false,
+    "error": "Ezt csak a szoba gazdája állíthatja.",
+    "code": "SWEEPERS_REFUSED"
+   },
+   "unknownPlayer": {
+    "ok": false,
+    "error": "Nincs ilyen játékos a szobában.",
+    "code": "SWEEPERS_REFUSED"
+   },
+   "hostNeedsAccount": {
+    "ok": false,
+    "error": "Csak bejelentkezett játékos lehet a szoba gazdája.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  },
+  "place_structure": {
+   "noBuildAccess": {
+    "ok": false,
+    "error": "A szoba gazdája letiltotta a vendégeknek az építést és a bontást.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  },
+  "delete_structure": {
+   "noBuildAccess": {
+    "ok": false,
+    "error": "A szoba gazdája letiltotta a vendégeknek az építést és a bontást.",
+    "code": "SWEEPERS_REFUSED"
+   },
+   "beltProtected": {
+    "ok": false,
+    "error": "Ezt a szalagot csak az építője vagy a szoba gazdája bonthatja le.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  },
+  "vehicle_enter": {
+   "ignitionLocked": {
+    "ok": false,
+    "error": "Gyújtászár: ezt a járművet csak a tulajdonosa vagy a gazda vezetheti.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  },
+  "robot_command": {
+   "robotsLocked": {
+    "ok": false,
+    "error": "A robotokat most csak a szoba gazdája irányíthatja.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  },
+  "join_room": {
+   "roomFull": {
+    "ok": false,
+    "error": "Megtelt a szoba – legfeljebb 8 játékos lehet bent.",
+    "code": "SWEEPERS_REFUSED"
+   }
+  }
+ },
+ "persistence": {
+  "security": {
+   "v": 1,
+   "hostKey": "acc:fixture-host",
+   "hostName": "Gazda",
+   "guestBuild": true,
+   "ignitionLock": true,
+   "protectBelts": true,
+   "guestRobots": false,
+   "owners": [
+    [
+     1,
+     "acc:fixture-host",
+     "Gazda"
+    ]
+   ]
+  },
+  "structureConfig": {
+   "v": 1,
+   "rot": 0,
+   "lvl": 0,
+   "jam": false,
+   "wear": 0,
+   "grease": 0,
+   "by": "acc:fixture-host"
+  },
+  "economy": {
+   "v": 1,
+   "battWh": 150000,
+   "dieselL": 20,
+   "genOn": false,
+   "bp": 0,
+   "inspInMs": 1799916,
+   "kg": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "days": [],
+   "cleared": 1,
+   "sold": [
+    12340,
+    5600,
+    17,
+    8900,
+    2150
+   ]
+  },
+  "statsJson": {
+   "v": 4,
+   "starter": true,
+   "owned": 129,
+   "widthLvl": 0,
+   "hardLvl": 0,
+   "gloves": false,
+   "dur": [
+    1000,
+    1000,
+    1000
+   ],
+   "fuelMl": 2000,
+   "stamina": 1000,
+   "buf": {
+    "dustG": 0,
+    "seedG": 0,
+    "cans": 0,
+    "crushed": 0,
+    "ironG": 0,
+    "copperG": 0,
+    "jackpots": []
+   },
+   "pack": {
+    "dustG": 0,
+    "seedG": 0,
+    "cans": 0,
+    "crushed": 0,
+    "ironG": 0,
+    "copperG": 0,
+    "jackpots": []
+   },
+   "clogged": false,
+   "fx": {},
+   "bags": [
+    10,
+    2,
+    1
+   ],
+   "starterBags": true,
+   "greaseGun": false,
+   "food": 420,
+   "drink": 0
+  }
+ }
+}

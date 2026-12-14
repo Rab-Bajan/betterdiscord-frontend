@@ -75,7 +75,9 @@ export function staticGroups(input: PlanInput): StaticGroup[] {
     { name: 'hex-borders', castShadow: false },
     { name: 'locked-tape', castShadow: false },
     { name: 'hex-beacons', castShadow: false },
-    { name: 'rain', castShadow: false }
+    { name: 'rain', castShadow: false },
+    // SceneEnvironment's sky dome (medium+ quality); counted always, as the worst case
+    { name: 'sky', castShadow: false }
   );
   return out;
 }

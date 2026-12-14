@@ -11,6 +11,7 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { RemotePlayers } from '../world/RemotePlayers';
 import { SweepersAudio } from '../audio/SweepersAudio';
 import { AssetCache } from './AssetCache';
+import { beginQualitySession } from './quality';
 import { WeatherFx } from '../world/WeatherFx';
 import { WORLD_UNIFORMS, resetWorldUniforms } from '../world/materials';
 import { clockLabel, extrapolateClock, lightingAt } from '../world/dayNight';
@@ -45,7 +46,7 @@ import {
 import { SWEEPERS_ERRORS } from '../../errors';
 import { LogisticsStore } from '../logistics/LogisticsStore';
 import { LOGISTICS_DRAW_CALLS, LogisticsRenderer, type CarriedBag } from '../logistics/LogisticsRenderer';
-import { BAG_TIERS, CRANE, STRUCT_TYPES, isBeltLike } from '../logistics/tables';
+import { BAG_TIERS, CRANE, STRUCT_TYPES, T_DOCK, isBeltLike } from '../logistics/tables';
 import { inPorts, landmarkOutPort, pathPoint } from '../logistics/network';
 import { checkPlacement, footprint, freeOutPorts, ghostAt, refusalText, structureColliders, type PlaceCheck } from '../logistics/placement';
 import { craneBags, nearestJam, nearestPickableBag, structName, throwWorld } from '../logistics/queries';
@@ -65,11 +66,30 @@ import { VehicleStore } from '../vehicles/VehicleStore';
 import { VEHICLE_DRAW_CALLS, VehicleRenderer, type VehiclePose } from '../vehicles/VehicleRenderer';
 import { newVehicleBody, stepVehicle, vehicleTop, type VehicleBody, type VehicleWorld } from '../vehicles/VehicleModel';
 import { HORN_RANGE_M, JERRYCAN, GARAGE, VEHICLE, VEHICLE_TYPES, endCircles, vehicleToWorld, type VehicleType } from '../vehicles/tables';
-import { CURB_TOAST, PUNCTURE_TOAST, REPAIR_PROMPT, STALL_TOAST, dashValues, fuelToast, hornToast, nearestBed, nearestEnterable, nearestFiller, nearestRepairable, tipToast, type DashValues } from '../vehicles/dash';
-import { parseBedAck, parseExitAck, parseRefuelAck, parseRepairAck, parseTipAck, type EnterAck, type VehicleUpdate } from '../../vehicleTypes';
+import { CURB_TOAST, PUNCTURE_TOAST, REPAIR_PROMPT, ignitionPrompt, STALL_TOAST, dashValues, fuelToast, hornToast, nearestBed, nearestEnterable, nearestFiller, nearestRepairable, tipToast, type DashValues } from '../vehicles/dash';
+import { parseBedAck, parseExitAck, parseRefuelAck, parseRepairAck, parseTipAck, type EnterAck, type Vehicle, type VehicleUpdate } from '../../vehicleTypes';
 import type { VehicleActionPayload, VehicleDrivePayload } from '../net/SweepersNet';
 import { ledKgDg } from '../economy/format';
 import type { EngineKind, SfxId } from '../audio/SweepersAudio';
+import { RobotStore } from '../robots/RobotStore';
+import { ROBOT_DRAW_CALLS, RobotRenderer, type RobotPose } from '../robots/RobotRenderer';
+import { VoiceQueue, browserSpeak, speakerVoice, type Speak } from '../audio/VoiceQueue';
+import { BELA_RANGE_M, BELA_SPEAKER, BelaBa, PEDESTRIAN_SPEAKER, Pedestrians, RADIO_SPEAKER, SHOUT_LINES, belaWeighedLine, shoutAudible, wheelSector } from '../audio/voiceLines';
+import { AmbientDirector, bedFor } from '../audio/ambient';
+import { BAG_STEP_M, onRoad, stepSurface } from '../audio/footsteps';
+import { RADIO_OFF_TOAST, RADIO_ON_TOAST, RadioProgram, radioVehicle } from '../audio/radio';
+import { MAX_VOICES, type RemoteEngine } from '../audio/SweepersAudio';
+import { hexToWorld } from '../world/hexGrid';
+import { CELL_M, cellKg } from '../debris/tables';
+import type { VoiceShout } from '../../types';
+import { NO_HOPPER_TOAST, ROBOT_TYPES, TETHER_TOAST, freedToast, isActiveState } from '../robots/tables';
+import { nearestFreeable, robotName, tabletRows, type TabletRow } from '../robots/fleet';
+import { DISTRICT_NAMES } from '../../types';
+import type { FleetStatsAck, Robot, RobotAck, RobotUpdate } from '../../robotTypes';
+import type { RobotCommandPayload } from '../net/SweepersNet';
+import { DEFAULT_SECURITY, TOGGLE_LABELS, buildLocked, driverLocked, isHost, robotsLocked, type DistrictCleared, type RoomSecurity, type RoomSecurityAck, type RoomSecurityPayload } from '../../coopTypes';
+import { FIREWORK_DRAW_CALLS, Fireworks, launchSites } from '../world/Fireworks';
+import type { PlayerSnapshot as RosterPlayer } from '../../types';
 
 export interface SweepersHud {
   readonly district: number | null;
@@ -118,9 +138,13 @@ export interface SweepersDebugStats {
   readonly conveyors: number;
   /** Vehicles in the room (Phase F). */
   readonly vehicles: number;
+  /** Robots in the room (Phase G). */
+  readonly robots: number;
   /** Grid state 0 ok / 1 brownout / 2 blackout and demand kW (Phase E), null without the economy. */
   readonly grid: { readonly st: number; readonly kW: number } | null;
   readonly rttMs: number | null;
+  /** Live one-shots / the cap (H.6). */
+  readonly audio: { readonly live: number; readonly cap: number };
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -142,6 +166,8 @@ export interface SweepersPlayerHud {
   readonly carrying: boolean;
   readonly bagTier: number | null;
   readonly tie: number;
+  /** Phase I (142): the SPRINT chip. */
+  readonly sprinting: boolean;
 }
 
 /** Build mode (65): the selected type, rotation, level and why the ghost is red (null: green). */
@@ -159,8 +185,49 @@ export interface SweepersVehicleHud {
   readonly owned: readonly number[];
 }
 
-/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé. */
-export type SweepersPanel = 'crane' | 'office' | 'kiosk';
+/** What E opened (D.7): the crane panel, the office (MÉH műhely + Logisztika) or the büfé; Tab the PDA, M the map (I.7). */
+export type SweepersPanel = 'crane' | 'office' | 'kiosk' | 'pda' | 'map';
+
+/** Phase I (I.7): the room's permissions as the viewer sees them. */
+export interface SweepersSecurityHud {
+  readonly security: RoomSecurity;
+  readonly host: boolean;
+  readonly selfId: number | null;
+  readonly buildLocked: boolean;
+  readonly robotsLocked: boolean;
+}
+
+/** One Géppark row (145). */
+export interface PdaVehicleRow {
+  readonly id: number;
+  readonly type: number;
+  readonly name: string;
+  readonly fuel: string;
+  readonly state: string;
+  readonly driver: string | null;
+  readonly owner: string | null;
+  readonly locked: boolean;
+}
+
+/** The M map's live layers (144), polled at 4 Hz. */
+export interface SweepersMapData {
+  readonly vehicles: readonly { readonly x: number; readonly z: number; readonly type: number }[];
+  readonly robots: readonly { readonly x: number; readonly z: number; readonly type: number }[];
+  readonly belts: readonly { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number }[];
+  readonly powered: boolean;
+}
+
+/** Phase G (G.7): the tablet rows, the robots for its map, the room's upgrade bits and shop counts. */
+export interface SweepersFleetHud {
+  readonly rows: readonly TabletRow[];
+  readonly robots: readonly Robot[];
+  readonly upg: number;
+  /** Robots per type, docks without a robot. */
+  readonly counts: readonly number[];
+  readonly freeDocks: number;
+  /** Phase I: the Géppark vehicle rows. */
+  readonly vehicles: readonly PdaVehicleRow[];
+}
 
 /** Main-pass draws Phase C adds on top of the city plan and the figures (≤ 16, C.7). */
 export const PHASE_C_DRAW_CALLS = DEBRIS_DRAW_CALLS + RIG_DRAW_CALLS + REMOTE_PROP_DRAW_CALLS + PARTICLE_DRAW_CALLS;
@@ -170,6 +237,10 @@ export const PHASE_D_DRAW_CALLS = LOGISTICS_DRAW_CALLS;
 export const PHASE_E_DRAW_CALLS = ECONOMY_DRAW_CALLS;
 /** Main-pass draws of the Phase F vehicles (bodies 6, beds, wheels, glows); the garage rides the logistics families. */
 export const PHASE_F_DRAW_CALLS = VEHICLE_DRAW_CALLS;
+/** Main-pass draws of the Phase G robots (bodies 3, parts 1); the dock rides the logistics families. */
+export const PHASE_G_DRAW_CALLS = ROBOT_DRAW_CALLS;
+/** Phase I: the fireworks layer (only while a show runs; budgeted as the worst case). */
+export const PHASE_I_DRAW_CALLS = FIREWORK_DRAW_CALLS;
 
 /** Radar snapshot (spec 30), ~10 Hz. */
 export interface SweepersRadar {
@@ -215,6 +286,21 @@ export interface SweepersGameCallbacks {
   vehicleEnter(id: number, seat: number, onAck: (ack: EnterAck) => void): boolean;
   vehicleAction<T>(action: VehicleActionPayload, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean;
   onVehicle(hud: SweepersVehicleHud): void;
+  /** Phase G sends (false: nothing was sent), the fleet HUD and the robot voice subtitle (4 s). */
+  robotCommand(cmd: RobotCommandPayload, onAck: (ack: RobotAck) => void): boolean;
+  robotFree(id: number, onAck: (ack: RobotAck) => void): boolean;
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean;
+  onFleet(hud: SweepersFleetHud): void;
+  /** The full line (`{speaker}: {text}`, robots bare) and its speaker (null: none). */
+  onSubtitle(text: string, speaker?: string | null): void;
+  /** Phase H: the shout (false: nothing was sent) and the V wheel (null: closed, else the selected sector or null). */
+  sendShout(line: number, onAck: (ack: OkAck) => void): boolean;
+  onWheel(state: { readonly sector: number | null } | null): void;
+  /** Phase I: host toggles (false: nothing sent), the permissions HUD, the celebration banner and the ticker float. */
+  roomSecurity(req: RoomSecurityPayload, onAck: (ack: RoomSecurityAck) => void): boolean;
+  onSecurity(hud: SweepersSecurityHud): void;
+  onCelebration(event: { readonly district: number; readonly bonus: number }): void;
+  onFloat(target: 'team' | 'cash', delta: number): void;
 }
 
 const KEEPALIVE_MS = 1000;
@@ -260,7 +346,50 @@ const SMOKE_EVERY_MS = 150;
 const BRUSH_EVERY_MS = 1100;
 /** The garage toast once no litre arrived for this long. */
 const GARAGE_TOAST_MS = 1500;
-const engineOf = (type: number): EngineKind | null => (type === 2 ? 'simson' : type === 3 ? 'lada' : type >= 4 ? 'ifa' : null);
+/** Robot audio (G.7): the jam chime every 4 s within 30 m, the motor of the nearest active robot within 20 m. */
+const DISTRESS_MS = 4000;
+const DISTRESS_RANGE_M = 30;
+const MOTOR_RANGE_M = 20;
+const MOTOR_EVERY_MS = 900;
+/** Robot toasts (noHopper) only this close. */
+const ROBOT_TOAST_RANGE_M = 60;
+const FLEET_HUD_INTERVAL_MS = 250;
+/** The engine loop of a vehicle type (H.3: the Multicar runs the Lada's). */
+const engineOf = (type: number): EngineKind | null => (type === 2 ? 'simson' : type === 3 || type === 4 ? 'lada' : type >= 5 ? 'ifa' : null);
+/** Vehicle sounds (H.2 DEFAULTs): Lada backfire, IFA air brake and reverse beeper. */
+const BACKFIRE_CHANCE = 0.25;
+const BACKFIRE_GAP_MS = 8000;
+const AIR_BRAKE_FROM = 2;
+const AIR_BRAKE_TO = 0.3;
+const BEEPER_MS = 1000;
+const REVERSE_MIN = 0.3;
+const IFA_TYPE = 5;
+const LADA_TYPE = 3;
+/** A footstep on a deck this far above the terrain clanks (a bed, a walkway). */
+const RAISED_DECK_M = 0.2;
+/** Phase I texts (I.8). */
+const HUNGRY_TOAST = 'Éhes vagy – egyél valamit a büfében.';
+const THIRSTY_TOAST = 'Szomjas vagy – igyál valamit.';
+
+/** Géppark rows (145): name, fuel, wheel state, driver, owner and the lock icon. */
+export function pdaVehicleRows(rows: readonly Vehicle[], names: ReadonlyMap<number, string>, security: RoomSecurity): PdaVehicleRow[] {
+  return rows.map((r) => {
+    const t = VEHICLE_TYPES[r.type];
+    const tank = t?.tankL ?? 0;
+    const driver = r.seats[0] ?? 0;
+    return {
+      id: r.id,
+      type: r.type,
+      name: t?.name ?? `#${r.id}`,
+      fuel: t?.fuel === null || tank === 0 ? 'kézi' : `${Math.round(r.fuelL)} / ${tank} L`,
+      state: r.punct ? 'Defekt' : r.align > 0 ? `Futómű elállítva (${r.align}/4)` : 'Rendben',
+      driver: driver === 0 ? null : names.get(driver) ?? 'Játékos',
+      owner: security.owners.get(r.id) ?? null,
+      locked: security.ignitionLock
+    };
+  });
+}
+
 const START_SFX: readonly (SfxId | null)[] = [null, null, 'sfx_simson_2t', 'sfx_lada_engine', 'sfx_ifa_diesel', 'sfx_ifa_diesel'];
 
 export const EMPTY_HUD: SweepersHud = {
@@ -277,6 +406,8 @@ export const EMPTY_HUD: SweepersHud = {
 };
 
 export class SweepersGame {
+  /** First field: every renderer and material below is built at this game's quality. */
+  readonly quality = beginQualitySession();
   readonly input = new InputManager();
   readonly audio = new SweepersAudio();
   readonly #renderer: SweepersRenderer;
@@ -378,11 +509,44 @@ export class SweepersGame {
   #garageAt = 0;
   #vehicleHudKey = '';
   #lastVehicleHud = 0;
+  readonly #robots = new RobotStore();
+  readonly #robotRender = new RobotRenderer();
+  readonly #voice: VoiceQueue;
+  readonly #bela = new BelaBa();
+  readonly #pedestrians = new Pedestrians();
+  readonly #ambient = new AmbientDirector();
+  /** Short id → username (shout subtitles). */
+  readonly #names = new Map<number, string>();
+  #onScale: number | null = null;
+  /** The V wheel: mouse travel since it opened; null when closed. */
+  #wheel: { dx: number; dy: number; sector: number | null } | null = null;
+  #radio: RadioProgram | null = null;
+  #throttle = 0;
+  #prevThrottle = 0;
+  #lastBackfire = -Infinity;
+  /** Per vehicle: the air brake is armed above 2 m/s, the last reverse beep, the last pose (remote reverse). */
+  readonly #vehAudio = new Map<number, { armed: boolean; beep: number; x: number; z: number }>();
+  readonly #fwd = new THREE.Vector3();
+  readonly #up = new THREE.Vector3();
+  #lastDistress = -Infinity;
+  #lastMotor = -Infinity;
+  #fleetKey = '';
+  #lastFleet = 0;
+  #security: RoomSecurity = DEFAULT_SECURITY;
+  #cleared = 0;
+  readonly #fireworks = new Fireworks();
+  /** Remote short ids in a vehicle seat, refilled every frame. */
+  readonly #seated = new Set<number>();
   readonly #euler = new THREE.Euler(0, 0, 0, 'YXZ');
   readonly #ray = new THREE.Raycaster();
   readonly #rayNdc = new THREE.Vector2();
-  constructor(mount: HTMLElement, callbacks: SweepersGameCallbacks) {
+  constructor(mount: HTMLElement, callbacks: SweepersGameCallbacks, speak: Speak | null = browserSpeak()) {
     this.#cb = callbacks;
+    this.#voice = new VoiceQueue((text, speaker) => callbacks.onSubtitle(text, speaker), speak, {
+      volume: () => this.audio.voiceVolume,
+      onSpeaking: (on) => (on ? this.audio.beginDuck() : this.audio.endDuck())
+    });
+    this.audio.ground = (x, z) => this.#world.groundAt(x, z);
     this.#renderer = new SweepersRenderer(mount);
     const canvas = this.#renderer.canvas;
     this.#onCanvasClick = () => {
@@ -408,13 +572,14 @@ export class SweepersGame {
       this.#rain = new WeatherFx();
       this.#debris = new DebrisWorld((x, z) => this.#world.groundAt(x, z));
       controls.camera.add(this.#rig.root);
-      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root);
+      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root, this.#fireworks.root);
       resetWorldUniforms();
 
       this.input.attach(window, canvas);
       this.#offAction = this.input.onAction(callbacks.onAction);
       this.#offToolAction = this.input.onAction((action, edge, heldMs) => {
-        if (edge === 'down') this.#toolAction(action);
+        if (action === 'voiceWheel') this.#voiceWheel(edge === 'down', heldMs !== undefined);
+        else if (edge === 'down') this.#toolAction(action);
         else if (action === 'primaryUse' && heldMs !== undefined) this.#primaryUp(heldMs); // a cancelled release (Esc, blur) never throws
       });
       canvas.addEventListener('click', this.#onCanvasClick);
@@ -483,7 +648,13 @@ export class SweepersGame {
       this.#selfColor = self.avatarColor;
     }
     this.#remotes.reset(state.players.filter((p) => p.id !== state.selfId), state.serverTime);
+    this.#names.clear();
+    for (const p of state.players) this.#names.set(p.id, p.username);
     this.#vehicles.applyInit(state.vehicles, state.serverTime);
+    this.#robots.applyInit(state.robots, state.serverTime);
+    this.#fleetKey = '';
+    this.#cleared = state.cleared;
+    this.#applySecurity(state.security, false);
     this.#tipStart.clear();
     this.#odo.clear();
     this.#seat = null;
@@ -538,6 +709,7 @@ export class SweepersGame {
   }
 
   addPlayer(player: PlayerSnapshot): void {
+    this.#names.set(player.id, player.username);
     if (player.id === this.#selfId) return;
     this.#remotes.add(player, this.#clock.now(performance.now()));
   }
@@ -570,6 +742,7 @@ export class SweepersGame {
     const e = this.#economy;
     if (!e) return;
     if (u.funds !== undefined) {
+      if (u.funds > e.funds) this.#cb.onFloat('team', u.funds - e.funds);
       e.funds = u.funds;
       this.#hud = { ...this.#hud, teamFunds: u.funds };
     }
@@ -596,7 +769,13 @@ export class SweepersGame {
 
   /** `miskolc:scale_weighed` (E.5): LED, ding, and the receipt (weigher) or a toast (everyone else). */
   applyScaleWeighed(w: ScaleWeighed): void {
-    this.audio.sfx('sfx_scale_ding', this.#scales[w.scale]);
+    const zone = this.#scales[w.scale];
+    this.audio.sfx('sfx_scale_ding', zone);
+    this.audio.sfx('sfx_digital_scale_beep', zone);
+    if (this.#selfId !== null && w.total > 0 && w.to.includes(this.#selfId)) this.audio.sfx('sfx_cash_drawer_chime');
+    const heard = w.by === this.#selfId || (zone !== undefined && Math.hypot(zone.x - this.#body.x, zone.z - this.#body.z) <= BELA_RANGE_M);
+    const bela = heard ? this.#bela.weighed(performance.now(), belaWeighedLine(w, this.#districtClean(4))) : null;
+    if (bela) this.#voice.say(bela, BELA_SPEAKER, 2, speakerVoice('bela'));
     this.#econ.showLed(ledKgDg(w), performance.now() + LED_SHOW_MS);
     if (w.by === this.#selfId) {
       this.#scaleWatch.weighed();
@@ -654,6 +833,38 @@ export class SweepersGame {
       if (r.id !== ownId && Math.hypot(r.x - this.#body.x, r.z - this.#body.z) <= HORN_RANGE_M) this.#cb.onToast(hornToast(r.type));
     }
     this.#syncSeat(now);
+  }
+
+  /** `miskolc:robot_update` (G.5): rows, upgrade bits, voice alerts, beeps, suction and the robot toasts. */
+  applyRobots(u: RobotUpdate): void {
+    const events = this.#robots.applyUpdate(u);
+    const self = this.#selfId;
+    const near = (r: Robot, m: number): boolean => Math.hypot(r.x - this.#body.x, r.z - this.#body.z) <= m;
+    for (const a of events.alerts) {
+      this.#voice.alert({ kind: a.kind, x: a.row.x, z: a.row.z, cmdBy: a.cmdBy }, this.#body, self);
+      if (a.kind === 'jammed') {
+        this.audio.sfx('sfx_robot_distress', a.row);
+        this.#lastDistress = performance.now();
+      }
+    }
+    for (const r of events.blocked) this.audio.sfx('sfx_robot_beep', r);
+    for (const r of events.unloading) this.audio.sfx('sfx_dock_suction', r);
+    for (const r of events.noHopper) if (near(r, ROBOT_TOAST_RANGE_M)) this.#cb.onToast(NO_HOPPER_TOAST);
+    for (const r of events.tether) if (self !== null && r.follow === self) this.#cb.onToast(TETHER_TOAST);
+    this.#lastFleet = -Infinity; // the tablet follows at once
+  }
+
+  /** Tablet buttons (G.4); a refusal is toasted. */
+  robotCommand(cmd: RobotCommandPayload): void {
+    const sent = this.#cb.robotCommand(cmd, (ack) => {
+      if (!ack.ok && isToastable(ack, false)) this.#cb.onToast(ack.error);
+    });
+    if (!sent) this.#cb.onToast('Nincs kapcsolat a szerverrel.');
+  }
+
+  /** The office's Flotta tab (120). */
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean {
+    return this.#cb.fleetStats(onAck);
   }
 
   /** Telemetry subscription for the Logisztika tab (D.7: on while it is open). */
@@ -746,6 +957,10 @@ export class SweepersGame {
     const stench = personal.fx.stench ?? 0;
     if (stench > serverNow && this.#stenchUntil <= serverNow) this.#cb.onToast('Bűz! 10 mp-ig lassabban söpörsz.');
     this.#stenchUntil = stench;
+    const prev = this.#tools.personal;
+    if (personal.food === 0 && prev.food > 0) this.#cb.onToast(HUNGRY_TOAST);
+    if (personal.drink === 0 && prev.drink > 0) this.#cb.onToast(THIRSTY_TOAST);
+    if (personal.cash > this.#hud.cash && this.#ready) this.#cb.onFloat('cash', personal.cash - this.#hud.cash);
     this.#tools.setPersonal(personal, now);
     if (!this.#tools.switching) this.#rig.setTool(personal.toolTier);
     if (personal.cash !== this.#hud.cash) {
@@ -780,8 +995,208 @@ export class SweepersGame {
     this.#rttMs = ms;
   }
 
+  /** `miskolc:voice_shout` (H.8b): heard within 60 m of the shouter (always by the shouter). */
+  applyShout(shout: VoiceShout): void {
+    const text = SHOUT_LINES[shout.line];
+    if (text === undefined || !shoutAudible(shout, this.#body, this.#selfId)) return;
+    const own = shout.id === this.#selfId;
+    this.#voice.say(text, this.#names.get(shout.id) ?? 'Játékos', own ? 2 : 1, speakerVoice('player', shout.id));
+  }
+
+  /** `miskolc:security_update` (I.5). */
+  applySecurity(security: RoomSecurity): void {
+    this.#applySecurity(security, true);
+  }
+
+  #applySecurity(next: RoomSecurity, announce: boolean): void {
+    const prev = this.#security;
+    this.#security = next;
+    if (announce) {
+      if (next.hostName !== null && next.hostName !== prev.hostName) this.#cb.onToast(`Új gazda: ${next.hostName}`);
+      for (const key of ['guestBuild', 'ignitionLock', 'protectBelts', 'guestRobots'] as const) {
+        if (next[key] !== prev[key]) this.#cb.onToast(`Biztonsági beállítás módosítva: ${TOGGLE_LABELS[key]} – ${next[key] ? 'be' : 'ki'}`);
+      }
+    }
+    if (this.#build && buildLocked(next, this.#selfId)) this.#setBuild(null);
+    this.#lastFleet = -Infinity; // Géppark owners / locks follow
+    this.#cb.onSecurity({ security: next, host: isHost(next, this.#selfId), selfId: this.#selfId, buildLocked: buildLocked(next, this.#selfId), robotsLocked: robotsLocked(next, this.#selfId) });
+  }
+
+  /** Szoba tab (I.4): a toggle or the transfer; a refusal is toasted, the ack's payload applies at once. */
+  roomSecurity(req: RoomSecurityPayload): void {
+    const sent = this.#cb.roomSecurity(req, (ack) => {
+      if (ack.ok) this.#applySecurity(ack.security, false);
+      else if (isToastable(ack, false)) this.#cb.onToast(ack.error);
+    });
+    if (!sent) this.#cb.onToast('Nincs kapcsolat a szerverrel.');
+  }
+
+  /** `miskolc:district_cleared` (141): funds, banner, fanfare and the fireworks over the district. */
+  applyDistrictCleared(ev: DistrictCleared): void {
+    if (((this.#cleared >> ev.district) & 1) === 1) return; // once per district per room
+    this.#cleared = ev.cleared;
+    const before = this.#economy?.funds ?? this.#hud.teamFunds;
+    if (ev.teamFunds > before) this.#cb.onFloat('team', ev.teamFunds - before);
+    if (this.#economy) this.#economy.funds = ev.teamFunds;
+    this.#hud = { ...this.#hud, teamFunds: ev.teamFunds };
+    this.#updateHud(true);
+    this.audio.sfx('sfx_district_fanfare');
+    const layout = this.#world.layout;
+    const centres = this.#world.hexes.filter((h) => h.district === ev.district).map((h) => hexToWorld(h.q, h.r));
+    const now = performance.now();
+    this.#fireworks.start(launchSites(layout?.buildings ?? [], centres, ev.district, (x, z) => this.#world.groundAt(x, z)), now, ev.district + 1);
+    this.#cb.onCelebration({ district: ev.district, bonus: ev.bonus });
+  }
+
+  /** The M map's layers (144). */
+  mapData(): SweepersMapData {
+    const serverNow = this.#clock.now(performance.now());
+    const vehicles = [...this.#vehicles.rows.values()].map((r) => ({ x: r.x, z: r.z, type: r.type }));
+    const robots = [...this.#robots.rows.values()].map((r) => {
+      const p = this.#robots.pose(r.id, serverNow);
+      return { x: p?.x ?? r.x, z: p?.z ?? r.z, type: r.type };
+    });
+    const belts = [...this.#logistics.structures.values()].filter((r) => isBeltLike(r.type)).map((r) => {
+      const f = footprint(r.type, r.x, r.z, r.rot);
+      const cx = (f.x0 + f.x1) / 2;
+      const cz = (f.z0 + f.z1) / 2;
+      return f.x1 - f.x0 >= f.z1 - f.z0 ? { x0: f.x0, z0: cz, x1: f.x1, z1: cz } : { x0: cx, z0: f.z0, x1: cx, z1: f.z1 };
+    });
+    return { vehicles, robots, belts, powered: (this.#economy?.grid.st ?? 0) !== 2 };
+  }
+
+  /** Connected players other than the viewer (Gazda átadása). */
+  roster(): RosterPlayer[] {
+    return this.#remotes.snapshots();
+  }
+
+  /** Fireworks run (tests). */
+  get fireworksActive(): boolean {
+    return this.#fireworks.active;
+  }
+
+  #driverLocked(id: number): boolean {
+    return driverLocked(this.#security, id, this.#selfId, this.#selfId === null ? null : this.#names.get(this.#selfId) ?? null);
+  }
+
+  /** The radio runs (tests / HUD). */
+  get radioOn(): boolean {
+    return this.#radio !== null;
+  }
+
+  /** V held (130): the wheel opens; released, the selected sector is shouted (a cancelled release sends nothing). */
+  #voiceWheel(down: boolean, released: boolean): void {
+    if (down) {
+      if (!this.#ready) return;
+      this.#wheel = { dx: 0, dy: 0, sector: null };
+      this.input.mouseTravel.x = 0;
+      this.input.mouseTravel.y = 0;
+      this.#cb.onWheel({ sector: null });
+      return;
+    }
+    const w = this.#wheel;
+    this.#wheel = null;
+    if (!w) return;
+    this.#cb.onWheel(null);
+    if (!released || w.sector === null) return;
+    const sent = this.#cb.sendShout(w.sector, (ack) => {
+      if (!ack.ok && isToastable(ack, true)) this.#cb.onToast(ack.error); // the shout bucket refuses silently (H.8b)
+    });
+    if (!sent) this.#cb.onToast('Nincs kapcsolat a szerverrel.');
+  }
+
+  /** The wheel follows the mouse travel while V is held. */
+  #wheelTick(): void {
+    const w = this.#wheel;
+    if (!w) return;
+    w.dx = this.input.mouseTravel.x;
+    w.dy = this.input.mouseTravel.y;
+    const sector = wheelSector(w.dx, w.dy);
+    if (sector === w.sector) return;
+    w.sector = sector;
+    this.#cb.onWheel({ sector });
+  }
+
+  /** N while seated in a Lada / IFA (132): local, off on exit. */
+  #toggleRadio(): void {
+    const row = this.#seat ? this.#vehicles.rows.get(this.#seat.id) : undefined;
+    if (!row || !radioVehicle(VEHICLE_TYPES[row.type]?.key)) return;
+    if (this.#radio) {
+      this.#radioOff();
+      return;
+    }
+    this.#radio = new RadioProgram(performance.now());
+    this.#cb.onToast(RADIO_ON_TOAST);
+  }
+
+  #radioOff(): void {
+    if (!this.#radio) return;
+    this.#radio = null;
+    this.audio.setRadio(null);
+    this.#cb.onToast(RADIO_OFF_TOAST);
+  }
+
+  /** Mean cleanliness (%) of a district's hexes, null when it has none. */
+  #districtClean(district: number): number | null {
+    const hexes = this.#world.hexes.filter((h) => h.district === district);
+    return hexes.length === 0 ? null : hexes.reduce((s, h) => s + h.cleanliness, 0) / hexes.length;
+  }
+
+  /** The listener follows the camera (121), in first person, the cockpit and the build view alike. */
+  #listenerPose(): void {
+    const cam = this.#controls.camera;
+    const f = this.#fwd.set(0, 0, -1).applyQuaternion(cam.quaternion);
+    const u = this.#up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    this.audio.setListenerPose(cam.position.x, cam.position.y, cam.position.z, f.x, f.y, f.z, u.x, u.y, u.z);
+  }
+
+  /** Ambient bed + events (H.4), pedestrians (129) and the radio program (132), once per frame. */
+  #phaseH(now: number, night: boolean): void {
+    this.#wheelTick();
+    const { x, z } = this.#body;
+    const hex = this.#world.hexAt(x, z);
+    let district = hex?.district ?? null;
+    if (district === null) {
+      // outside the world: the nearest hex's district, quietly
+      let best = Infinity;
+      for (const h of this.#world.hexes) {
+        const c = hexToWorld(h.q, h.r);
+        const d = Math.hypot(c.x - x, c.z - z);
+        if (d < best) {
+          best = d;
+          district = h.district;
+        }
+      }
+    }
+    const kind = this.#weather.kind;
+    if (district !== null) {
+      const quiet = hex === null || !this.#world.unlocked.has(district);
+      this.audio.setAmbientBed(bedFor(district, { night, drizzle: kind === 'drizzle', smog: kind === 'smog', quiet }));
+      const ev = this.#ambient.update(now, district, night, kind === 'drizzle', this.audio.listenerX, this.audio.listenerZ, this.audio.ambientLive);
+      if (ev) this.audio.sfx(ev.event.id, { x: ev.x, z: ev.z }, { bus: 'ambient', cents: ev.event.cents ?? 0 });
+    }
+    const line = this.#pedestrians.update(now, hex?.district ?? null, this.#seat === null);
+    if (line) this.#voice.say(line, PEDESTRIAN_SPEAKER, 0, speakerVoice('pedestrian'));
+    const radio = this.#radio;
+    if (radio) {
+      const row = this.#seat ? this.#vehicles.rows.get(this.#seat.id) : undefined;
+      if (!row) {
+        this.#radioOff();
+        return;
+      }
+      const cue = radio.tick(now);
+      if (cue) {
+        this.audio.sfx('radio_static', row);
+        this.audio.setRadioSeed(cue.segment * 7919 + 1);
+        if (cue.news) this.#voice.say(cue.news, RADIO_SPEAKER, 1, speakerVoice('radio'));
+      }
+      this.audio.setRadio(this.#drive ?? row, cue?.segment ?? 0);
+    }
+  }
+
   dispose(): void {
     this.#renderer.renderer.setAnimationLoop(null);
+    this.#voice.dispose();
     this.#cancelSelectRetry();
     this.#offAction();
     this.#offToolAction();
@@ -796,6 +1211,8 @@ export class SweepersGame {
     this.#logi.dispose();
     this.#econ.dispose();
     this.#vehRender.dispose();
+    this.#robotRender.dispose();
+    this.#fireworks.dispose();
     this.#rig.dispose();
     this.#world.dispose();
     this.#env.dispose();
@@ -830,28 +1247,36 @@ export class SweepersGame {
     const roll = beer ? BEER_ROLL_RAD * Math.sin(this.#elapsed * Math.PI * 2 * BEER_HZ) : 0;
     this.#controls.update(this.#seat ? this.#eyeFeet(now) : this.#body, this.#mode === 'SPRINT', dt, roll);
     if (this.#build) this.#buildCamera(yaw);
+    this.#listenerPose();
     const serverNow = this.#clock.now(now);
-    this.#environment(serverNow, dt, now);
-    this.#remotes.update(serverNow, dt);
+    const night = this.#environment(serverNow, dt, now);
+    const seated = this.#seated;
+    seated.clear();
+    for (const r of this.#vehicles.rows.values()) for (const id of r.seats) if (id !== 0) seated.add(id);
+    this.#remotes.update(serverNow, dt, seated);
     if (this.#ready) {
       this.#phaseC(now, serverNow, dt, yaw, prevX, prevZ);
       this.#phaseD(now, serverNow, yaw);
       this.#phaseE(now, dt);
-      this.#phaseF(now, serverNow);
+      this.#phaseF(now, serverNow, dt);
+      this.#phaseG(now, serverNow);
+      this.#phaseH(now, night);
+      this.#fireworks.update(now, (at) => this.audio.sfx('sfx_firework_pop', at));
       this.#maybeSend(now, yaw);
       this.#updateHud(false);
       this.#radarTick(now, yaw);
       this.#emitPlayerHud(now, false);
     }
     this.#paint(this.#debris.update(this.#controls.camera, now, dt));
+    this.#env.updateEnvironment(this.#renderer.renderer, now);
     this.#renderer.beginFrame();
     this.#world.prepare(this.#renderer.renderer);
     this.#renderer.render(this.#scene, this.#controls.camera);
     this.#debugTick(now);
   }
 
-  /** Day/night from the extrapolated server clock, weather fades, LOD, lamps and rain. */
-  #environment(serverNow: number, dt: number, now: number): void {
+  /** Day/night from the extrapolated server clock, weather fades, LOD, lamps and rain; true at night (lamps on). */
+  #environment(serverNow: number, dt: number, now: number): boolean {
     this.#elapsed += dt;
     const clockNow = extrapolateClock(this.#clockState, serverNow);
     const light = lightingAt(this.#clockState, clockNow.timeMs);
@@ -868,6 +1293,7 @@ export class SweepersGame {
     const camera = this.#controls.camera;
     this.#world.update({ camera, timeSec: this.#elapsed, now, night: 1 - light.daylight, lampsOn: light.lampsOn, flood: this.#floodPower() });
     this.#rain.update(this.#elapsed, camera.position, raining);
+    return light.lampsOn;
   }
 
   #paint(cells: readonly CellPaint[]): void {
@@ -879,7 +1305,6 @@ export class SweepersGame {
     const stench = (this.#tools.personal.fx.stench ?? 0) > serverNow;
     this.#rig.setTool(this.#tools.tool);
     this.#rig.update({ dt, time: this.#elapsed, moving: this.#mode !== 'IDLE', sprint: this.#mode === 'SPRINT', animSpeed: stench ? 0.5 : 1 });
-    this.audio.setListener(this.#body.x, this.#body.z);
     const surface = this.#world.collision.surfaceAt(this.#body.x, this.#body.z);
     const inAcid = surface === 'acid';
     if (inAcid && !this.#inAcid) {
@@ -989,6 +1414,8 @@ export class SweepersGame {
       const item = this.#debris.store.item(id);
       if (!item) continue;
       if (isJackpot(item.kind)) this.#cb.onToast(`Kincs! ${ITEM_NAMES[item.kind]}`);
+      const can = item.kind === 'can' ? this.#pedestrians.canPickup(performance.now(), this.#world.hexAt(item.x, item.z)?.district ?? null) : null;
+      if (can) this.#voice.say(can, PEDESTRIAN_SPEAKER, 0, speakerVoice('pedestrian'));
       this.audio.sfx(item.kind === 'can' || item.kind === 'cabbage' ? 'sfx_metal_clink' : 'sfx_copper_heavy_thud', { x: item.x, z: item.z });
     }
     if (tool === 5 && ack.kg > 0) this.audio.sfx('sfx_vacuum_slurp');
@@ -1019,6 +1446,16 @@ export class SweepersGame {
   /** Hotbar keys (60), G (dump) and the Phase D keys (Q, E, B, R, PgUp/PgDn, wheel, Esc, LMB/RMB in build mode). */
   #toolAction(action: InputAction): void {
     if (!this.#ready) return;
+    if (action === 'togglePda' || action === 'toggleMap') {
+      // the panels close themselves (Tab / M / Esc); build mode keeps the pointer and the keys
+      // M is an "always" key: it opens nothing while the pointer is free (pause screen, another panel)
+      if (!this.#build && this.#controls.isLocked) this.#cb.onPanel(action === 'togglePda' ? 'pda' : 'map');
+      return;
+    }
+    if (action === 'radio') {
+      this.#toggleRadio();
+      return;
+    }
     if (this.#seat && this.#vehicleKey(action, this.#seat.id)) return;
     if (action === 'interact') {
       this.#interact();
@@ -1109,7 +1546,10 @@ export class SweepersGame {
       this.#controls.setYaw(row.rotY);
       this.#world.collision.setPathOrigin(row.x, row.z);
       const start = START_SFX[row.type];
-      if (start && !row.stalled) this.audio.sfx(start);
+      if (start && !row.stalled) {
+        if (row.type === 2) this.audio.sfx('sfx_simson_kick');
+        this.audio.sfx(start);
+      }
     }
     this.#engineSince = now;
     this.#mode = 'IDLE';
@@ -1120,6 +1560,7 @@ export class SweepersGame {
     this.#drive = null;
     this.#camFrom = null;
     this.audio.setEngine(null, 0);
+    this.#radioOff();
     this.#body.vy = 0;
     this.#prediction.reset(this.#body);
     this.#world.collision.setPathOrigin(this.#body.x, this.#body.z);
@@ -1151,6 +1592,7 @@ export class SweepersGame {
       const on = this.#controls.isLocked && this.#build === null;
       const key = (a: InputAction): number => (on && this.input.isDown(a) ? 1 : 0);
       const input = { throttle: key('moveForward') - key('moveBack'), steer: key('moveLeft') - key('moveRight') };
+      this.#throttle = input.throttle;
       const yaw0 = drive.rotY;
       stepVehicle(drive, t, row, input, dt, this.#vehicleWorld(t), !t.manual && row.fuelL <= 0);
       this.#controls.setYaw(this.#controls.yaw + (drive.rotY - yaw0)); // the view turns with the vehicle
@@ -1250,9 +1692,10 @@ export class SweepersGame {
   }
 
   /** Vehicle visuals, engine, smoke, brushes and the dash, once per frame (Phase F). */
-  #phaseF(now: number, serverNow: number): void {
+  #phaseF(now: number, serverNow: number, dt: number): void {
     const own = this.#seat;
     const poses: VehiclePose[] = [];
+    const remote: RemoteEngine[] = [];
     for (const row of this.#vehicles.rows.values()) {
       const drive = own?.id === row.id ? this.#drive : null;
       const p = drive ?? this.#vehicles.pose(row.id, serverNow);
@@ -1271,6 +1714,7 @@ export class SweepersGame {
       if (tip !== null && tip > 1 && !row.tipping) this.#tipStart.delete(row.id);
       poses.push({ row, x: p.x, y: this.#world.collision.terrain(p.x, p.z), z: p.z, rotY: p.rotY, pitch: drive?.pitch ?? 0, roll: drive?.roll ?? 0, odo, tip });
       const speed = drive ? Math.abs(drive.v) : row.v;
+      this.#vehicleSounds(row, p, drive, speed, now, dt, remote);
       // Simson blue two-stroke smoke (93)
       if (row.type === 2 && speed > 0.5 && now - this.#lastSmoke >= SMOKE_EVERY_MS) {
         this.#lastSmoke = now;
@@ -1285,7 +1729,15 @@ export class SweepersGame {
     const drive = this.#drive;
     const speed = drive ? Math.abs(drive.v) : row?.v ?? 0;
     const engine = row && t && own?.seat === 0 && !row.stalled ? engineOf(row.type) : null;
-    this.audio.setEngine(engine, t ? speed / vehicleTop(t, row?.punct ?? false) : 0);
+    const top = t ? vehicleTop(t, row?.punct ?? false) : 1;
+    this.audio.setEngine(engine, t ? speed / top : 0, drive ?? row);
+    this.audio.setRemoteEngines(remote, dt);
+    // Lada backfire on a throttle lift above half of top speed (H.2)
+    if (row?.type === LADA_TYPE && drive && this.#throttle <= 0 && this.#prevThrottle > 0 && speed > top / 2 && now - this.#lastBackfire >= BACKFIRE_GAP_MS && Math.random() < BACKFIRE_CHANCE) {
+      this.#lastBackfire = now;
+      this.audio.sfx('sfx_backfire', drive);
+    }
+    this.#prevThrottle = drive ? this.#throttle : 0;
     if (row && own?.seat === 0 && t?.brushW !== null && speed > 1 && now - this.#lastBrush >= BRUSH_EVERY_MS) {
       this.#lastBrush = now;
       this.audio.sfx('sfx_brush_whirr');
@@ -1297,12 +1749,88 @@ export class SweepersGame {
     if (now - this.#lastVehicleHud < VEHICLE_HUD_INTERVAL_MS) return;
     this.#lastVehicleHud = now;
     const dash = row && own ? dashValues(row, speed, now - this.#engineSince, own.seat === 0) : null;
-    const prompt = !own && nearestRepairable(this.#vehicles.rows.values(), this.#body.x, this.#body.z) !== null ? REPAIR_PROMPT : null;
+    // the same target E picks (#interact): seat 0 first, the server decides the lock
+    const near = own ? null : nearestEnterable(this.#vehicles.rows.values(), this.#body.x, this.#body.z);
+    const prompt = own ? null : nearestRepairable(this.#vehicles.rows.values(), this.#body.x, this.#body.z) !== null ? REPAIR_PROMPT
+      : near ? ignitionPrompt(this.#vehicles.rows.get(near.id), near.seat, this.#driverLocked(near.id)) : null;
     const hud: SweepersVehicleHud = { dash, prompt, owned: this.#vehicles.ownedTypes };
     const key = JSON.stringify(hud);
     if (key === this.#vehicleHudKey) return;
     this.#vehicleHudKey = key;
     this.#cb.onVehicle(hud);
+  }
+
+  /** Others' engine loops (collected into `remote`), the IFA air brake and reverse beeper (H.2 / H.3). */
+  #vehicleSounds(row: Vehicle, p: { readonly x: number; readonly z: number; readonly rotY: number }, drive: VehicleBody | null, speed: number, now: number, dt: number, remote: RemoteEngine[]): void {
+    const st = this.#vehAudio.get(row.id) ?? { armed: false, beep: -Infinity, x: p.x, z: p.z };
+    const kind = engineOf(row.type);
+    const t = VEHICLE_TYPES[row.type];
+    if (!drive && kind && t && (row.seats[0] ?? 0) !== 0 && !row.stalled) remote.push({ id: row.id, kind, speed01: speed / vehicleTop(t, row.punct), x: p.x, z: p.z });
+    if (row.type === IFA_TYPE) {
+      if (speed >= AIR_BRAKE_FROM) st.armed = true;
+      else if (st.armed && speed < AIR_BRAKE_TO) {
+        st.armed = false;
+        this.audio.sfx('sfx_air_brake', p);
+      }
+      // reversing: the own body's signed speed, else the interpolated motion against the heading
+      const f = vehicleToWorld(0, -1, p.rotY);
+      const back = drive ? drive.v < -REVERSE_MIN : dt > 0 && ((p.x - st.x) * f.x + (p.z - st.z) * f.z) / dt < -REVERSE_MIN;
+      if (back && now - st.beep >= BEEPER_MS) {
+        st.beep = now;
+        this.audio.sfx('sfx_reverse_beeper', p);
+      }
+    }
+    st.x = p.x;
+    st.z = p.z;
+    this.#vehAudio.set(row.id, st);
+  }
+
+  /** Robot visuals, distress chime, motor and the tablet HUD, once per frame (Phase G). */
+  #phaseG(now: number, serverNow: number): void {
+    const poses: RobotPose[] = [];
+    let hazardNear = false;
+    let motor: Robot | null = null;
+    let motorD = MOTOR_RANGE_M;
+    for (const row of this.#robots.rows.values()) {
+      const p = this.#robots.pose(row.id, serverNow);
+      if (!p) continue;
+      poses.push({ row, x: p.x, y: this.#world.collision.terrain(p.x, p.z), z: p.z, rotY: p.rotY });
+      const d = Math.hypot(p.x - this.#body.x, p.z - this.#body.z);
+      if (row.hazard && d <= DISTRESS_RANGE_M) hazardNear = true;
+      if (isActiveState(row.state) && !row.blocked && d <= motorD) {
+        motor = row;
+        motorD = d;
+      }
+    }
+    this.#robotRender.update(poses, this.#elapsed);
+    if (hazardNear && now - this.#lastDistress >= DISTRESS_MS) {
+      this.#lastDistress = now;
+      this.audio.sfx('sfx_robot_distress');
+    }
+    if (motor && now - this.#lastMotor >= MOTOR_EVERY_MS) {
+      this.#lastMotor = now;
+      this.audio.sfx('sfx_robot_motor', motor);
+    }
+    if (now - this.#lastFleet < FLEET_HUD_INTERVAL_MS) return;
+    this.#lastFleet = now;
+    const rows = [...this.#robots.rows.values()];
+    const used = this.#robots.usedDocks;
+    const docks = [...this.#logistics.structures.values()].filter((s) => s.type === T_DOCK);
+    const hud: SweepersFleetHud = {
+      rows: tabletRows(rows, (x, z) => {
+        const hex = this.#world.hexAt(x, z);
+        return hex ? DISTRICT_NAMES[hex.district] ?? null : null;
+      }),
+      robots: rows,
+      upg: this.#robots.upg,
+      counts: ROBOT_TYPES.map((_, type) => this.#robots.countOf(type)),
+      freeDocks: docks.filter((s) => !used.has(s.id)).length,
+      vehicles: pdaVehicleRows([...this.#vehicles.rows.values()], this.#names, this.#security)
+    };
+    const key = JSON.stringify(hud.rows) + JSON.stringify(hud.vehicles) + hud.upg + hud.counts.join() + hud.freeDocks + rows.map((r) => `${r.x},${r.z},${r.zone?.r ?? 0}`).join();
+    if (key === this.#fleetKey) return;
+    this.#fleetKey = key;
+    this.#cb.onFleet(hud);
   }
 
   #applyLogisticsInit(init: LogisticsInit | null, serverTime: number): void {
@@ -1331,6 +1859,11 @@ export class SweepersGame {
     const p = this.#tools.personal;
     const scale = scaleAt(this.#scales, x, z);
     const zone = scale === null ? undefined : this.#scales[scale];
+    if (scale !== null && this.#onScale === null) {
+      const greet = this.#bela.greet(now);
+      if (greet) this.#voice.say(greet, BELA_SPEAKER, 2, speakerVoice('bela'));
+    }
+    this.#onScale = scale;
     const seated = this.#seat ? this.#vehicles.rows.get(this.#seat.id) : undefined;
     const goods = p.pack.kg + p.buf.kg > 0 || p.pack.jackpots.length > 0 || this.#carry !== 0 || (seated !== undefined && (seated.bedKg > 0 || seated.bags > 0))
       || (zone !== undefined && [...this.#logistics.bags.values()].some((b) => b.st === 0 && inZone(zone, b.x, b.z)));
@@ -1441,6 +1974,7 @@ export class SweepersGame {
     const rows = [...this.#vehicles.rows.values()];
     const jerry = this.#tools.personal.jerry;
     const choice = chooseInteraction({
+      free: nearestFreeable(this.#robots.rows.values(), x, z),
       jam: on ? nearestJam(store, x, z) : null,
       broom: isBroom(this.#tools.tool),
       grease: econ ? nearestGreasePoint(store.structures.values(), x, z) : null,
@@ -1458,7 +1992,13 @@ export class SweepersGame {
     const toastRefusal = (ack: OkAck): void => {
       if (!ack.ok && isToastable(ack, false)) this.#cb.onToast(ack.error);
     };
-    if (choice.kind === 'clearJam') this.#cb.logisticsAction({ kind: 'clearJam', id: choice.id }, parseOkAck, toastRefusal);
+    if (choice.kind === 'free') {
+      const name = robotName(this.#robots.rows.get(choice.id) ?? { id: choice.id, type: 0 });
+      this.#cb.robotFree(choice.id, (ack) => {
+        if (!ack.ok) toastRefusal(ack);
+        else this.#cb.onToast(freedToast(name));
+      });
+    } else if (choice.kind === 'clearJam') this.#cb.logisticsAction({ kind: 'clearJam', id: choice.id }, parseOkAck, toastRefusal);
     else if (choice.kind === 'pickup') this.#cb.logisticsAction({ kind: 'pickup', id: choice.id }, parseOkAck, toastRefusal);
     else if (choice.kind === 'grease') {
       this.#cb.logisticsAction({ kind: 'grease', id: choice.id, point: choice.point }, parseGreaseAck, (ack) => {
@@ -1485,10 +2025,18 @@ export class SweepersGame {
       });
     } else if (choice.kind === 'enter') {
       const { id } = choice;
-      this.#cb.vehicleEnter(id, choice.seat, (ack) => {
-        if (!ack.ok) toastRefusal(ack);
-        else this.#board(id, ack.seat, performance.now());
-      });
+      const onEnter = (ack: EnterAck): void => {
+        if (ack.ok) {
+          this.#board(id, ack.seat, performance.now());
+          return;
+        }
+        // the ignition lock refused the driver seat: take a free passenger seat instead (I.7)
+        const row = this.#vehicles.rows.get(id);
+        const fallback = ack.error === SWEEPERS_ERRORS.ignitionLocked && row ? nearestEnterable([row], this.#body.x, this.#body.z, () => true) : null;
+        if (fallback) this.#cb.vehicleEnter(id, fallback.seat, onEnter);
+        else toastRefusal(ack);
+      };
+      this.#cb.vehicleEnter(id, choice.seat, onEnter);
     } else this.#cb.onPanel(choice.kind);
   }
 
@@ -1506,7 +2054,8 @@ export class SweepersGame {
         }
         return true;
       case 'toggleBuild':
-        if (this.#logisticsOn && this.#world.layout) this.#setBuild(build ? null : { type: 2, rot: 0, lvl: 0 });
+        if (!build && buildLocked(this.#security, this.#selfId)) this.#cb.onToast(SWEEPERS_ERRORS.noBuildAccess); // nothing is sent (I.7)
+        else if (this.#logisticsOn && this.#world.layout) this.#setBuild(build ? null : { type: 2, rot: 0, lvl: 0 });
         return true;
       case 'exitBuild':
         if (build) this.#setBuild(null);
@@ -1657,11 +2206,12 @@ export class SweepersGame {
       debris: this.#debrisOn,
       carrying: this.#carry !== 0,
       bagTier: shownBagTier(p.bags, this.#bagTier),
-      tie: Math.round(this.#tie.progress(now) * 20) / 20
+      tie: Math.round(this.#tie.progress(now) * 20) / 20,
+      sprinting: this.#mode === 'SPRINT' && this.#seat === null
     };
     const h = this.#playerHud;
     if (!force && h && h.personal === hud.personal && h.tool === hud.tool && h.stamina === hud.stamina && h.debris === hud.debris
-      && h.carrying === hud.carrying && h.bagTier === hud.bagTier && h.tie === hud.tie
+      && h.carrying === hud.carrying && h.bagTier === hud.bagTier && h.tie === hud.tie && h.sprinting === hud.sprinting
       && h.fx.stench === fx.stench && h.fx.beer === fx.beer && h.fx.kofola === fx.kofola
       && h.shop.workbench === hud.shop.workbench && h.shop.kiosk === hud.shop.kiosk) return;
     this.#playerHud = hud;
@@ -1703,8 +2253,31 @@ export class SweepersGame {
     const stride = STEP_LENGTH[this.#mode];
     if (this.#stepDistance >= stride) {
       this.#stepDistance -= stride;
-      this.audio.footstep(this.#mode === 'SPRINT');
+      this.audio.footstep(this.#stepSurface(), this.#mode === 'SPRINT');
     }
+  }
+
+  /** The ground under the player (135): structure / deck → mud / wet → debris / bag → asphalt. */
+  #stepSurface(): 'asphalt' | 'metal' | 'mud' | 'plastic' {
+    const { x, z } = this.#body;
+    const c = this.#world.collision;
+    const onStructure = [...this.#logistics.structures.values()].some((r) => {
+      const f = footprint(r.type, r.x, r.z, r.rot);
+      return x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1;
+    });
+    const cell = this.#debris.store.cellAt(x, z);
+    const kg = cell ? cellKg(cell.byte, this.#world.hexAt(x, z)?.district ?? null) / (CELL_M * CELL_M) : 0;
+    let bagM = Infinity;
+    for (const b of this.#logistics.bags.values()) if (b.st === 0) bagM = Math.min(bagM, Math.hypot(b.x - x, b.z - z));
+    const drizzle = this.#weather.kind === 'drizzle';
+    return stepSurface({
+      metal: onStructure || c.support(x, z) > c.terrain(x, z) + RAISED_DECK_M,
+      surface: c.surfaceAt(x, z),
+      drizzle,
+      road: drizzle && onRoad(this.#world.layout?.roads ?? [], x, z),
+      debrisKgM2: kg,
+      bagM: bagM <= BAG_STEP_M ? bagM : Infinity
+    });
   }
 
   #maybeSend(now: number, rotY: number): void {
@@ -1776,7 +2349,7 @@ export class SweepersGame {
     const info = this.#renderer.renderer.info;
     const plan = this.#world.plan;
     const players = this.#remotes.count;
-    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
+    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
     const lod = this.#world.lodStats;
     this.#cb.onDebug({
       fps: this.#fps,
@@ -1790,8 +2363,10 @@ export class SweepersGame {
       debris: this.#debris.renderer.stats.rendered,
       conveyors: this.#logi.stats.conveyors,
       vehicles: this.#vehicles.rows.size,
+      robots: this.#robots.rows.size,
       grid: this.#economy ? { st: this.#economy.grid.st, kW: this.#economy.grid.demandW / 1000 } : null,
       rttMs: this.#rttMs,
+      audio: { live: this.audio.liveVoices, cap: MAX_VOICES },
       x: this.#body.x,
       y: this.#body.y,
       z: this.#body.z

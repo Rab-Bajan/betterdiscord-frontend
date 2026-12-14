@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, MicOff, Headphones, PhoneOff } from 'lucide-react';
+import { Mic, MicOff, Headphones, PhoneOff, Settings } from 'lucide-react';
 import { SWEEPERS_THEME as T } from '../theme';
 
 export interface SweepersVoiceControls {
@@ -10,8 +10,8 @@ export interface SweepersVoiceControls {
   readonly onDisconnect: () => void;
 }
 
-/** Floating voice controls kept reachable while the game covers the screen. */
-export default function VoicePill({ isMuted, isDeafened, onToggleMute, onToggleDeafen, onDisconnect }: SweepersVoiceControls) {
+/** Floating voice controls kept reachable while the game covers the screen; the gear opens the audio settings (H.5). */
+export default function VoicePill({ isMuted, isDeafened, onToggleMute, onToggleDeafen, onDisconnect, onSettings }: SweepersVoiceControls & { readonly onSettings?: () => void }) {
   const button = (active: boolean) => ({
     background: active ? 'rgba(233, 75, 100, 0.2)' : T.bg3,
     color: active ? T.red : T.text
@@ -27,6 +27,11 @@ export default function VoicePill({ isMuted, isDeafened, onToggleMute, onToggleD
       <button type="button" onClick={onToggleDeafen} title={isDeafened ? 'Hang be' : 'Süketítés'} aria-label={isDeafened ? 'Hang be' : 'Süketítés'} className="p-2 rounded-full" style={button(isDeafened)}>
         <Headphones className="w-4 h-4" />
       </button>
+      {onSettings && (
+        <button type="button" onClick={onSettings} title="Hangbeállítások" aria-label="Hangbeállítások" className="p-2 rounded-full" style={button(false)}>
+          <Settings className="w-4 h-4" />
+        </button>
+      )}
       <button type="button" onClick={onDisconnect} title="Kilépés a hangcsatornából" aria-label="Kilépés a hangcsatornából" className="p-2 rounded-full" style={{ background: T.red, color: '#fff' }}>
         <PhoneOff className="w-4 h-4" />
       </button>

@@ -8,10 +8,12 @@ import {
   parsePlayerLeft,
   parsePlayerSnapshot,
   parseTickSync,
+  parseVoiceShout,
   type InitState,
   type PlayerAnimState,
   type PlayerSnapshot,
-  type TickSync
+  type TickSync,
+  type VoiceShout
 } from '../../types';
 import {
   DEFAULT_CLOCK,
@@ -58,6 +60,8 @@ import {
   type ScaleWeighed
 } from '../../economyTypes';
 import { parseEnterAck, parseVehicleUpdate, type EnterAck, type VehicleUpdate } from '../../vehicleTypes';
+import { parseFleetStatsAck, parseRobotAck, parseRobotUpdate, type FleetStatsAck, type RobotAck, type RobotUpdate } from '../../robotTypes';
+import { parseDistrictCleared, parseRoomSecurityAck, parseSecurity, type DistrictCleared, type RoomSecurity, type RoomSecurityAck, type RoomSecurityPayload } from '../../coopTypes';
 
 export interface PlayerInputPayload {
   readonly seq: number;
@@ -86,7 +90,7 @@ export type PlayerActionPayload =
 
 /** `miskolc:buy_upgrade` without the channel (C.4; D.4 adds `bag` with `tier` and `qty`; E.4 the team items). */
 export interface BuyUpgradePayload {
-  readonly item: UpgradeItem | 'bag' | 'grease' | 'blueprint' | 'diesel' | 'license' | 'vehicle' | 'jerrycan';
+  readonly item: UpgradeItem | 'bag' | 'grease' | 'blueprint' | 'diesel' | 'license' | 'vehicle' | 'jerrycan' | 'robot' | 'robotUpg';
   readonly tier?: number;
   readonly level?: number;
   readonly qty?: 1 | 5 | 10;
@@ -131,6 +135,16 @@ export type VehicleActionPayload =
   | { readonly kind: 'refuel'; readonly id: number }
   | { readonly kind: 'repair'; readonly id: number };
 
+/** `miskolc:robot_command` without the channel (G.4). */
+export interface RobotCommandPayload {
+  readonly id: number;
+  readonly cmd: 'dispatch' | 'follow' | 'recall';
+  readonly zone?: { readonly x: number; readonly z: number; readonly r: number };
+}
+
+/** `miskolc:cheat` kinds (F8 menu). */
+export type CheatKind = 'cash' | 'funds' | 'unlock';
+
 /** Sweep payloads go out with at most 3 decimals (C intro: floats ≤ 3 decimals). */
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
@@ -164,6 +178,14 @@ export interface SweepersNetHandlers {
   onInspection(event: Inspection): void;
   /** `miskolc:vehicle_update` (F.5). */
   onVehicles(update: VehicleUpdate): void;
+  /** `miskolc:robot_update` (G.5). */
+  onRobots(update: RobotUpdate): void;
+  /** `miskolc:voice_shout` (H.8b). */
+  onShout(shout: VoiceShout): void;
+  /** `miskolc:security_update` (I.5). */
+  onSecurity(security: RoomSecurity): void;
+  /** `miskolc:district_cleared` (I.5). */
+  onDistrictCleared(event: DistrictCleared): void;
 }
 
 /** One RTT probe rides on a player_input ack this often. */
@@ -285,6 +307,22 @@ export class SweepersNet {
       ['miskolc:vehicle_update', route((v) => {
         const update = parseVehicleUpdate(v);
         if (update && this.#worldEventsOpen) handlers.onVehicles(update);
+      })],
+      ['miskolc:robot_update', route((v) => {
+        const update = parseRobotUpdate(v);
+        if (update && this.#worldEventsOpen) handlers.onRobots(update);
+      })],
+      ['miskolc:voice_shout', route((v) => {
+        const shout = parseVoiceShout(v);
+        if (shout && this.#worldEventsOpen) handlers.onShout(shout);
+      })],
+      ['miskolc:security_update', route((v) => {
+        const security = parseSecurity(v);
+        if (security && this.#worldEventsOpen) handlers.onSecurity(security);
+      })],
+      ['miskolc:district_cleared', route((v) => {
+        const event = parseDistrictCleared(v);
+        if (event && this.#worldEventsOpen) handlers.onDistrictCleared(event);
       })]
     ];
   }
@@ -424,6 +462,34 @@ export class SweepersNet {
   /** `miskolc:vehicle_action`; `parse` is the ack guard of that kind. */
   vehicleAction<T>(action: VehicleActionPayload, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {
     return this.#emit('miskolc:vehicle_action', action, parse, onAck);
+  }
+
+  robotCommand(cmd: RobotCommandPayload, onAck: (ack: RobotAck) => void): boolean {
+    return this.#emit('miskolc:robot_command', cmd, parseRobotAck, onAck);
+  }
+
+  robotFree(id: number, onAck: (ack: RobotAck) => void): boolean {
+    return this.#emit('miskolc:robot_action', { id, kind: 'free' }, parseRobotAck, onAck);
+  }
+
+  /** `miskolc:fleet_stats` (the office's Flotta tab). */
+  fleetStats(onAck: (ack: FleetStatsAck) => void): boolean {
+    return this.#emit('miskolc:fleet_stats', {}, parseFleetStatsAck, onAck);
+  }
+
+  /** `miskolc:voice_shout` (H.8b): one of the 8 wheel lines. */
+  voiceShout(line: number, onAck: (ack: OkAck) => void): boolean {
+    return this.#emit('miskolc:voice_shout', { line }, parseOkAck, onAck);
+  }
+
+  /** `miskolc:room_security` (I.4): host toggles / transfer. */
+  roomSecurity(req: RoomSecurityPayload, onAck: (ack: RoomSecurityAck) => void): boolean {
+    return this.#emit('miskolc:room_security', req, parseRoomSecurityAck, onAck);
+  }
+
+  /** `miskolc:cheat` (F8 menu): a fixed boost, answered like a purchase. */
+  cheat(cheat: CheatKind, onAck: (ack: BuyAck) => void): boolean {
+    return this.#emit('miskolc:cheat', { cheat }, parseBuyAck, onAck);
   }
 
   #emit<T>(event: string, body: object, parse: (value: unknown) => T, onAck: (ack: T) => void): boolean {

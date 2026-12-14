@@ -38,12 +38,12 @@ export default function WarPanel({ socket, onJoinBattle, factions }: WarPanelPro
       {map.data && (
         <>
           <div className="flex flex-wrap gap-3 text-xs">{map.data.standings.map((s) => <span key={s.faction} style={{ color: factions[s.faction]?.color }}><b>{factions[s.faction]?.name}</b>: {s.total} pont</span>)}</div>
-          <svg viewBox="0 0 100 100" className="w-full max-h-96 rounded-2xl" style={{ background: '#101329' }} role="img" aria-label="Világtérkép">
-            {list.flatMap((a) => a.links.filter((id) => id > a.id).map((id) => <line key={a.id + id} x1={a.x} y1={a.y} x2={byId.get(id)?.x} y2={byId.get(id)?.y} stroke="rgba(153,155,190,0.35)" strokeWidth="0.4" />))}
+          <svg viewBox="0 0 100 100" className="w-full max-h-96 rounded-2xl" style={{ background: 'rgb(var(--bg-base))' }} role="img" aria-label="Világtérkép">
+            {list.flatMap((a) => a.links.filter((id) => id > a.id).map((id) => <line key={a.id + id} x1={a.x} y1={a.y} x2={byId.get(id)?.x} y2={byId.get(id)?.y} style={{ stroke: 'rgb(var(--text-muted) / 0.35)' }} strokeWidth="0.4" />))}
             {list.map((a) => (
               <g key={a.id} onClick={() => setSelected(a.id)} className="cursor-pointer">
                 <circle cx={a.x} cy={a.y} r={2 + a.value * 0.5} fill={color(a.owner)} stroke={selected === a.id ? '#fff' : a.battle ? '#ef4444' : 'none'} strokeWidth="0.7" />
-                <text x={a.x} y={a.y + 7} textAnchor="middle" fontSize="2.5" fill="#F4F3FF">{a.name}</text>
+                <text x={a.x} y={a.y + 7} textAnchor="middle" fontSize="2.5" style={{ fill: 'rgb(var(--text-primary))' }}>{a.name}</text>
               </g>
             ))}
           </svg>
@@ -54,7 +54,7 @@ export default function WarPanel({ socket, onJoinBattle, factions }: WarPanelPro
           <div className="flex gap-3 text-xs text-white mb-2"><span>Védelem: <b>{t.defense}</b></span><span>Stratégiai érték: <b>{t.value}</b></span></div>
           {t.battle ? <Btn onClick={() => { if (t.battle) onJoinBattle(t.battle.id); }}>Csatlakozás a csatához</Btn> : <Btn disabled={!reachable} onClick={async () => { const out = await map.act('warAttack', { id: t.id }, 'Támadás elindítva!'); const battleId = resultField(out, 'battleId'); if (isString(battleId)) onJoinBattle(battleId); }}>Támadás</Btn>}
           {!t.battle && !reachable && <Muted>Csak saját területtel szomszédos ellenséges vagy semleges terület támadható.</Muted>}
-          <div className="mt-2">{t.history.map((h) => <div key={h.resolved_at} className="text-[11px]" style={{ color: '#999BBE' }}>{new Date(h.resolved_at).toLocaleString('hu-HU')}: támadó {factions[h.attacker]?.name}, győztes {h.winner ? factions[h.winner]?.name : 'senki'}</div>)}</div>
+          <div className="mt-2">{t.history.map((h) => <div key={h.resolved_at} className="text-[11px]" style={{ color: 'rgb(var(--text-muted))' }}>{new Date(h.resolved_at).toLocaleString('hu-HU')}: támadó {factions[h.attacker]?.name}, győztes {h.winner ? factions[h.winner]?.name : 'senki'}</div>)}</div>
         </Card>
       )}
     </div>

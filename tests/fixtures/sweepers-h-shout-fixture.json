@@ -1,0 +1,68 @@
+{
+ "description": "Real backend output of MiskolcSweepers Phase H (voice_shout). Regenerate from the backend repo: node scripts/buildSweepersShoutFixture.mjs <out.json>",
+ "milestone": "M1",
+ "event": "miskolc:voice_shout",
+ "encodings": {
+  "request": "{ channelId, line: int 0..7 } client -> server, acked; rate limit 1 per 2 s, burst 2 (refused silently as SWEEPERS_RATE_LIMITED)",
+  "broadcast": "miskolc:voice_shout { id: shouter short id (init_state player id), line, x, z } to every socket of the world incl. the sender; x, z = the server pose in m, rounded to 0.01. Not persisted; the texts live on the client.",
+  "errors": "order: room (notInRoom) -> bucket (rateLimited, code SWEEPERS_RATE_LIMITED) -> guard (VALIDATION_ERROR)"
+ },
+ "lines": 8,
+ "shouter": {
+  "id": 1,
+  "x": 12.3456,
+  "z": -7.891
+ },
+ "acks": {
+  "ok": {
+   "ok": true
+  }
+ },
+ "broadcast": {
+  "event": "miskolc:voice_shout",
+  "channelId": "hang-chill",
+  "payload": {
+   "id": 1,
+   "line": 5,
+   "x": 12.35,
+   "z": -7.89
+  }
+ },
+ "refusals": {
+  "notInRoom": {
+   "ok": false,
+   "error": "Nem vagy ebben a világban.",
+   "code": "SWEEPERS_REFUSED"
+  },
+  "validationLineLow": {
+   "ok": false,
+   "error": "Érvénytelen adat.",
+   "code": "VALIDATION_ERROR"
+  },
+  "validationLineHigh": {
+   "ok": false,
+   "error": "Érvénytelen adat.",
+   "code": "VALIDATION_ERROR"
+  },
+  "validationLineFraction": {
+   "ok": false,
+   "error": "Érvénytelen adat.",
+   "code": "VALIDATION_ERROR"
+  },
+  "validationLineMissing": {
+   "ok": false,
+   "error": "Érvénytelen adat.",
+   "code": "VALIDATION_ERROR"
+  },
+  "validationChannelMissing": {
+   "ok": false,
+   "error": "Érvénytelen adat.",
+   "code": "VALIDATION_ERROR"
+  },
+  "rateLimited": {
+   "ok": false,
+   "error": "Túl gyorsan próbálkozol, várj egy kicsit.",
+   "code": "SWEEPERS_RATE_LIMITED"
+  }
+ }
+}

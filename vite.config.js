@@ -14,6 +14,9 @@ const httpsOptions = fs.existsSync(keyPath) && fs.existsSync(certPath)
     }
   : undefined;
 
+// Dev-only override so a test backend can be used instead of :5000 (e.g. DEV_BACKEND=https://localhost:5055).
+const DEV_BACKEND = process.env.DEV_BACKEND ?? 'https://localhost:5000';
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -23,23 +26,23 @@ export default defineConfig({
     https: httpsOptions,
     proxy: {
       '/socket.io': {
-        target: 'https://localhost:5000',
+        target: DEV_BACKEND,
         ws: true,
         secure: false,
         changeOrigin: true
       },
       '/api': {
-        target: 'https://localhost:5000',
+        target: DEV_BACKEND,
         secure: false,
         changeOrigin: true
       },
       '/casino': {
-        target: 'https://localhost:5000',
+        target: DEV_BACKEND,
         secure: false,
         changeOrigin: true
       },
       '/uploads': {
-        target: 'https://localhost:5000',
+        target: DEV_BACKEND,
         secure: false,
         changeOrigin: true
       }

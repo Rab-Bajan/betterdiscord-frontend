@@ -47,7 +47,11 @@ const recorder = () => {
     onEconomy: (u) => calls.push(`economy:${u.t}:${u.funds ?? '-'}`),
     onScaleWeighed: (w) => calls.push(`weighed:${w.by}:${w.total}`),
     onInspection: (e) => calls.push(`inspection:${e.fine}`),
-    onVehicles: (u) => calls.push(`vehicles:${u.t}:${u.rows.length}`)
+    onVehicles: (u) => calls.push(`vehicles:${u.t}:${u.rows.length}`),
+    onRobots: (u) => calls.push(`robots:${u.t}:${u.rows.length}`),
+    onShout: (s) => calls.push(`shout:${s.id}:${s.line}`),
+    onSecurity: (s) => calls.push(`security:${s.hostId}:${s.guestBuild}`),
+    onDistrictCleared: (e) => calls.push(`cleared:${e.district}:${e.bonus}`)
   };
   return { calls, handlers };
 };
@@ -304,7 +308,7 @@ describe('SweepersNet', () => {
     const socket = new FakeSocket();
     const net = new SweepersNet(socket, 'ch-1', recorder().handlers);
     net.start();
-    expect(socket.count()).toBe(19); // 7 Phase A + district_unlocked, clock, weather + debris_chunk_update, personal_update + structure_spawned, logistics_update, logistics_telemetry + economy, scale_weighed, inspection + vehicle_update
+    expect(socket.count()).toBe(23); // 7 Phase A + district_unlocked, clock, weather + debris_chunk_update, personal_update + structure_spawned, logistics_update, logistics_telemetry + economy, scale_weighed, inspection + vehicle_update + robot_update + voice_shout + security_update, district_cleared
     net.stop();
     net.stop();
     expect(socket.count()).toBe(0);
@@ -433,5 +437,25 @@ describe('SweepersNet', () => {
     net.stop();
     ack(dump, { ok: true });
     expect(acks).toEqual(['ok:7', 'kick:no', 'buy:0']);
+  });
+
+  it('voice_shout (H.8b): sends { channelId, line } with an ack; routes a guarded broadcast after init_state', () => {
+    const socket = new FakeSocket();
+    const { calls, handlers } = recorder();
+    const net = new SweepersNet(socket, 'ch-1', handlers);
+    net.start();
+    socket.fire('miskolc:voice_shout', { id: 2, line: 3, x: 1, z: 2 });
+    expect(calls).toEqual([]);
+    socket.fire('miskolc:init_state', init);
+    socket.fire('miskolc:voice_shout', { id: 2, line: 3, x: 1, z: 2 });
+    socket.fire('miskolc:voice_shout', { id: 2, line: 9, x: 1, z: 2 }); // bad line: dropped
+    expect(calls).toEqual(['init:1', 'shout:2:3']);
+    const acks: boolean[] = [];
+    expect(net.voiceShout(5, (a) => acks.push(a.ok))).toBe(true);
+    const sent = socket.emitted.find((e) => e.event === 'miskolc:voice_shout');
+    expect(sent?.args[0]).toEqual({ channelId: 'ch-1', line: 5 });
+    const cb = sent?.args[1];
+    if (typeof cb === 'function') cb({ ok: true });
+    expect(acks).toEqual([true]);
   });
 });

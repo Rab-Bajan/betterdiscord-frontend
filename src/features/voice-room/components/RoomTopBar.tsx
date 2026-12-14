@@ -1,35 +1,96 @@
-import React, { type ReactNode } from 'react';
-import { Volume2, Minimize2, Radio, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu } from 'lucide-react';
+import React, { useEffect, useState, type ReactNode } from 'react';
+import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow, Maximize } from 'lucide-react';
+import { Button, IconButton } from '../../../shared/ui/controls';
 import type { VoiceChannel } from '../../chat/types';
 import type { RoomSubView } from '../types';
 
-const idleColor = '#999BBE';
-
-// Nézetváltó fül. `live`: a szobában épp fut az adott tevékenység, de nem azt nézzük.
-interface ModeTabProps {
-  active: boolean;
-  live?: boolean;
-  activeBg: string;
-  liveBg?: string;
-  liveColor?: string;
-  liveBorder?: string;
-  onClick: () => void;
-  children: ReactNode;
+// Eltelt idő a csatlakozás óta: 1:24:07 / 4:07
+function RoomTimer({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.floor((now - since) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return <span className="tabular-nums">{h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`}</span>;
 }
 
-function ModeTab({ active, live = false, activeBg, liveBg, liveColor, liveBorder, onClick, children }: ModeTabProps) {
+// A saját legutóbbi sebességteszt pingjéből: minőség felirat, szín, ikon
+function quality(ping: number) {
+  if (ping < 60) return { label: 'Kiváló', tone: 'text-online', Icon: SignalHigh };
+  if (ping < 120) return { label: 'Jó', tone: 'text-warn', Icon: SignalMedium };
+  return { label: 'Gyenge', tone: 'text-danger', Icon: SignalLow };
+}
+
+interface ViewItem {
+  view: RoomSubView;
+  label: string;
+  icon: ReactNode;
+  live?: boolean;
+  badge?: number;
+}
+
+// Tevékenységek menü: minden nézet (játékok, böngésző, aktivitások) egy helyen
+function ActivitiesMenu({ items, subView, onSelect }: { items: ViewItem[]; subView: RoomSubView; onSelect: (view: RoomSubView) => void }) {
+  const [open, setOpen] = useState(false);
+  const liveCount = items.filter((i) => i.live).length;
+  const current = items.find((i) => i.view === subView && i.view !== 'stage');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <button
-      onClick={onClick}
-      className="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all flex-shrink-0 whitespace-nowrap"
-      style={{
-        background: active ? activeBg : live ? liveBg : 'transparent',
-        color: active ? 'white' : live ? liveColor : idleColor,
-        border: live && !active ? `1px solid ${liveBorder}` : 'none'
-      }}
-    >
-      {children}
-    </button>
+    <div className="relative flex-shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Tevékenységek és játékok"
+        aria-label="Tevékenységek és játékok"
+        className={`relative inline-flex items-center justify-center gap-2 h-10 min-w-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-semibold transition border focus-visible:outline focus-visible:outline-2 focus-visible:outline-glow ${
+          current ? 'bg-accent-grad text-on-accent border-transparent' : 'bg-surface-2/70 text-fg border-white/10 hover:bg-surface-3/80'
+        }`}
+      >
+        <LayoutGrid className="w-4 h-4" />
+        <span className="hidden lg:inline">{current ? current.label : 'Tevékenységek'}</span>
+        {liveCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-online text-on-accent text-[10px] font-bold flex items-center justify-center">
+            {liveCount}
+          </span>
+        )}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden="true" />
+          <div role="menu" className="absolute right-0 top-full mt-2 z-50 w-60 max-h-[70vh] overflow-y-auto p-1.5 rounded-2xl bg-surface-1/95 border border-white/[0.08] backdrop-blur-xl shadow-[0_16px_48px_-12px_rgb(var(--bg-void)/0.9)]">
+            {items.map((item) => (
+              <button
+                key={item.view}
+                type="button"
+                role="menuitem"
+                onClick={() => { onSelect(item.view); setOpen(false); }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-[40px] rounded-xl text-sm text-left transition ${
+                  item.view === subView ? 'bg-accent-blue/20 text-fg font-semibold' : 'text-fg-muted hover:text-fg hover:bg-surface-2'
+                }`}
+              >
+                <span className="w-5 flex justify-center flex-shrink-0">{item.icon}</span>
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.badge ? <span className="text-[10px] px-1.5 rounded-full font-bold bg-online text-on-accent">{item.badge}</span> : null}
+                {item.live && <span className="w-2 h-2 rounded-full animate-pulse bg-online" title="Fut" />}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -37,6 +98,10 @@ interface RoomTopBarProps {
   channel: VoiceChannel | undefined;
   participantCount: number;
   sharerCount: number;
+  /** Join time for the room timer. */
+  joinedAt: number | null;
+  /** Own latest speed-test ping (ms), if any. */
+  ping: number | undefined;
   subView: RoomSubView;
   onChangeView: (view: RoomSubView) => void;
   whiteboardCount: number;
@@ -48,14 +113,19 @@ interface RoomTopBarProps {
   sweepersActive: boolean;
   browserActive: boolean;
   gameActive: boolean;
+  onStartCasino: () => void;
   onClose: () => void;
   onOpenMobileSidebar?: (() => void) | undefined;
+  /** Shown only when the current view can go fullscreen. */
+  onToggleFullscreen?: (() => void) | undefined;
 }
 
 export default function RoomTopBar({
   channel,
   participantCount,
   sharerCount,
+  joinedAt,
+  ping,
   subView,
   onChangeView,
   whiteboardCount,
@@ -67,205 +137,82 @@ export default function RoomTopBar({
   sweepersActive,
   browserActive,
   gameActive,
+  onStartCasino,
   onClose,
-  onOpenMobileSidebar
+  onOpenMobileSidebar,
+  onToggleFullscreen
 }: RoomTopBarProps) {
-  const stageActive = subView === 'stage';
+  const q = ping !== undefined ? quality(ping) : null;
+  const emoji = (e: string) => <span className="text-sm leading-none">{e}</span>;
+  const items: ViewItem[] = [
+    { view: 'stage', label: 'Szoba', icon: <LayoutGrid className="w-4 h-4" /> },
+    { view: 'game', label: 'Játékok', icon: <Gamepad2 className="w-4 h-4" />, live: gameActive },
+    { view: 'browser', label: 'Böngésző', icon: <Globe className="w-4 h-4" />, live: browserActive },
+    { view: 'whiteboard', label: 'Közös Paint', icon: <Paintbrush className="w-4 h-4" />, badge: whiteboardCount },
+    { view: 'code', label: 'Kód Editor', icon: <Code2 className="w-4 h-4" /> },
+    { view: 'casino', label: '3D Kaszinó', icon: emoji('🎰'), live: casinoActive },
+    { view: 'watch', label: 'YouTube', icon: emoji('🔴'), live: watchActive },
+    { view: 'chess', label: 'Sakk', icon: emoji('♟️'), live: chessActive },
+    { view: 'empire', label: 'MiskolcEmpire', icon: emoji('⚔️'), live: empireActive },
+    { view: 'phobia', label: 'MiskolcPhobia', icon: emoji('🔦'), live: phobiaActive },
+    { view: 'sweepers', label: 'MiskolcSweepers', icon: emoji('🧹'), live: sweepersActive }
+  ];
+  // A kaszinó megnyitása (ha még nem fut) el is indítja, ahogy korábban az alsó sáv gombja
+  const select = (view: RoomSubView) => {
+    onChangeView(view);
+    if (view === 'casino' && subView !== 'casino' && !casinoActive) onStartCasino();
+  };
 
   return (
-    <div className="min-h-14 py-2 px-3 sm:px-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between flex-shrink-0 z-10 gap-2 min-w-0 w-full" style={{ background: '#101329', borderBottom: '1px solid rgba(125, 105, 255, 0.12)' }}>
-      <div className="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-shrink-0 sm:max-w-[40%]">
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          {onOpenMobileSidebar && (
-            <button
-              type="button"
-              onClick={onOpenMobileSidebar}
-              title="Csatornák megnyitása"
-              className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl md:hidden transition flex-shrink-0"
-              style={{ background: '#1B2040', color: '#7655F5', border: '1px solid rgba(125, 105, 255, 0.2)' }}
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-          )}
-          <Volume2 className="w-5 h-5 flex-shrink-0" style={{ color: '#28C997' }} />
-          <span className="font-bold truncate text-sm sm:text-base" style={{ color: '#F4F3FF' }}>
-            {channel ? channel.name : 'Hangcsatorna'}
-          </span>
-          <span className="text-xs px-2 py-0.5 rounded-full font-semibold hidden sm:flex items-center gap-1 flex-shrink-0" style={{ background: 'rgba(40, 201, 151, 0.15)', color: '#28C997' }}>
-            <Radio className="w-3 h-3 animate-pulse" />
-            ÉLŐ
-          </span>
-          <span className="text-xs px-2 py-0.5 rounded-full font-medium hidden sm:inline-block flex-shrink-0" style={{ background: 'rgba(125, 105, 255, 0.12)', color: '#999BBE' }}>
-            👥 {participantCount}{channel?.userLimit ? `/${channel.userLimit}` : ''}
+    <div className="px-3 pt-2 pb-1 sm:px-7 sm:pt-5 sm:pb-3 flex items-center gap-2 sm:gap-3 flex-shrink-0 z-10 min-w-0 w-full">
+      <IconButton label="Vissza a csevegéshez (Hangkapcsolat megmarad)" onClick={onClose} className="sm:hidden flex-shrink-0">
+        <ChevronDown className="w-5 h-5" />
+      </IconButton>
+
+      <span className="hidden sm:flex w-11 h-11 rounded-xl bg-accent-grad text-on-accent items-center justify-center flex-shrink-0 shadow-[0_6px_20px_-6px_rgb(var(--accent-cyan)/0.6)]">
+        <Volume2 className="w-5 h-5" />
+      </span>
+      <div className="flex-1 min-w-0 text-center sm:text-left">
+        <div className="font-bold truncate text-base sm:text-xl leading-tight text-fg">{channel ? channel.name : 'Hangcsatorna'}</div>
+        <div className="mt-0.5 flex items-center justify-center sm:justify-start gap-1.5 text-[11px] sm:text-[13px] text-online sm:text-fg-muted min-w-0 whitespace-nowrap">
+          <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-online flex-shrink-0" aria-hidden="true" />
+          {joinedAt !== null && <RoomTimer since={joinedAt} />}
+          {q && <span className={`sm:hidden ${q.tone}`}>· {q.label} kapcsolat</span>}
+          <span className={`truncate ${q ? 'hidden sm:inline' : ''}`}>
+            {joinedAt !== null && '· '}{participantCount}{channel?.userLimit ? `/${channel.userLimit}` : ''} résztvevő
           </span>
           {sharerCount > 0 && (
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-bold hidden md:flex items-center gap-1 flex-shrink-0" style={{ background: 'rgba(233, 75, 100, 0.15)', color: '#E94B64', border: '1px solid rgba(233, 75, 100, 0.3)' }}>
-              <Tv className="w-3 h-3 animate-pulse" />
-              Közvetítés ({sharerCount})
+            <span className="hidden sm:inline-flex items-center gap-1 text-danger font-semibold flex-shrink-0">
+              · <Tv className="w-3 h-3" /> Közvetítés ({sharerCount})
             </span>
           )}
         </div>
-
-        <button
-          onClick={onClose}
-          title="Vissza a csevegéshez (Hangkapcsolat megmarad)"
-          className="flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all flex-shrink-0 sm:hidden"
-          style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' }}
-        >
-          <Minimize2 className="w-3.5 h-3.5" />
-          <span>Csevegés</span>
-        </button>
       </div>
 
-      <div className="flex items-center gap-1 p-1 rounded-xl overflow-x-auto min-w-0 max-w-full scrollbar-none flex-nowrap" style={{ background: '#151832', border: '1px solid rgba(125, 105, 255, 0.12)' }}>
-        <button
-          onClick={() => onChangeView('stage')}
-          className="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all flex-shrink-0 whitespace-nowrap"
-          style={{ background: stageActive ? '#1B2040' : 'transparent', color: stageActive ? '#F4F3FF' : idleColor }}
+      {q && (
+        <span
+          className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold text-fg bg-surface-1/55 border border-white/[0.08] backdrop-blur-xl flex-shrink-0"
+          title="A legutóbbi sebességteszted alapján"
         >
-          <LayoutGrid className="w-3.5 h-3.5" />
-          <span>Szoba</span>
-        </button>
-
-        <ModeTab
-          active={subView === 'game'}
-          live={gameActive}
-          activeBg="linear-gradient(135deg, #536CFF, #7655F5)"
-          liveBg="rgba(83, 108, 255, 0.15)"
-          liveColor="#536CFF"
-          liveBorder="rgba(83, 108, 255, 0.3)"
-          onClick={() => onChangeView('game')}
-        >
-          <Gamepad2 className="w-3.5 h-3.5" style={{ color: subView === 'game' ? 'white' : '#536CFF' }} />
-          <span>Játékok</span>
-          {gameActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'browser'}
-          live={browserActive}
-          activeBg="linear-gradient(135deg, #536CFF, #7655F5)"
-          liveBg="rgba(83, 108, 255, 0.15)"
-          liveColor="#536CFF"
-          liveBorder="rgba(83, 108, 255, 0.3)"
-          onClick={() => onChangeView('browser')}
-        >
-          <Globe className="w-3.5 h-3.5" style={{ color: subView === 'browser' ? 'white' : '#536CFF' }} />
-          <span>Böngésző</span>
-          {browserActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab active={subView === 'whiteboard'} activeBg="#7655F5" onClick={() => onChangeView('whiteboard')}>
-          <Paintbrush className="w-3.5 h-3.5" style={{ color: subView === 'whiteboard' ? 'white' : '#F5B041' }} />
-          <span>Közös Paint</span>
-          {whiteboardCount > 0 && (
-            <span className="text-white text-[10px] px-1.5 rounded-full font-bold" style={{ background: '#28C997' }}>
-              {whiteboardCount}
-            </span>
-          )}
-        </ModeTab>
-
-        <ModeTab active={subView === 'code'} activeBg="#7655F5" onClick={() => onChangeView('code')}>
-          <Code2 className="w-3.5 h-3.5" style={{ color: subView === 'code' ? 'white' : '#28C997' }} />
-          <span>Kód Editor</span>
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'casino'}
-          live={casinoActive}
-          activeBg="linear-gradient(135deg, #F5B041, #d4922a)"
-          liveBg="rgba(245, 176, 65, 0.15)"
-          liveColor="#F5B041"
-          liveBorder="rgba(245, 176, 65, 0.3)"
-          onClick={() => onChangeView('casino')}
-        >
-          <span className="text-xs">🎰</span>
-          <span>3D Kaszinó</span>
-          {casinoActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'watch'}
-          live={watchActive}
-          activeBg="linear-gradient(135deg, #E94B64, #c93a52)"
-          liveBg="rgba(233, 75, 100, 0.15)"
-          liveColor="#E94B64"
-          liveBorder="rgba(233, 75, 100, 0.3)"
-          onClick={() => onChangeView('watch')}
-        >
-          <span className="text-xs">🔴</span>
-          <span>YouTube</span>
-          {watchActive && <span className="w-2 h-2 rounded-full animate-ping" style={{ background: '#E94B64' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'chess'}
-          live={chessActive}
-          activeBg="linear-gradient(135deg, #7655F5, #536CFF)"
-          liveBg="rgba(118, 85, 245, 0.15)"
-          liveColor="#7655F5"
-          liveBorder="rgba(118, 85, 245, 0.3)"
-          onClick={() => onChangeView('chess')}
-        >
-          <span className="text-xs">♟️</span>
-          <span>Sakk</span>
-          {chessActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'empire'}
-          live={empireActive}
-          activeBg="linear-gradient(135deg, #7655F5, #536CFF)"
-          liveBg="rgba(40, 201, 151, 0.15)"
-          liveColor="#28C997"
-          liveBorder="rgba(40, 201, 151, 0.3)"
-          onClick={() => onChangeView('empire')}
-        >
-          <span className="text-xs">⚔️</span>
-          <span>MiskolcEmpire</span>
-          {empireActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'phobia'}
-          live={phobiaActive}
-          activeBg="linear-gradient(135deg, #7655F5, #536CFF)"
-          liveBg="rgba(245, 176, 65, 0.15)"
-          liveColor="#F5B041"
-          liveBorder="rgba(245, 176, 65, 0.3)"
-          onClick={() => onChangeView('phobia')}
-        >
-          <span className="text-xs">🔦</span>
-          <span>MiskolcPhobia</span>
-          {phobiaActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-
-        <ModeTab
-          active={subView === 'sweepers'}
-          live={sweepersActive}
-          activeBg="linear-gradient(135deg, #7655F5, #536CFF)"
-          liveBg="rgba(40, 201, 151, 0.15)"
-          liveColor="#28C997"
-          liveBorder="rgba(40, 201, 151, 0.3)"
-          onClick={() => onChangeView('sweepers')}
-        >
-          <span className="text-xs">🧹</span>
-          <span>MiskolcSweepers</span>
-          {sweepersActive && <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: '#28C997' }}></span>}
-        </ModeTab>
-      </div>
-
-      <button
-        onClick={onClose}
-        title="Vissza a csevegéshez (Hangkapcsolat megmarad)"
-        className="hidden sm:flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-xs font-semibold transition-all flex-shrink-0"
-        style={{ background: '#1B2040', color: '#F4F3FF', border: '1px solid rgba(125, 105, 255, 0.2)' }}
-        onMouseOver={(e) => (e.currentTarget.style.background = '#242b50')}
-        onMouseOut={(e) => (e.currentTarget.style.background = '#1B2040')}
-      >
-        <Minimize2 className="w-3.5 h-3.5" />
+          <q.Icon className={`w-4 h-4 ${q.tone}`} />
+          {q.label} · {ping} ms
+        </span>
+      )}
+      {onToggleFullscreen && (
+        <IconButton label="Teljes képernyő" onClick={onToggleFullscreen} className="flex-shrink-0">
+          <Maximize className="w-4 h-4" />
+        </IconButton>
+      )}
+      <ActivitiesMenu items={items} subView={subView} onSelect={select} />
+      <Button kind="glass" onClick={onClose} title="Vissza a csevegéshez (Hangkapcsolat megmarad)" className="hidden sm:inline-flex flex-shrink-0">
+        <Minimize2 className="w-4 h-4" />
         <span>Csevegés nézet</span>
-      </button>
+      </Button>
+      {onOpenMobileSidebar && (
+        <IconButton label="Csatornák megnyitása" onClick={onOpenMobileSidebar} className="md:hidden flex-shrink-0">
+          <Menu className="w-5 h-5" />
+        </IconButton>
+      )}
     </div>
   );
 }

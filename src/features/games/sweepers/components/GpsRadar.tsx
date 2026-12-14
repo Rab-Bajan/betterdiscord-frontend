@@ -49,7 +49,8 @@ function drawPin(g: CanvasRenderingContext2D, x: number, y: number, color: strin
   g.stroke();
 }
 
-export function paintRadar(g: CanvasRenderingContext2D, radar: SweepersRadar, size: number, rangeM: number, headingUp: boolean): void {
+/** `self` false leaves out the own pin (the fleet tablet's fixed map draws it at the real position). */
+export function paintRadar(g: CanvasRenderingContext2D, radar: SweepersRadar, size: number, rangeM: number, headingUp: boolean, self = true): void {
   const r = size / 2;
   const view: RadarView = { cx: radar.x, cz: radar.z, yaw: radar.yaw, rangeM, radiusPx: r, headingUp };
   g.clearRect(0, 0, size, size);
@@ -117,8 +118,10 @@ export function paintRadar(g: CanvasRenderingContext2D, radar: SweepersRadar, si
     g.restore();
   }
 
-  drawCone(g, 0, 0, radarAngle(view, radar.yaw), 26, hex6(radar.selfColor));
-  drawPin(g, 0, 0, hex6(radar.selfColor), true);
+  if (self) {
+    drawCone(g, 0, 0, radarAngle(view, radar.yaw), 26, hex6(radar.selfColor));
+    drawPin(g, 0, 0, hex6(radar.selfColor), true);
+  }
 
   // north marker on the rim
   const north = projectToRadar(view, radar.x, radar.z - rangeM);

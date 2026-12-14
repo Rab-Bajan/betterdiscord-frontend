@@ -1,0 +1,203 @@
+/* Theme tokens (Figma "Better Discord — Redesign", Foundations + Themes pages).
+ * RGB channels so Tailwind and inline styles can add alpha: rgb(var(--accent-blue) / 0.2).
+ * Theme ids must match THEMES in src/features/settings/lib/themeStore.ts. */
+:root, [data-theme="abyss"] {
+  --bg-void: 3 7 18;
+  --bg-base: 6 13 31;
+  --surface-1: 10 21 48;
+  --surface-2: 15 30 66;
+  --surface-3: 22 42 90;
+  --border-subtle: 28 47 99;
+  --border-glow: 77 139 255;
+  --accent-blue: 61 123 255;
+  --accent-cyan: 34 211 238;
+  --accent-indigo: 99 102 241;
+  --accent-ice: 165 200 255;
+  --text-primary: 234 242 255;
+  --text-muted: 139 163 207;
+  --text-faint: 86 112 159;
+  --status-online: 46 230 166;
+  --status-danger: 255 77 109;
+  --status-warn: 255 194 75;
+  --on-accent: 255 255 255;
+}
+[data-theme="sunset"] {
+  --bg-void: 18 7 18;
+  --bg-base: 26 11 23;
+  --surface-1: 36 16 36;
+  --surface-2: 51 22 48;
+  --surface-3: 69 32 63;
+  --border-subtle: 74 36 67;
+  --border-glow: 255 138 91;
+  --accent-blue: 255 122 69;
+  --accent-cyan: 255 181 71;
+  --accent-indigo: 224 69 123;
+  --accent-ice: 255 211 176;
+  --text-primary: 255 241 232;
+  --text-muted: 211 166 160;
+  --text-faint: 142 100 112;
+  --status-online: 74 222 128;
+  --status-danger: 255 77 109;
+  --status-warn: 255 194 75;
+  --on-accent: 255 255 255;
+}
+[data-theme="liquid-glass"] {
+  --bg-void: 11 15 23;
+  --bg-base: 17 23 35;
+  --surface-1: 26 34 51;
+  --surface-2: 35 45 66;
+  --surface-3: 46 58 85;
+  --border-subtle: 58 72 102;
+  --border-glow: 224 242 255;
+  --accent-blue: 154 219 255;
+  --accent-cyan: 233 213 255;
+  --accent-indigo: 180 198 255;
+  --accent-ice: 255 255 255;
+  --text-primary: 248 251 255;
+  --text-muted: 183 195 217;
+  --text-faint: 122 135 159;
+  --status-online: 124 245 200;
+  --status-danger: 255 122 144;
+  --status-warn: 255 216 138;
+  --on-accent: 11 15 23;
+}
+[data-theme="aurora"] {
+  --bg-void: 4 17 15;
+  --bg-base: 6 24 21;
+  --surface-1: 10 34 30;
+  --surface-2: 15 47 42;
+  --surface-3: 21 62 55;
+  --border-subtle: 27 74 66;
+  --border-glow: 52 245 197;
+  --accent-blue: 16 185 129;
+  --accent-cyan: 52 245 197;
+  --accent-indigo: 139 92 246;
+  --accent-ice: 167 243 208;
+  --text-primary: 236 253 245;
+  --text-muted: 140 197 181;
+  --text-faint: 79 127 115;
+  --status-online: 52 245 197;
+  --status-danger: 251 113 133;
+  --status-warn: 250 204 21;
+  --on-accent: 255 255 255;
+}
+[data-theme="neon-tokyo"] {
+  --bg-void: 10 4 20;
+  --bg-base: 16 7 31;
+  --surface-1: 24 11 46;
+  --surface-2: 34 16 63;
+  --surface-3: 46 23 84;
+  --border-subtle: 58 29 102;
+  --border-glow: 255 43 214;
+  --accent-blue: 255 43 214;
+  --accent-cyan: 0 240 255;
+  --accent-indigo: 124 58 237;
+  --accent-ice: 245 184 255;
+  --text-primary: 251 240 255;
+  --text-muted: 183 154 214;
+  --text-faint: 110 86 144;
+  --status-online: 0 255 163;
+  --status-danger: 255 56 100;
+  --status-warn: 255 225 77;
+  --on-accent: 255 255 255;
+}
+[data-theme="ember"] {
+  --bg-void: 18 6 5;
+  --bg-base: 26 10 8;
+  --surface-1: 36 16 12;
+  --surface-2: 51 22 17;
+  --surface-3: 70 31 23;
+  --border-subtle: 82 37 27;
+  --border-glow: 255 90 54;
+  --accent-blue: 255 77 46;
+  --accent-cyan: 255 159 28;
+  --accent-indigo: 194 24 91;
+  --accent-ice: 255 201 176;
+  --text-primary: 255 243 238;
+  --text-muted: 209 161 150;
+  --text-faint: 138 93 83;
+  --status-online: 74 222 128;
+  --status-danger: 255 46 76;
+  --status-warn: 255 176 32;
+  --on-accent: 255 255 255;
+}
+[data-theme="forest"] {
+  --bg-void: 7 13 8;
+  --bg-base: 11 20 12;
+  --surface-1: 17 29 18;
+  --surface-2: 23 41 26;
+  --surface-3: 31 55 35;
+  --border-subtle: 38 68 43;
+  --border-glow: 123 211 137;
+  --accent-blue: 76 175 80;
+  --accent-cyan: 163 230 53;
+  --accent-indigo: 45 212 191;
+  --accent-ice: 217 249 157;
+  --text-primary: 240 253 244;
+  --text-muted: 155 184 160;
+  --text-faint: 93 122 99;
+  --status-online: 163 230 53;
+  --status-danger: 248 113 113;
+  --status-warn: 251 191 36;
+  --on-accent: 255 255 255;
+}
+[data-theme="royal"] {
+  --bg-void: 11 6 20;
+  --bg-base: 17 10 31;
+  --surface-1: 26 16 48;
+  --surface-2: 36 22 66;
+  --surface-3: 48 30 87;
+  --border-subtle: 58 37 102;
+  --border-glow: 167 139 250;
+  --accent-blue: 139 92 246;
+  --accent-cyan: 245 196 81;
+  --accent-indigo: 109 40 217;
+  --accent-ice: 221 214 254;
+  --text-primary: 245 243 255;
+  --text-muted: 169 155 209;
+  --text-faint: 103 89 143;
+  --status-online: 52 211 153;
+  --status-danger: 244 63 94;
+  --status-warn: 245 196 81;
+  --on-accent: 255 255 255;
+}
+[data-theme="sakura"] {
+  --bg-void: 18 10 15;
+  --bg-base: 26 15 22;
+  --surface-1: 36 21 31;
+  --surface-2: 48 28 42;
+  --surface-3: 63 37 55;
+  --border-subtle: 74 44 65;
+  --border-glow: 255 158 199;
+  --accent-blue: 255 111 174;
+  --accent-cyan: 255 179 209;
+  --accent-indigo: 192 132 252;
+  --accent-ice: 255 228 240;
+  --text-primary: 255 245 250;
+  --text-muted: 212 169 190;
+  --text-faint: 140 101 121;
+  --status-online: 110 231 183;
+  --status-danger: 251 113 133;
+  --status-warn: 252 211 77;
+  --on-accent: 255 255 255;
+}
+[data-theme="deep-space"] {
+  --bg-void: 2 3 10;
+  --bg-base: 5 7 26;
+  --surface-1: 10 13 38;
+  --surface-2: 16 20 53;
+  --surface-3: 24 29 72;
+  --border-subtle: 34 40 88;
+  --border-glow: 125 211 252;
+  --accent-blue: 99 102 241;
+  --accent-cyan: 125 211 252;
+  --accent-indigo: 236 72 153;
+  --accent-ice: 199 210 254;
+  --text-primary: 238 242 255;
+  --text-muted: 156 163 217;
+  --text-faint: 91 97 145;
+  --status-online: 52 211 153;
+  --status-danger: 244 63 94;
+  --status-warn: 251 191 36;
+  --on-accent: 255 255 255;
+}

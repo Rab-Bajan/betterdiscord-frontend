@@ -29,7 +29,7 @@ export default function SettingsPanel({ quality, onQuality, voiceMode, onVoiceMo
     return () => window.removeEventListener('keydown', handler);
   }, [waiting, binds]);
   const toggleSound = () => { const next = !sound; setSound(next); try { localStorage.setItem(SOUND_KEY, next ? 'on' : 'off'); } catch { /* csak kényelmi beállítás */ } };
-  const select = { background: '#1B2040', color: '#F4F3FF' };
+  const select = { background: 'rgb(var(--surface-2))', color: 'rgb(var(--text-primary))' };
   return (
     <div className="space-y-3">
       <Card title="Grafika és hang">

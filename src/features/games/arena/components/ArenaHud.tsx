@@ -19,7 +19,7 @@ function ModeHud({ hud, info }: { hud: HudState; info: MatchInfo }) {
     return (
       <div className="absolute top-14 left-1/2 -translate-x-1/2 w-96 max-w-[90%] p-2 rounded-xl" style={bg}>
         <div className="flex justify-between text-xs font-extrabold mb-1"><span>{m.boss}</span><span>{m.phase}. fázis</span></div>
-        <div className="h-3 rounded-full overflow-hidden" style={{ background: '#1B2040' }}><div className="h-full" style={{ width: `${ratio}%`, background: '#E94B64' }} /></div>
+        <div className="h-3 rounded-full overflow-hidden" style={{ background: 'rgb(var(--surface-2))' }}><div className="h-full" style={{ width: `${ratio}%`, background: 'rgb(var(--status-danger))' }} /></div>
       </div>
     );
   }
@@ -35,7 +35,7 @@ function ModeHud({ hud, info }: { hud: HudState; info: MatchInfo }) {
         {(m.startIn ?? 0) > 0 && <div className="absolute inset-0 flex items-center justify-center text-7xl font-black">{m.startIn}</div>}
         <div className="absolute bottom-16 right-3 p-2 rounded-xl w-44 max-w-[50%] text-xs font-bold" style={bg}>
           <div>{Math.round(hud.speed * 3.6)} km/h</div>
-          <div className="h-2 rounded-full mt-1 overflow-hidden" style={{ background: '#1B2040' }}><div className="h-full" style={{ width: `${hud.nitro}%`, background: '#22d3ee' }} /></div>
+          <div className="h-2 rounded-full mt-1 overflow-hidden" style={{ background: 'rgb(var(--surface-2))' }}><div className="h-full" style={{ width: `${hud.nitro}%`, background: '#22d3ee' }} /></div>
           <div className="mt-1">Tárgy: {ITEM_NAMES[hud.item] || 'nincs'}</div>
         </div>
       </>
@@ -62,7 +62,7 @@ export default function ArenaHud({ hud, info, speaking }: ArenaHudProps) {
 
       <div className="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-3 px-4 py-1.5 rounded-xl font-extrabold" style={{ background: 'rgba(9,10,24,0.72)' }}>
         {!isRace && scoreEntries.slice(0, 1).map(([k, v]) => <span key={k} className="text-xl" style={{ color: teamColor(k) }}>{v}</span>)}
-        <span className="text-xs font-mono" style={{ color: '#F4F3FF' }}>{mmss(hud.timeLeft)}</span>
+        <span className="text-xs font-mono" style={{ color: 'rgb(var(--text-primary))' }}>{mmss(hud.timeLeft)}</span>
         {!isRace && scoreEntries.slice(1, 2).map(([k, v]) => <span key={k} className="text-xl" style={{ color: teamColor(k) }}>{v}</span>)}
       </div>
 
@@ -78,11 +78,11 @@ export default function ArenaHud({ hud, info, speaking }: ArenaHudProps) {
         ))}
       </div>
 
-      {speaking.length > 0 && <div className="absolute top-14 right-3 text-xs font-semibold text-right" style={{ color: '#28C997' }}>{speaking.map((n) => <div key={n}>🎙️ {n}</div>)}</div>}
+      {speaking.length > 0 && <div className="absolute top-14 right-3 text-xs font-semibold text-right" style={{ color: 'rgb(var(--status-online))' }}>{speaking.map((n) => <div key={n}>🎙️ {n}</div>)}</div>}
 
       {!isRace && !hud.spectating && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-          <div className="w-1.5 h-1.5 rounded-full" style={{ background: hud.hitMarker ? '#E94B64' : '#ffffff', boxShadow: '0 0 3px #000', transform: hud.hitMarker ? 'scale(2)' : undefined }} />
+          <div className="w-1.5 h-1.5 rounded-full" style={{ background: hud.hitMarker ? 'rgb(var(--status-danger))' : '#ffffff', boxShadow: '0 0 3px #000', transform: hud.hitMarker ? 'scale(2)' : undefined }} />
         </div>
       )}
 
@@ -93,13 +93,13 @@ export default function ArenaHud({ hud, info, speaking }: ArenaHudProps) {
               <span>{character.name}</span>
               <span>{hud.hp} / {hud.maxHp}</span>
             </div>
-            <div className="h-2.5 rounded-full overflow-hidden" style={{ background: '#1B2040' }}>
-              <div className="h-full" style={{ width: `${hpPct}%`, background: hpPct > 35 ? '#28C997' : '#E94B64' }} />
+            <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--surface-2))' }}>
+              <div className="h-full" style={{ width: `${hpPct}%`, background: hpPct > 35 ? 'rgb(var(--status-online))' : 'rgb(var(--status-danger))' }} />
             </div>
           </div>
           <div className="absolute bottom-3 right-3 px-3 py-2 rounded-xl text-xs font-bold text-center" style={{ background: 'rgba(9,10,24,0.72)', opacity: hud.abilityCooldown > 0 ? 0.65 : 1 }}>
             <div>[Q] {ability.name}</div>
-            <div style={{ color: hud.abilityCooldown > 0 ? '#999BBE' : '#28C997' }}>{hud.abilityCooldown > 0 ? `${hud.abilityCooldown.toFixed(1)} mp` : 'Kész'}</div>
+            <div style={{ color: hud.abilityCooldown > 0 ? 'rgb(var(--text-muted))' : 'rgb(var(--status-online))' }}>{hud.abilityCooldown > 0 ? `${hud.abilityCooldown.toFixed(1)} mp` : 'Kész'}</div>
           </div>
         </>
       )}

@@ -19,12 +19,12 @@ export default function ChessPlayerCard({ player, colorName, isTurn, pieceIcon, 
       <div className="flex items-center justify-between w-full">
         <div className="flex items-center gap-2">
           <span className="text-lg opacity-40">{pieceIcon}</span>
-          <span className="text-xs text-[#999BBE] italic">{colorName} játékos nincs</span>
+          <span className="text-xs text-fg-muted italic">{colorName} játékos nincs</span>
         </div>
         {canJoin && (
           <button
             onClick={onJoin}
-            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-[#7655F5] hover:brightness-110 text-white transition-all shadow cursor-pointer"
+            className="px-2.5 py-1 rounded-lg text-xs font-bold bg-accent-blue hover:brightness-110 text-on-accent transition-all shadow cursor-pointer"
           >
             Beszállás
           </button>
@@ -39,21 +39,21 @@ export default function ChessPlayerCard({ player, colorName, isTurn, pieceIcon, 
         <div className="relative flex-shrink-0">
           <Avatar user={player} size="sm" speaking={isTurn} />
           {isTurn && (
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-[#28C997] rounded-full border-2 border-[#151832] animate-ping" />
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-online rounded-full border-2 border-surface-1 animate-ping" />
           )}
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-[#F4F3FF] truncate max-w-[120px] sm:max-w-[160px]">
+            <span className="text-xs font-bold text-fg truncate max-w-[120px] sm:max-w-[160px]">
               {player.username}
             </span>
             {isMe && (
-              <span className="text-[9px] px-1 py-0.2 rounded bg-[#7655F5]/30 text-[#7655F5] font-bold">
+              <span className="text-[9px] px-1 py-0.2 rounded bg-accent-blue/30 text-accent-blue font-bold">
                 Te
               </span>
             )}
           </div>
-          <span className="text-[10px] text-[#999BBE]">
+          <span className="text-[10px] text-fg-muted">
             {colorName} {isTurn && '• Lépésre vár'}
           </span>
         </div>

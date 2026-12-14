@@ -14,6 +14,8 @@ import { DEFAULT_PERSONAL, parseDebrisInit, parsePersonalState, type DebrisInit,
 import { parseLogisticsInit, type LogisticsInit } from './logisticsTypes';
 import { parseEconomyInit, type EconomyInit } from './economyTypes';
 import { parseVehicleList, type Vehicle } from './vehicleTypes';
+import { parseRobotInit, type RobotInit } from './robotTypes';
+import { DEFAULT_SECURITY, parseCleared, parseSecurity, type RoomSecurity } from './coopTypes';
 
 /** Index order is protocol: `stateIdx` in tick_sync is an index into this list. */
 export const PLAYER_ANIM_STATES = [
@@ -107,6 +109,11 @@ export interface InitState {
   readonly economy: EconomyInit | null;
   /** Phase F vehicles; empty on a server without them. */
   readonly vehicles: readonly Vehicle[];
+  /** Phase G robots and upgrade bits; empty on a server without them. */
+  readonly robots: RobotInit;
+  /** Phase I host / permissions (open defaults on a server without them) and the celebrated-district bits. */
+  readonly security: RoomSecurity;
+  readonly cleared: number;
 }
 
 /** One decoded `p` entry of tick_sync (metres / radians). */
@@ -179,7 +186,7 @@ const numberOr = (value: unknown, fallback: number): number => (isFiniteNumber(v
 /** `miskolc:init_state`; null when the core fields are missing. Malformed list entries are dropped. */
 export function parseInitState(value: unknown): InitState | null {
   if (!isRecord(value)) return null;
-  const { roomId, selfId, tickRate, serverTime, players, hexes, teamFunds, personal, layout, unlockedDistricts, lifetimeEarned, clock, weather, debris, logistics, economy, vehicles } = value;
+  const { roomId, selfId, tickRate, serverTime, players, hexes, teamFunds, personal, layout, unlockedDistricts, lifetimeEarned, clock, weather, debris, logistics, economy, vehicles, robots, security, cleared } = value;
   if (!isString(roomId) || !isInt(selfId) || !isFiniteNumber(serverTime)) return null;
   if (!Array.isArray(players) || !Array.isArray(hexes)) return null;
   return {
@@ -199,7 +206,10 @@ export function parseInitState(value: unknown): InitState | null {
     debris: parseDebrisInit(debris),
     logistics: parseLogisticsInit(logistics),
     economy: parseEconomyInit(economy),
-    vehicles: parseVehicleList(vehicles)
+    vehicles: parseVehicleList(vehicles),
+    robots: parseRobotInit(robots),
+    security: parseSecurity(security) ?? DEFAULT_SECURITY,
+    cleared: parseCleared(cleared)
   };
 }
 
@@ -267,4 +277,19 @@ export function ackFor(tick: TickSync, selfId: number): number | null {
 /** `miskolc:kicked` `{ reason }` (e.g. 'displaced': the same account joined from another tab). */
 export function parseKicked(value: unknown): { readonly reason: string } | null {
   return isRecord(value) && isString(value.reason) ? { reason: value.reason } : null;
+}
+
+/** `miskolc:voice_shout` broadcast (H.8b): the shouter's short id, the line 0..7 and the server pose (m). */
+export interface VoiceShout {
+  readonly id: number;
+  readonly line: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+export function parseVoiceShout(value: unknown): VoiceShout | null {
+  if (!isRecord(value)) return null;
+  const { id, line, x, z } = value;
+  if (!isInt(id) || !isInt(line) || line < 0 || line > 7 || !isFiniteNumber(x) || !isFiniteNumber(z)) return null;
+  return { id, line, x, z };
 }
