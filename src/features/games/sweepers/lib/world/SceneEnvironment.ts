@@ -41,7 +41,8 @@ export function nextWeatherBlend(current: WeatherBlend, kind: WeatherKind): Weat
 export const WEATHER_SKY: Readonly<Record<WeatherKind, { cover: number; tint: number }>> = {
   clear: { cover: 0.4, tint: 0xffffff },
   smog: { cover: 0.72, tint: 0xb3a58c },
-  drizzle: { cover: 0.97, tint: 0xa3abb5 }
+  drizzle: { cover: 0.97, tint: 0xa3abb5 },
+  snow: { cover: 0.92, tint: 0xccd3db }
 };
 
 const fogFrom = new THREE.Color();
