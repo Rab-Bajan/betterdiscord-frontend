@@ -15,6 +15,9 @@ import { RobotRenderer } from '../../../../../src/features/games/sweepers/lib/ro
 import { ROBOT_TYPES } from '../../../../../src/features/games/sweepers/lib/robots/tables';
 import { DebrisWorld } from '../../../../../src/features/games/sweepers/lib/debris/DebrisWorld';
 import { MAX_DEBRIS_INSTANCES } from '../../../../../src/features/games/sweepers/lib/debris/DebrisRenderer';
+import { LIFE_COUNTS } from '../../../../../src/features/games/sweepers/lib/world/ambient/traffic';
+import { busGeometry, carGeometry, pedGeometry, tramGeometry } from '../../../../../src/features/games/sweepers/lib/world/ambient/lifeModels';
+import { Grass, MAX_TUFTS } from '../../../../../src/features/games/sweepers/lib/world/ambient/grass';
 import { realInit } from './fixtures';
 import { lowShaderHash } from './lowShaderProbe';
 
@@ -158,7 +161,9 @@ describe('realism detail (Phase 2, high/ultra)', () => {
     const kinds = [...debris.renderer.meshes.values()];
     const debrisTris = Math.round((kinds.reduce((s, m) => s + tris(m.geometry), 0) / kinds.length) * MAX_DEBRIS_INSTANCES);
     expect(kinds.every((m) => !m.castShadow)).toBe(true);
-    const dynamic = vehicleTris + robotTris + avatarTris + debrisTris;
+    // every car, bus, tram and walker, and a full disc of grass (none cast shadows)
+    const lifeTris = tris(carGeometry()) * LIFE_COUNTS.full.car + tris(busGeometry()) * LIFE_COUNTS.full.bus + tris(tramGeometry()) * LIFE_COUNTS.full.tram + tris(pedGeometry()) * LIFE_COUNTS.full.ped + tris(new Grass(init.layout, () => 0).mesh.geometry) * MAX_TUFTS;
+    const dynamic = vehicleTris + robotTris + avatarTris + debrisTris + lifeTris;
     let worst = 0;
     const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 900);
     const spots = [...init.layout.buildings.map((b) => [b.x, b.z] as const), [0, 0] as const];
@@ -177,7 +182,7 @@ describe('realism detail (Phase 2, high/ultra)', () => {
       }
     }
     const total = worst + dynamic;
-    console.info(`high worst case: world ${worst}, vehicles ${vehicleTris}, robots ${robotTris}, avatars ${avatarTris}, debris ${debrisTris} (${kinds.map((m) => `${m.name}:${tris(m.geometry)}`).join(" ")}), total ${total}`);
+    console.info(`high worst case: world ${worst}, vehicles ${vehicleTris}, robots ${robotTris}, avatars ${avatarTris}, city life ${lifeTris}, debris ${debrisTris} (${kinds.map((m) => `${m.name}:${tris(m.geometry)}`).join(" ")}), total ${total}`);
     expect(total).toBeLessThanOrEqual(1_500_000);
     world.dispose();
     vehicles.dispose();

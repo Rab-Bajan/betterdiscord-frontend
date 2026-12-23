@@ -8,9 +8,11 @@ export type Tier = 'near' | 'mid' | 'far';
 /** LOD tiers (horizontal distance from the camera, metres). */
 export const LOD_NEAR_M = 25;
 export const LOD_MID_M = 70;
+/** High / ultra keep the real (mid) model this far; past it the fog hides the impostor boxes. */
+export const LOD_MID_DETAIL_M = 280;
 
 /** CityLife's meshes (ambient/CityLife.ts), by object name. */
-export const LIFE_GROUPS = ['life.car', 'life.bus', 'life.tram', 'life.ped', 'life.weather', 'life.cleaning.particles', 'life.cleaning.trail', 'life.props', 'life.signs', 'life.glow'] as const;
+export const LIFE_GROUPS = ['life.car', 'life.bus', 'life.tram', 'life.ped', 'life.weather', 'life.cleaning.particles', 'life.cleaning.trail', 'life.props', 'life.signs', 'life.glow', 'life.grass'] as const;
 
 /** Shadow-casting lights besides the sun (nearest street lamp + depot floodlight), see LightingRig. */
 export const SPOT_SHADOW_LIGHTS = 2;

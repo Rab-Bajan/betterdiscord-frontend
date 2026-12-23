@@ -145,7 +145,12 @@ function vehicleDetail(b: PartsBuilder, type: number, l: number, w: number): voi
   b.add(new THREE.TorusGeometry(0.19, 0.02, 6, 18), 0x1c1c1c, { x: cab.seatX, y: wy, z: wz, rx: -0.45, pbr: 'rubber' });
   b.cyl(0.025, 0.025, 0.45, 0x2a2a2a, { x: cab.seatX, y: wy, z: wz, rx: -Math.PI / 2 - 0.45 }, 8);
   b.box(cab.half * 2 - 0.1, 0.22, 0.3, 0x2a2c30, { y: wy - 0.12, z: cab.front + 0.2, pbr: 'plastic' });
-  for (const dx of [-0.08, 0.08]) b.cyl(0.055, 0.055, 0.01, 0x9a978f, { x: cab.seatX + dx, y: wy - 0.06, z: cab.front + 0.35, rx: Math.PI / 2 - 0.3, pbr: 'glass' }, 12);
+  for (const dx of [-0.07, 0.07]) {
+    // black dials in a thin bezel, with a red needle
+    b.cyl(0.05, 0.05, 0.01, 0x8a8f96, { x: cab.seatX + dx, y: wy - 0.06, z: cab.front + 0.35, rx: Math.PI / 2 - 0.3, pbr: 'steel' }, 12);
+    b.cyl(0.044, 0.044, 0.01, 0x0d0e10, { x: cab.seatX + dx, y: wy - 0.06, z: cab.front + 0.353, rx: Math.PI / 2 - 0.3, pbr: 'plastic' }, 12);
+    b.box(0.005, 0.036, 0.004, 0xd8401f, { x: cab.seatX + dx - 0.01, y: wy - 0.05, z: cab.front + 0.366, rx: -0.3, rz: 0.6, pbr: 'plastic' });
+  }
   if (type === 4) {
     // sweeper brushes: a ring of bristles round each disc
     for (const sx of [-0.7, 0.7]) {

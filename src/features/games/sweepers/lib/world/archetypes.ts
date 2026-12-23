@@ -754,6 +754,21 @@ const sortingShed: Archetype = {
   })]
 };
 
+/** A dented lump: a subdivided ball pushed in and out by a function of position (so shared corners stay closed). */
+function crumpled(radius: number, seed: number): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(radius, 2);
+  const p = g.getAttribute('position');
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).divideScalar(radius);
+    const dent = Math.sin(v.x * 7 + seed) * Math.sin(v.y * 9 + seed * 2.1) + 0.6 * Math.sin(v.z * 15 + seed * 3.7) * Math.sin(v.x * 17);
+    v.multiplyScalar(radius * (1 + 0.16 * dent));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 const scrapPile: Archetype = {
   nominal: { w: 6, d: 6, h: 2.5 },
   far: true,
@@ -765,11 +780,20 @@ const scrapPile: Archetype = {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
       const rad = i === 0 ? 0 : 0.18 + r() * 0.12;
-      b.add(new THREE.IcosahedronGeometry(0.32 - rad * 0.4, 0), shades[i % shades.length] ?? C.rust, {
+      b.add(b.detail ? crumpled(0.32 - rad * 0.4, i) : new THREE.IcosahedronGeometry(0.32 - rad * 0.4, 0), shades[i % shades.length] ?? C.rust, {
         x: Math.cos(a) * rad, z: Math.sin(a) * rad, y: 0.25 - rad * 0.5, sy: 1.5 - rad * 2, rx: r() * 3, ry: r() * 3
       });
     }
     for (let i = 0; i < 3; i++) b.box(0.7, 0.03, 0.04, C.darkSteel, { y: 0.4 + i * 0.1, ry: i * 1.1, rz: 0.3 - i * 0.2 });
+    // loose sheets, pipes and offcuts break up the heap's outline
+    if (b.detail) for (let i = 0; i < 26; i++) {
+      const a = r() * Math.PI * 2;
+      const rad = 0.12 + r() * 0.34;
+      const t = { x: Math.cos(a) * rad, z: Math.sin(a) * rad, y: 0.62 - rad * 1.15 + r() * 0.08, rx: r() * 3, ry: r() * 3, rz: r() * 3 };
+      const color = shades[Math.floor(r() * shades.length)] ?? C.rust;
+      if (i % 3 === 0) b.cyl(0.012, 0.012, 0.16 + r() * 0.2, color, t, 6);
+      else b.box(0.06 + r() * 0.12, 0.008, 0.05 + r() * 0.1, color, t);
+    }
     return b;
   })]
 };
@@ -854,8 +878,8 @@ function treeDetail(b: PartsBuilder): PartsBuilder {
   const r = rng(0.3141);
   const greens = [0x8fbf6a, 0xa6cf7a, 0x7fae5a, 0xb5d48a];
   for (const [cx, cy, cz, rad] of clusters) {
-    b.add(new THREE.IcosahedronGeometry(rad * 0.5, 1), 0x2f5226, { x: cx, y: cy, z: cz, sy: 0.85, pbr: 'leaf' });
-    const cards = Math.round(42 * rad);
+    b.add(new THREE.IcosahedronGeometry(rad * 0.36, 0), 0x1f3a18, { x: cx, y: cy, z: cz, sy: 0.85, pbr: 'leaf' });
+    const cards = Math.round(56 * rad);
     for (let k = 0; k < cards; k++) {
       // cards on the cluster's shell, facing outwards-ish with a random twist
       const u = r() * Math.PI * 2;
@@ -865,9 +889,13 @@ function treeDetail(b: PartsBuilder): PartsBuilder {
       const py = cy + Math.cos(v) * d * 0.85;
       const pz = cz + Math.sin(v) * Math.sin(u) * d;
       const size = 0.65 + 0.35 * r();
-      b.add(new THREE.PlaneGeometry(size, size), greens[k % greens.length] ?? 0x8fbf6a, {
-        x: px, y: py, z: pz, ry: u + Math.PI / 2 + (r() - 0.5), rx: (r() - 0.5) * 1.4, rz: r() * Math.PI, uv: ATLAS.leaves, pbr: 'leaf'
-      });
+      const card = new THREE.PlaneGeometry(size, size)
+        .applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler((r() - 0.5) * 1.4, u + Math.PI / 2 + (r() - 0.5), r() * Math.PI)).setPosition(px, py, pz));
+      // every leaf is lit as part of the round crown, not as a flat card
+      const n = new THREE.Vector3(px - cx, py - cy + 0.25 * rad, pz - cz).normalize();
+      const normals = card.getAttribute('normal');
+      for (let i = 0; i < normals.count; i++) normals.setXYZ(i, n.x, n.y, n.z);
+      b.add(card, greens[k % greens.length] ?? 0x8fbf6a, { uv: ATLAS.leaves, pbr: 'leaf' });
     }
   }
   return b;

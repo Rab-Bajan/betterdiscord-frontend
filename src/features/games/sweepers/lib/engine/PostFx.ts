@@ -15,6 +15,8 @@ import { WORLD_UNIFORMS } from '../world/materials';
 /** `toneMapped: false` glow colours are lifted into HDR so they survive ACES and reach the bloom threshold. */
 export const GLOW_GAIN = 2.5;
 export const BLOOM_THRESHOLD = 1;
+/** Extra exposure at full night. */
+export const NIGHT_EXPOSURE_GAIN = 1.1;
 // LightingRig 8 (spot, flood, 6 points) + the driven vehicle's headlight and beacon
 const MAX_LAMPS = 10;
 const SCAN_EVERY_FRAMES = 60;
@@ -212,7 +214,8 @@ class FinalPass extends Pass {
     const u = this.material.uniforms;
     u.tColor!.value = readBuffer.texture;
     u.tDepth!.value = readBuffer.depthTexture;
-    u.toneMappingExposure!.value = renderer.toneMappingExposure;
+    // the eye adapts: without it the graded night is too dark to find the litter in
+    u.toneMappingExposure!.value = renderer.toneMappingExposure * (1 + NIGHT_EXPOSURE_GAIN * WORLD_UNIFORMS.uNight.value);
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.#quad.render(renderer);
   }

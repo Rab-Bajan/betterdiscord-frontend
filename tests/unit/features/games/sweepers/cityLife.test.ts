@@ -7,6 +7,8 @@ import {
   CORRIDOR_HALF_M, LIFE_COUNTS, PED_CLEARANCE_M, PASS_RADIUS_M, STOP_RADIUS_M, TrafficSim, agentPose, buildAgents, buildRoutes, type Point2
 } from '../../../../../src/features/games/sweepers/lib/world/ambient/traffic';
 import { STREET_NAMES } from '../../../../../src/features/games/sweepers/lib/world/ambient/streetNames';
+import { Grass, MAX_TUFTS } from '../../../../../src/features/games/sweepers/lib/world/ambient/grass';
+import { GRID_RADIUS, districtAt, hexDistance, worldToHex } from '../../../../../src/features/games/sweepers/lib/world/hexGrid';
 import { CleaningFx, MAX_FX, MAX_TRAIL } from '../../../../../src/features/games/sweepers/lib/debris/CleaningFx';
 import { WeatherFx } from '../../../../../src/features/games/sweepers/lib/world/WeatherFx';
 import { DRAW_CALL_LIMIT, LIFE_GROUPS, drawBudget, planDraws, worstCaseInput } from '../../../../../src/features/games/sweepers/lib/world/drawPlan';
@@ -121,7 +123,8 @@ describe('city life (lane C)', () => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.Line) names.push(o.name);
         expect(o.castShadow).toBe(false);
       });
-      expect(names.sort()).toEqual([...LIFE_GROUPS].sort());
+      // grass tufts are high / ultra only
+      expect(names.sort()).toEqual(LIFE_GROUPS.filter((n) => q === 'high' || n !== 'life.grass').sort());
       life.update(T0 * 1000, 1 / 60, new THREE.Vector3(), blend('snow'), []);
       expect(life.root.getObjectByName('life.weather')?.visible).toBe(true);
       life.dispose();
@@ -132,6 +135,38 @@ describe('city life (lane C)', () => {
     const budget = drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS);
     expect(LIFE_GROUPS.length).toBeLessThanOrEqual(12);
     expect(budget.total).toBeLessThanOrEqual(DRAW_CALL_LIMIT);
+  });
+
+  it('grass grows only on green ground, never on a road or in a building, and refills within its cap', () => {
+    beginQualitySession('high');
+    const { layout } = realInit();
+    const grass = new Grass(layout, () => 0);
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    let total = 0;
+    for (const road of layout.roads) {
+      const [x, z] = road.points[0]!;
+      grass.update(x, z);
+      expect(grass.mesh.count).toBeLessThanOrEqual(MAX_TUFTS);
+      total += grass.mesh.count;
+      for (let i = 0; i < grass.mesh.count; i++) {
+        grass.mesh.getMatrixAt(i, m);
+        at.setFromMatrixPosition(m);
+        // the mask is a 1 m raster: its cell centre decides
+        const cx = Math.floor(at.x) + 0.5;
+        const cz = Math.floor(at.z) + 0.5;
+        expect(hexDistance(worldToHex(cx, cz), { q: 0, r: 0 }) > GRID_RADIUS || [1, 5].includes(districtAt(cx, cz))).toBe(true);
+        for (let k = 1; k < road.points.length; k++) {
+          const [ax, az] = road.points[k - 1]!;
+          const [bx, bz] = road.points[k]!;
+          const l2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
+          const t = Math.min(1, Math.max(0, ((at.x - ax) * (bx - ax) + (at.z - az) * (bz - az)) / l2));
+          if (Math.hypot(at.x - ax - (bx - ax) * t, at.z - az - (bz - az) * t) < road.width / 2) throw new Error(`tuft on road at ${at.x},${at.z}`);
+        }
+      }
+    }
+    expect(total).toBeGreaterThan(1000);
+    grass.dispose();
   });
 
   it('low keeps the old rain material; medium+ gets the fading streak variant', () => {

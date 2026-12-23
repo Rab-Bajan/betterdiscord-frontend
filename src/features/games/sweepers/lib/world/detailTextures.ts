@@ -8,14 +8,14 @@ import { AssetCache } from '../engine/AssetCache';
 import { sessionQuality } from '../engine/quality';
 
 /** Texture layers, in array order. The pbr attribute's z carries `wear + LAYER_CODE` in detail builds. */
-export const DETAIL_LAYERS = ['brick', 'concrete', 'asphalt', 'rust', 'galvanised'] as const;
+export const DETAIL_LAYERS = ['brick', 'concrete', 'asphalt', 'rust', 'galvanised', 'gravel', 'grass'] as const;
 export type DetailLayer = (typeof DETAIL_LAYERS)[number];
 /** Code written into floor(pbr.z): 0 = untextured, layer index + 1 otherwise. */
 export const layerCode = (layer: DetailLayer): number => DETAIL_LAYERS.indexOf(layer) + 1;
 /** Metres one repeat of each layer covers (shader divides world coordinates by it). */
-export const LAYER_TILE_M: Readonly<Record<DetailLayer, number>> = { brick: 1, concrete: 2, asphalt: 1.5, rust: 1.2, galvanised: 0.6 };
+export const LAYER_TILE_M: Readonly<Record<DetailLayer, number>> = { brick: 1, concrete: 2, asphalt: 1.5, rust: 1.2, galvanised: 0.6, gravel: 1.6, grass: 1.3 };
 /** Relief depth of each layer's height channel, metres. */
-export const LAYER_DEPTH_M: Readonly<Record<DetailLayer, number>> = { brick: 0.012, concrete: 0.004, asphalt: 0.006, rust: 0.004, galvanised: 0.0015 };
+export const LAYER_DEPTH_M: Readonly<Record<DetailLayer, number>> = { brick: 0.012, concrete: 0.004, asphalt: 0.006, rust: 0.004, galvanised: 0.0015, gravel: 0.012, grass: 0.02 };
 
 const fract = (x: number): number => x - Math.floor(x);
 const smooth = (a: number, b: number, x: number): number => {
@@ -125,6 +125,22 @@ function texel(layer: DetailLayer, u: number, v: number): [number, number, numbe
       const [d, id] = cells(u, v, 22, 51);
       const albedo = 0.9 + 0.2 * id - 0.05 * smooth(0.3, 0.9, d);
       return [albedo / 2, (0.8 + 0.45 * hash2(Math.floor(id * 1e6), 0, 53)) / 2, 0.5 + 0.2 * id];
+    }
+    case 'gravel': {
+      // trodden earth with pebbles of mixed size
+      const [d, id] = cells(u, v, 40, 71);
+      const size = 0.12 + 0.3 * hash2(Math.floor(id * 1e6), 1, 73);
+      const pebble = id > 0.45 ? 1 - smooth(size * 0.7, size, d) : 0;
+      const soil = 0.72 + 0.45 * fbm(u, v, 12, 75, 4);
+      const albedo = soil * (1 - pebble) + pebble * (0.85 + 0.6 * hash2(Math.floor(id * 1e6), 2, 73));
+      return [albedo / 2, (1 - 0.12 * pebble) / 2, 0.3 + 0.2 * soil + 0.4 * pebble * (1 - d / size)];
+    }
+    case 'grass': {
+      // clumped blades: bright tips over dark gaps
+      const [d, id] = cells(u, v, 44, 81);
+      const blade = 1 - smooth(0.05, 0.6, d);
+      const albedo = (0.5 + 0.75 * blade) * (0.8 + 0.4 * id) * (0.8 + 0.4 * fbm(u, v, 8, 83, 3));
+      return [albedo / 2, 0.5, 0.2 + 0.7 * blade];
     }
   }
 }

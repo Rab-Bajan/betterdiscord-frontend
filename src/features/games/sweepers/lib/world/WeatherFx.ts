@@ -173,8 +173,8 @@ void main() {
     float t = fract(c);
     vec2 j = fract(sin(vec2(floor(c) * 12.9898 + aSeed * 78.233, floor(c) * 39.346 + aSeed * 11.135)) * 43758.5453);
     p = vec3(uCenter.x + (j.x - 0.5) * ${SPLASH_BOX.toFixed(1)}, uGround + 0.06, uCenter.z + (j.y - 0.5) * ${SPLASH_BOX.toFixed(1)});
-    size = 0.12 + 0.3 * t;
-    vAlpha = (1.0 - t) * amount * 0.8;
+    size = 0.05 + 0.16 * t;
+    vAlpha = (1.0 - t) * amount * 0.5;
   } else if (aKind < 1.5) {
     p.y = mod(p.y - uTime * (0.8 + aSeed * 0.6), ${FLAKE_HEIGHT.toFixed(1)});
     p.x += sin(uTime * 0.9 + aSeed * 40.0) * 0.5;
@@ -195,6 +195,8 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = max(1.0, size * uScale / max(0.1, -mv.z));
+  // a flake right at the lens stays a speck instead of a blob
+  if (aKind > 0.5) gl_PointSize = min(gl_PointSize, max(2.0, uScale * 0.014));
   // a ring on the ground is seen flattened at a grazing angle
   vSquash = clamp(abs(normalize(cameraPosition - p).y), 0.18, 1.0);
 }`;

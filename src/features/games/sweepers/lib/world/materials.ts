@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
 import { MASK_HALF_EXTENT } from './cleanMask';
 import { sessionQuality } from '../engine/quality';
-import { DETAIL_LAYERS, LAYER_DEPTH_M, LAYER_TILE_M, decalAtlasTexture, detailLayerSize, detailLayerTexture, layerCode } from './detailTextures';
+import { DETAIL_LAYERS, LAYER_DEPTH_M, LAYER_TILE_M, decalAtlasTexture, detailLayerSize, detailLayerTexture, layerCode, type DetailLayer } from './detailTextures';
 
 function neutralMask(): THREE.DataTexture {
   const tex = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat);
@@ -207,8 +207,8 @@ const GROUND_BASE: Readonly<Record<GroundKind, { color: number; roughness: numbe
  * AsphaltCleaningShader (spec 18): grime, grease and slag noise in world XZ blended over the clean
  * base by the cleanliness mask (1 = clean); drizzle darkens the albedo and lowers the roughness.
  */
-/** Texture layer of each ground kind on high/ultra (terrain and the rail bed stay procedural). */
-const GROUND_LAYER: Readonly<Record<GroundKind, 'asphalt' | 'concrete' | null>> = { terrain: null, road: 'asphalt', sidewalk: 'concrete', path: 'asphalt', rail: null, stairs: 'concrete' };
+/** Texture layer of each ground kind on high/ultra (the terrain blends gravel into grass by its vertex colour). */
+const GROUND_LAYER: Readonly<Record<GroundKind, DetailLayer>> = { terrain: 'gravel', road: 'asphalt', sidewalk: 'concrete', path: 'gravel', rail: 'gravel', stairs: 'concrete' };
 
 export function groundMaterial(kind: GroundKind): THREE.Material {
   const pbr = sessionQuality().pbr;
@@ -261,15 +261,23 @@ vec2 swXZ = vSwWorld.xz;
 float swClean = texture2D(uSweepMask, (swXZ + ${MASK_HALF_EXTENT.toFixed(1)}) / ${(MASK_HALF_EXTENT * 2).toFixed(1)}).r;
 float swGrime = swFbm(swXZ * 0.35);
 float swGreaseN = smoothstep(0.6, 0.78, swFbm(swXZ * 0.11 + 17.0));
-float swSlag = step(0.82, swHash(floor(swXZ * 5.0))) * smoothstep(0.42, 0.7, swFbm(swXZ * 0.7 + 5.0));
+float swSlag = ${pbr ? 'smoothstep(0.6, 0.74, swFbm(swXZ * 4.5 + 2.0)) * 0.7' : 'step(0.82, swHash(floor(swXZ * 5.0)))'} * smoothstep(0.42, 0.7, swFbm(swXZ * 0.7 + 5.0));
 vec3 swDirt = mix(diffuseColor.rgb * vec3(0.95, 0.85, 0.7) + vec3(0.09, 0.075, 0.05), vec3(0.2, 0.16, 0.11), swGrime * 0.85);
 swDirt = mix(swDirt, vec3(0.025, 0.025, 0.03), swGreaseN * 0.85);
-swDirt = mix(swDirt, vec3(0.45, 0.22, 0.09), swSlag);
+swDirt = mix(swDirt, vec3(${pbr ? '0.21, 0.12, 0.06' : '0.45, 0.22, 0.09'}), swSlag);
 float swDirtAmt = clamp((1.0 - swClean) * 1.25 - 0.1 + (swGrime - 0.5) * 0.3, 0.0, 1.0) * ${dirt};
 diffuseColor.rgb = mix(diffuseColor.rgb, swDirt, swDirtAmt);
 diffuseColor.rgb *= 1.0 - 0.35 * uWetness;
 swGrease = swGreaseN * swDirtAmt;${layer ? /* glsl */ `
 swT = texture(uSwDetail, vec3(swXZ / ${glslFloat(LAYER_TILE_M[layer])}, ${glslFloat(layerCode(layer) - 1)}));
+${kind === 'terrain' ? /* glsl */ `
+float swGreen = smoothstep(0.004, 0.03, vColor.g - vColor.r);
+vec4 swGrassT = texture(uSwDetail, vec3(swXZ / ${glslFloat(LAYER_TILE_M.grass)}, ${glslFloat(layerCode('grass') - 1)}));
+// a second, wider sample hides the repeat; worn patches let the soil through the grass
+float swWide = texture(uSwDetail, vec3(swXZ * 0.137, ${glslFloat(layerCode('gravel') - 1)})).r;
+swGreen *= smoothstep(0.3, 0.46, swFbm(swXZ * 0.21 + 40.0));
+swT = mix(swT, swGrassT, swGreen);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.86, 0.42), swGreen) * mix(0.72, 1.28, swWide);` : ''}
 diffuseColor.rgb *= swT.r * 2.0;
 ${layer === 'asphalt' ? /* glsl */ `
 // re-laid patches (darker, fresher binder) framed by glossy tar seams
@@ -313,6 +321,7 @@ function litVariant(detailWanted: boolean, sway: boolean): THREE.Material {
     const material = withDefaultPbr(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
     material.defines = { ...material.defines, SW_PBR: '' };
     if (detail) asDetail(material);
+    if (detail && sway) material.side = THREE.DoubleSide; // leaf cards show from behind too
     withWorldUniforms(material, `lit.pbr${suffix}`, (shader) => {
       if (detail) shader.uniforms.uSwDetail = { value: detailTexture() };
       shader.vertexShader = shader.vertexShader
@@ -320,6 +329,8 @@ function litVariant(detailWanted: boolean, sway: boolean): THREE.Material {
         .replace('#include <begin_vertex>', PBR_VERTEX);
       if (sway) shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY_VERTEX}`);
       if (detail) shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${DETAIL_VERTEX}`);
+      // the crown's rounded normals must not flip on a card's back face
+      if (detail && sway) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `${PBR_FRAGMENT_COMMON}${detail ? `\n${DETAIL_FRAGMENT_COMMON}` : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${detail ? `${PBR_COLOR.replaceAll('vSwPbr.z', 'fract(vSwPbr.z)')}\n${DETAIL_COLOR}` : PBR_COLOR}`)
@@ -448,13 +459,18 @@ diffuseColor.rgb *= 1.0 - 0.2 * uWetness;
 `)
         .replace('#include <emissivemap_fragment>', /* glsl */ `
 #include <emissivemap_fragment>
-totalEmissiveRadiance += swLit * vec3(1.0, 0.72, 0.38) * 1.4;
+totalEmissiveRadiance += swLit * ${pbr ? 'swGlow' : 'vec3(1.0, 0.72, 0.38)'} * 1.4;
 `);
       if (pbr) {
+        // the seed feeds a hash: interpolation error would give every pixel of a window its own dice roll
+        shader.vertexShader = shader.vertexShader.replace('varying float vSwSeed;', 'flat varying float vSwSeed;');
+        shader.fragmentShader = shader.fragmentShader.replace('varying float vSwSeed;', 'flat varying float vSwSeed;');
         // glass panes reflect the sky; seams and windows are recessed, the concrete has pores
         shader.fragmentShader = shader.fragmentShader
-          .replace('float swLit = 0.0;', `float swLit = 0.0;\nfloat swWin = 0.0;\nfloat swH = 0.0;\nfloat swPR = 1.0;\n${BUMP_GLSL}\n${WEATHER_COMMON}${detail ? '\nuniform highp sampler2DArray uSwDetail;' : ''}`)
-          .replace('swLit = isWindow * step(0.5, h) * uNight;', /* glsl */ `swLit = isWindow * step(0.5, h) * uNight;
+          .replace('float swLit = 0.0;', `float swLit = 0.0;\nvec3 swGlow = vec3(0.0);\nfloat swWin = 0.0;\nfloat swH = 0.0;\nfloat swPR = 1.0;\n${BUMP_GLSL}\n${WEATHER_COMMON}${detail ? '\nuniform highp sampler2DArray uSwDetail;' : ''}`)
+          .replace('swLit = isWindow * step(0.5, h) * uNight;', /* glsl */ `// two in five flats are lit, each with its own lamp colour, brightness and half-drawn curtain
+  swLit = isWindow * step(0.6, h) * uNight * (0.2 + 0.6 * fract(h * 17.0)) * mix(1.0, 0.45, step(fract(h * 53.0) * 0.8, abs(f.x - 0.5) * 2.0));
+  swGlow = mix(vec3(1.0, 0.55, 0.22), vec3(0.95, 0.85, 0.68), fract(h * 29.0));
   swWin = isWindow;
   swH = -0.02 * clamp(seam, 0.0, 1.0) - 0.05 * isWindow + 0.003 * swNoise(vec2(u, v) * 7.0);${detail ? /* glsl */ `
   // prefab concrete texture, light window frames with a mullion, frames less recessed than the glass

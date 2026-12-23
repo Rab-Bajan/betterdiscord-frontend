@@ -89,7 +89,7 @@ export function avatarGeometry(capHex: number, hi = false): THREE.BufferGeometry
     const parts: THREE.BufferGeometry[] = [];
     // high/ultra limbs are capsules (rounded joints) instead of cylinders; base at y, like `cyl`
     const limb = (b: PartsBuilder, r0: number, r1: number, h: number, color: number, x: number, y: number): PartsBuilder =>
-      hi ? b.add(new THREE.CapsuleGeometry((r0 + r1) / 2, h - r0 - r1, 3, 10), color, { x, y: y + h / 2 }) : b.cyl(r0, r1, h, color, { x, y });
+      hi ? b.add(new THREE.CapsuleGeometry((r0 + r1) / 2, h - r0 - r1, 2, 8), color, { x, y: y + h / 2 }) : b.cyl(r0, r1, h, color, { x, y });
     const bone = (name: BoneName, build: (b: PartsBuilder) => PartsBuilder): void => {
       const g = build(new PartsBuilder(avatarPbr, { detail: hi })).build();
       const n = g.getAttribute('position').count;
@@ -112,8 +112,8 @@ export function avatarGeometry(capHex: number, hi = false): THREE.BufferGeometry
       .box(0.14, 0.12, 0.02, DENIM, { y: 1.27, z: -0.13 })); // the overall bib under the open vest
     bone('head', (b) => {
       // explicit sphere geometry: the detail builder's ×1.6 sphere refinement would triple the head (16 figures × 4 passes)
-      b.add(new THREE.SphereGeometry(0.13, hi ? 16 : 14, hi ? 12 : 10), SKIN, { y: 1.67 })
-        .add(new THREE.SphereGeometry(0.14, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.71 });
+      b.add(new THREE.SphereGeometry(0.13, hi ? 12 : 14, 10), SKIN, { y: 1.67 })
+        .add(new THREE.SphereGeometry(0.14, hi ? 10 : 14, hi ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.71 });
       if (!hi) return b.box(0.2, 0.025, 0.13, PEAK, { y: 1.715, z: -0.15 });
       // curved cap brim, a button on top, ears and a nose
       b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.018, 16, 1, false, Math.PI / 2, Math.PI), PEAK, { y: 1.712, z: -0.1, sz: 0.75, rx: -0.12 });

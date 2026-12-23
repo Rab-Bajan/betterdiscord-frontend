@@ -1,6 +1,6 @@
 // Élő város (közepes minőségtől, `sessionQuality().life`): ambient forgalom, járókelők, utcabútorok,
 // időjárás-részecskék és takarítási effektek egy gyökér alatt. Alacsonyon semmit sem épít (a jelenet
-// pixelre a mai). Árnyékot nem vet, ütközője nincs; rajzolás: LIFE_GROUPS (drawPlan) = 10.
+// pixelre a mai). Árnyékot nem vet, ütközője nincs; rajzolás: LIFE_GROUPS (drawPlan) = 11.
 import * as THREE from 'three';
 import { sessionQuality } from '../../engine/quality';
 import { WORLD_UNIFORMS, litMaterial, nightGlowMaterial } from '../materials';
@@ -11,6 +11,7 @@ import { CleaningFx } from '../../debris/CleaningFx';
 import { VEHICLE_TYPES, vehicleToWorld } from '../../vehicles/tables';
 import type { VehiclePose } from '../../vehicles/VehicleRenderer';
 import { buildDressing, signMaterial } from './dressing';
+import { Grass } from './grass';
 import { BUS_PAINTS, CAR_PAINTS, CLOTHES, TRAM_PAINTS, busGeometry, carGeometry, lifeMaterial, pedGeometry, tramGeometry } from './lifeModels';
 import { LIFE_COUNTS, TrafficSim, buildRoutes, type AgentKind, type LifeLevel, type Point2 } from './traffic';
 
@@ -50,6 +51,8 @@ export class CityLife {
   readonly #meshes = new Map<AgentKind, THREE.InstancedMesh>();
   readonly #layout: THREE.Mesh[] = [];
   #sim: TrafficSim | null = null;
+  /** Grass tufts around the camera (high / ultra only). */
+  #grass: Grass | null = null;
   #ground: Ground = () => 0;
   #time = 0;
   #vehicleObstacles: Point2[] = [];
@@ -86,6 +89,10 @@ export class CityLife {
     this.#disposeLayout();
     this.#sim = layout ? new TrafficSim(buildRoutes(layout.roads), this.level, TRAFFIC_SEED) : null;
     if (!layout) return;
+    if (sessionQuality().detail) {
+      this.#grass = new Grass(layout, ground);
+      this.root.add(this.#grass.mesh);
+    }
     const d = buildDressing(layout, ground);
     for (const [name, geometry, material] of [['life.props', d.props, litMaterial()], ['life.signs', d.signs, signMaterial()], ['life.glow', d.glow, nightGlowMaterial()]] as const) {
       const mesh = new THREE.Mesh(geometry, material);
@@ -129,6 +136,7 @@ export class CityLife {
         mesh.instanceMatrix.needsUpdate = true;
       }
     }
+    this.#grass?.update(camera.x, camera.z);
     this.#weather?.update(this.#time, dt, camera, this.#ground(camera.x, camera.z), amountOf(blend, 'drizzle'), amountOf(blend, 'snow'), amountOf(blend, 'smog'));
     this.fx?.update(dt);
   }
@@ -182,6 +190,8 @@ export class CityLife {
   }
 
   #disposeLayout(): void {
+    this.#grass?.dispose();
+    this.#grass = null;
     for (const m of this.#layout) {
       m.geometry.dispose();
       m.removeFromParent();

@@ -3,7 +3,7 @@
 // gyalogos-shaderben lengenek. Fiktív, általános festés: se logó, se rendszám.
 import * as THREE from 'three';
 import { AssetCache } from '../../engine/AssetCache';
-import { PartsBuilder, type PbrPreset } from '../geometryKit';
+import { PartsBuilder, chamferBox, type PbrPreset } from '../geometryKit';
 import { WORLD_UNIFORMS } from '../materials';
 
 /** Painted parts: multiplied by the instance colour (livery / clothes). */
@@ -22,7 +22,7 @@ const SKIN = 0xd9a77f;
 
 /** aKind bits: 1 painted, 2 light, 4 limb. */
 const KIND = new Map<number, number>([[PAINT, 1], [ARM, 5], [LEG, 4], [HEAD, 2], [TAIL, 2], [SIGN, 2]]);
-const PBR_OF = new Map<number, PbrPreset>([[PAINT, 'paint'], [GLASS, 'glass'], [RUBBER, 'rubber'], [TRIM, 'steel'], [ARM, 'cloth'], [LEG, 'cloth']]);
+const PBR_OF = new Map<number, PbrPreset>([[PAINT, 'paint'], [GLASS, 'glass'], [RUBBER, 'rubber'], [TRIM, 'plastic'], [0xb8bcc2, 'chrome'], [ARM, 'cloth'], [LEG, 'cloth']]);
 
 const tmp = new THREE.Color();
 
@@ -48,32 +48,84 @@ function lights(b: PartsBuilder, halfW: number, y: number, front: number, back: 
   }
 }
 
+const PLATE = 0xe8e8e2;
+const CHROME = 0xb8bcc2;
+const HAIR = 0x3a2a20;
+const SHOE = 0x17181b;
+
+/** Body shell with a 6 cm bevel (only the big panels: background traffic must stay light). */
+const shell = (w: number, h: number, d: number): THREE.BufferGeometry => chamferBox(w, h, d, 0.06, 0.06, 0.06);
+
+/** Box whose top is shrunk to (tw, td) and shifted by `dz`: car bodies and cabins. */
+function wedge(w: number, h: number, d: number, tw: number, td: number, dz: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setXYZ(i, (p.getX(i) / w) * tw, p.getY(i), (p.getZ(i) / d) * td + dz);
+  g.computeVertexNormals();
+  return g;
+}
+
+function rims(b: PartsBuilder, r: number, x: number, zs: readonly number[]): void {
+  for (const z of zs) for (const s of [-1, 1]) b.add(new THREE.CylinderGeometry(r, r, 0.04, 12), CHROME, { x: s * x, y: r * 1.6, z, rz: Math.PI / 2 });
+}
+
 /** Generic hatchback, 4.1 m, forward = +z. */
 export function carGeometry(): THREE.BufferGeometry {
   return AssetCache.get().geometry('life.car', () => {
     const b = builder();
-    b.box(1.7, 0.62, 4.1, PAINT, { y: 0.62 });
-    b.box(1.5, 0.52, 2.1, GLASS, { y: 1.18, z: -0.25 });
-    b.box(1.46, 0.06, 1.8, PAINT, { y: 1.46, z: -0.3 });
-    b.box(1.74, 0.16, 0.12, TRIM, { y: 0.4, z: 2.06 });
-    b.box(1.74, 0.16, 0.12, TRIM, { y: 0.4, z: -2.06 });
+    b.add(shell(1.7, 0.4, 4.0), PAINT, { y: 0.5 }); // sills and doors
+    b.add(wedge(1.7, 0.22, 4.0, 1.56, 3.8, -0.02), PAINT, { y: 0.81 }); // shoulder, bonnet, boot
+    b.add(wedge(1.5, 0.5, 2.55, 1.2, 1.55, -0.2), GLASS, { y: 1.16, z: -0.35 });
+    b.box(1.18, 0.05, 1.5, PAINT, { y: 1.42, z: -0.55 });
+    for (const s of [-1, 1]) {
+      // B pillar, door seams and handles, mirror, wheel arches
+      b.box(0.05, 0.5, 0.09, PAINT, { x: s * 0.68, y: 1.16, z: -0.45, rz: s * 0.29 });
+      for (const z of [0.62, -0.42, -1.2]) b.box(0.012, 0.42, 0.014, RUBBER, { x: s * 0.85, y: 0.62, z });
+      for (const z of [-0.25, -1.05]) b.box(0.03, 0.03, 0.16, CHROME, { x: s * 0.855, y: 0.76, z });
+      b.box(0.16, 0.11, 0.09, RUBBER, { x: s * 0.88, y: 0.99, z: 0.55 });
+      for (const z of [1.3, -1.3]) b.add(new THREE.CylinderGeometry(0.37, 0.37, 0.02, 16), RUBBER, { x: s * 0.85, y: 0.36, z, rz: Math.PI / 2 });
+    }
+    b.box(1.72, 0.18, 0.14, TRIM, { y: 0.4, z: 2.0 });
+    b.box(1.72, 0.18, 0.14, TRIM, { y: 0.4, z: -2.0 });
+    b.box(0.7, 0.12, 0.03, RUBBER, { y: 0.66, z: 2.01 }); // grille
+    for (const z of [2.08, -2.08]) b.box(0.5, 0.11, 0.02, PLATE, { y: 0.4, z });
     wheels(b, 0.31, 0.2, 0.78, [1.3, -1.3]);
-    lights(b, 0.58, 0.72, 2.06, -2.06);
+    rims(b, 0.19, 0.875, [1.3, -1.3]);
+    lights(b, 0.62, 0.68, 2.01, -2.01);
     return tagged(b);
   });
 }
 
-/** Articulated-free city bus, 11.5 m: window band, destination display. */
+/** Articulated-free city bus, 11.5 m: glazed sides with doors on the kerb side (-x), destination display. */
 export function busGeometry(): THREE.BufferGeometry {
   return AssetCache.get().geometry('life.bus', () => {
     const b = builder();
-    b.box(2.5, 2.5, 11.5, PAINT, { y: 1.65 });
-    for (const s of [-1, 1]) b.box(0.04, 0.95, 9.6, GLASS, { x: s * 1.26, y: 2.15, z: -0.6 });
-    b.box(2.3, 1.2, 0.05, GLASS, { y: 2.0, z: 5.76 });
-    b.box(1.6, 0.24, 0.05, SIGN, { y: 2.78, z: 5.77 });
-    b.box(2.2, 0.25, 6, TRIM, { y: 3.0, z: -1 });
-    wheels(b, 0.5, 0.3, 1.1, [3.6, -2.9]);
-    lights(b, 0.95, 0.75, 5.76, -5.76);
+    b.add(shell(2.5, 1.2, 11.5), PAINT, { y: 1.0 });
+    b.box(2.44, 1.1, 11.4, GLASS, { y: 2.1 });
+    b.add(shell(2.5, 0.34, 11.5), PAINT, { y: 2.8 });
+    b.box(2.52, 0.12, 11.3, TRIM, { y: 0.42 }); // skirt
+    for (const s of [-1, 1]) for (let i = 0; i <= 7; i++) b.box(0.06, 1.12, i % 7 === 0 ? 0.3 : 0.09, i % 7 === 0 ? PAINT : RUBBER, { x: s * 1.22, y: 2.1, z: -5.55 + i * 1.586 });
+    for (const z of [4.6, 0.4, -4.4]) {
+      b.box(0.04, 2.1, 1.25, GLASS, { x: -1.25, y: 1.5, z });
+      for (const dz of [-0.64, 0, 0.64]) b.box(0.05, 2.15, 0.05, RUBBER, { x: -1.26, y: 1.5, z: z + dz });
+    }
+    b.box(2.2, 0.85, 0.06, PAINT, { y: 1.95, z: -5.74 });
+    b.box(1.7, 0.7, 0.04, GLASS, { y: 2.2, z: -5.78 }); // rear window, engine grille
+    for (let i = 0; i < 5; i++) b.box(1.5, 0.04, 0.03, RUBBER, { y: 0.95 + i * 0.09, z: -5.77 });
+    b.box(1.7, 0.26, 0.05, SIGN, { y: 2.8, z: 5.77 });
+    b.box(0.5, 0.11, 0.02, PLATE, { y: 0.55, z: -5.77 });
+    for (const z of [5.75, -5.75]) b.box(2.5, 0.24, 0.12, TRIM, { y: 0.5, z });
+    for (const s of [-1, 1]) {
+      b.box(0.3, 0.04, 0.04, RUBBER, { x: s * 1.35, y: 2.5, z: 5.75 });
+      b.box(0.1, 0.42, 0.2, RUBBER, { x: s * 1.48, y: 2.25, z: 5.78 });
+      b.box(0.05, 1.0, 0.03, RUBBER, { x: s * 0.5, y: 1.75, z: 5.76, rz: s * 0.7 }); // wipers
+      for (const z of [3.6, -2.9]) b.add(new THREE.CylinderGeometry(0.6, 0.6, 0.02, 18), RUBBER, { x: s * 1.255, y: 0.55, z, rz: Math.PI / 2 });
+    }
+    b.box(1.9, 0.26, 2.4, TRIM, { y: 3.08, z: -2.5 }); // roof units
+    b.box(1.6, 0.18, 1.2, TRIM, { y: 3.04, z: 2 });
+    wheels(b, 0.5, 0.3, 1.13, [3.6, -2.9]);
+    rims(b, 0.3, 1.28, [3.6, -2.9]);
+    lights(b, 0.95, 0.8, 5.77, -5.78);
     return tagged(b);
   });
 }
@@ -83,18 +135,26 @@ export function tramGeometry(): THREE.BufferGeometry {
   return AssetCache.get().geometry('life.tram', () => {
     const b = builder();
     for (const z of [-6.1, 6.1]) {
-      b.box(2.35, 2.7, 11.6, PAINT, { y: 1.75, z });
-      for (const s of [-1, 1]) b.box(0.04, 1.0, 10.4, GLASS, { x: s * 1.18, y: 2.1, z });
+      b.add(shell(2.35, 1.2, 11.6), PAINT, { y: 1.05, z });
+      b.box(2.29, 1.2, 11.5, GLASS, { y: 2.2, z });
+      b.add(shell(2.35, 0.36, 11.6), PAINT, { y: 2.95, z });
+      b.box(2.1, 0.4, 10.6, RUBBER, { y: 0.3, z });
+      for (const s of [-1, 1]) {
+        for (let i = 0; i <= 7; i++) b.box(0.06, 1.2, i % 7 === 0 ? 0.35 : 0.1, i % 7 === 0 ? PAINT : RUBBER, { x: s * 1.145, y: 2.2, z: z - 5.6 + i * 1.6 });
+        for (const dz of [-2.4, 2.4]) for (const e of [-0.62, 0, 0.62]) b.box(0.05, 2.2, 0.05, RUBBER, { x: s * 1.18, y: 1.6, z: z + dz + e });
+      }
+      b.box(1.6, 0.3, 3, TRIM, { y: 3.26, z: z - 1.5 });
     }
-    b.box(2.2, 2.4, 0.6, TRIM, { y: 1.75 });
+    for (let i = 0; i < 5; i++) b.box(i % 2 ? 2.05 : 2.25, 2.5, 0.12, RUBBER, { y: 1.75, z: -0.24 + i * 0.12 }); // bellows
     for (const s of [-1, 1]) {
       b.box(2.1, 1.1, 0.05, GLASS, { y: 2.2, z: s * 11.92 });
       b.box(1.4, 0.22, 0.05, SIGN, { y: 2.95, z: s * 11.93 });
-      b.box(0.28, 0.14, 0.05, HEAD, { x: -0.8, y: 0.75, z: s * 11.92 });
-      b.box(0.28, 0.14, 0.05, s > 0 ? HEAD : TAIL, { x: 0.8, y: 0.75, z: s * 11.92 });
+      b.box(2.3, 0.3, 0.16, TRIM, { y: 0.5, z: s * 11.9 });
+      b.box(0.28, 0.14, 0.05, HEAD, { x: -0.8, y: 0.85, z: s * 11.92 });
+      b.box(0.28, 0.14, 0.05, s > 0 ? HEAD : TAIL, { x: 0.8, y: 0.85, z: s * 11.92 });
     }
     // pantograph: base, arm, contact shoe (reaches the 5.6 m wire)
-    b.box(0.9, 0.12, 1.2, TRIM, { y: 3.16, z: 3 });
+    b.box(0.9, 0.12, 1.2, TRIM, { y: 3.2, z: 3 });
     b.box(0.08, 2.0, 0.08, TRIM, { y: 4.1, z: 3.3, rx: 0.5 });
     b.box(1.4, 0.06, 0.1, TRIM, { y: 5.05, z: 3.75 });
     return tagged(b);
@@ -105,12 +165,17 @@ export function tramGeometry(): THREE.BufferGeometry {
 export function pedGeometry(): THREE.BufferGeometry {
   return AssetCache.get().geometry('life.ped', () => {
     const b = builder();
+    const limb = (r: number, len: number): THREE.BufferGeometry => new THREE.CapsuleGeometry(r, len, 1, 6);
     for (const s of [-1, 1]) {
-      b.box(0.15, 0.86, 0.17, LEG, { x: s * 0.1, y: 0.43 });
-      b.box(0.09, 0.62, 0.1, ARM, { x: s * 0.255, y: 1.12 });
+      b.add(limb(0.075, 0.66), LEG, { x: s * 0.095, y: 0.47 });
+      b.add(limb(0.048, 0.46), ARM, { x: s * 0.235, y: 1.14 });
     }
-    b.box(0.4, 0.62, 0.23, PAINT, { y: 1.15 });
-    b.sphere(0.115, SKIN, { y: 1.6 }, 8, 6);
+    b.add(wedge(0.32, 0.56, 0.2, 0.4, 0.22, 0), PAINT, { y: 1.13 });
+    b.add(limb(0.1, 0.2), PAINT, { y: 1.4, rz: Math.PI / 2, sx: 0.8 }); // shoulders
+    b.add(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 7), SKIN, { y: 1.5 });
+    b.sphere(0.105, SKIN, { y: 1.62, sy: 1.15 }, 7, 5);
+    b.sphere(0.112, HAIR, { y: 1.655, z: -0.015, sy: 0.95 }, 6, 4);
+    b.box(0.3, 0.08, 0.21, SHOE, { y: 0.86 }); // belt line hides the hip joint
     return tagged(b);
   });
 }
@@ -138,7 +203,7 @@ export function lifeMaterial(walk: boolean): THREE.Material {
       shader.uniforms.uNight = WORLD_UNIFORMS.uNight;
       shader.uniforms.uTime = WORLD_UNIFORMS.uTime;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\nattribute float aKind;\nuniform float uTime;\nvarying float vLight;\n${walk ? '#define aPhase (float(gl_InstanceID) * 2.399)' : ''}`)
+        .replace('#include <common>', `#include <common>\nattribute float aKind;\nattribute vec3 pbr;\nvarying vec2 vPbr;\nuniform float uTime;\nvarying float vLight;\n${walk ? '#define aPhase (float(gl_InstanceID) * 2.399)' : ''}`)
         .replace('#include <color_vertex>', `vColor = vec3(1.0);
 #ifdef USE_COLOR
 vColor *= color;
@@ -146,10 +211,13 @@ vColor *= color;
 #ifdef USE_INSTANCING_COLOR
 if (mod(aKind, 2.0) > 0.5) vColor *= instanceColor;
 #endif
-vLight = step(1.5, mod(aKind, 4.0));`)
+vLight = step(1.5, mod(aKind, 4.0));
+vPbr = pbr.xy;`)
         .replace('#include <begin_vertex>', walk ? WALK_VERTEX : '#include <begin_vertex>');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLight;')
+        .replace('#include <common>', '#include <common>\nuniform float uNight;\nvarying float vLight;\nvarying vec2 vPbr;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (vPbr.x > 0.0) roughnessFactor = vPbr.x;')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (vPbr.x > 0.0) metalnessFactor = vPbr.y;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vLight * (0.15 + 2.6 * uNight);');
     };
     material.customProgramCacheKey = () => `sweepers:${key}`;

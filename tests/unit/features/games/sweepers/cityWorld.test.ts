@@ -65,6 +65,7 @@ const shadowLights = (scene: THREE.Scene): THREE.Light[] => {
 describe('draw-call budget (spec 11)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    beginQualitySession('medium');
   });
 
   it('the plan worst case (every kind visible at once, 16 remote players, night shadows, Phase C + D + E + F + G + I draws) stays under 400', () => {
@@ -78,6 +79,7 @@ describe('draw-call budget (spec 11)', () => {
   it('counts what three really draws: the real city, debris, tool rig, props and particles shown, 16 players at night', () => {
     // name tags draw on a canvas; node has no DOM
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => null }) });
+    beginQualitySession('high'); // the only tiers that build every planned group (grass)
     const init = realInit();
     const scene = new THREE.Scene();
     const env = new SceneEnvironment(scene);
@@ -92,7 +94,7 @@ describe('draw-call budget (spec 11)', () => {
     const cam = camera(0, 0);
     const debris = new DebrisWorld(() => 0);
     const rig = new ToolRig();
-    // city life (medium = lite): the plan counts its groups always, like the sky
+    // city life: the plan counts its groups always, like the sky
     const life = new CityLife();
     life.load(init.layout, () => 0);
     cam.add(rig.root);
