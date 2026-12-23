@@ -10,8 +10,21 @@ export const HORSES: readonly HorseDef[] = [
   { id: 'diosgyor', name: 'Diósgyőr', price: 15000, maxSpeed: 24, accel: 14, jump: 9, color: 0x1c1c1c, mane: 0x0a0a0a, scale: 1.1 },
   { id: 'lillafured', name: 'Lillafüred', price: 35000, maxSpeed: 28, accel: 17, jump: 10, color: 0xe8e4dc, mane: 0xbdb6a8, scale: 1.05 },
   { id: 'bukk', name: 'Bükk', price: 80000, maxSpeed: 34, accel: 20, jump: 12, color: 0x7a3b1a, mane: 0x3a1a08, scale: 1.2 },
+  { id: 'hamor', name: 'Hámor', price: 150000, maxSpeed: 38, accel: 23, jump: 13, color: 0x4a5a6b, mane: 0xd3dbe2, scale: 1.15 },
+  { id: 'szentlelek', name: 'Szentlélek', price: 300000, maxSpeed: 42, accel: 26, jump: 14, color: 0xc8811f, mane: 0xfff4d8, scale: 1.2 },
+  { id: 'garadna', name: 'Garadna', price: 600000, maxSpeed: 46, accel: 30, jump: 15, color: 0x0f3f44, mane: 0x2fd6bd, scale: 1.25 },
 ];
 export const horseById = (id: string): HorseDef => HORSES.find((h) => h.id === id) ?? DEFAULT_HORSE;
+
+/** Colours of the bridle, reins and saddle, the saddle cloth and the bit. */
+export interface Tack { leather: number; cloth: number; metal: number }
+const PLAIN_TACK: Tack = { leather: 0x4a2a16, cloth: 0x8c1d24, metal: 0xd8dade };
+const TACK: Readonly<Record<string, Tack>> = {
+  hamor: { leather: 0x17181b, cloth: 0xe2641a, metal: 0xd8dade },
+  szentlelek: { leather: 0xe9e1d0, cloth: 0x1f3f9e, metal: 0xe8b94a },
+  garadna: { leather: 0x1b1020, cloth: 0x6a2fb0, metal: 0xe8b94a },
+};
+export const tackOf = (id: string): Tack => TACK[id] ?? PLAIN_TACK;
 
 export const fmt = (n: number): string => Math.round(n).toLocaleString('hu-HU') + ' Ft';
 

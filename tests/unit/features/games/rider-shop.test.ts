@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { horseById, loadSave, tryBuy } from '../../../../src/features/games/rider/lib/shop';
+import { HORSES, horseById, loadSave, tryBuy } from '../../../../src/features/games/rider/lib/shop';
 
 const KEY = 'miskolcrider.save.v1';
 const store = new Map<string, string>();
@@ -34,5 +34,22 @@ describe('rider save', () => {
     expect(tryBuy(save, horseById('szinva'))).toBe('select');
     expect(tryBuy(save, horseById('avas'))).toBe('select');
     expect(loadSave()).toEqual({ money: 500, owned: ['szinva', 'avas'], current: 'avas' });
+  });
+
+  it('carries an existing save over and sells the new horses from it', () => {
+    const old = { money: 160000, owned: ['szinva', 'avas', 'bukk'], current: 'bukk' };
+    store.set(KEY, JSON.stringify(old));
+    const save = loadSave();
+    expect(save).toEqual(old);
+    expect(tryBuy(save, horseById('szentlelek'))).toBe('poor');
+    expect(tryBuy(save, horseById('hamor'))).toBe('buy');
+    expect(loadSave()).toEqual({ money: 10000, owned: [...old.owned, 'hamor'], current: 'hamor' });
+  });
+
+  it('makes every dearer horse faster, quicker and a better jumper, and none too big for the gaps', () => {
+    HORSES.slice(1).forEach((h, i) => {
+      for (const k of ['price', 'maxSpeed', 'accel', 'jump'] as const) expect(h[k]).toBeGreaterThan(HORSES[i]![k]);
+    });
+    expect(Math.max(...HORSES.map((h) => h.scale))).toBeLessThanOrEqual(1.25);
   });
 });

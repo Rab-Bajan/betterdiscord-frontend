@@ -7,6 +7,7 @@ import { createHorse, grain, limb } from './horse';
 const { clamp } = THREE.MathUtils;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const LOOK = 0.0022; // rad per mouse count
+const EASE_SPEED = 48; // m/s above which the view turns faster, or it swings through the walls of thin towers
 const JUMP_BUFFER = 150; // ms a jump pressed just before landing still counts
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 
@@ -147,14 +148,14 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     state.yaw = 0;
     body.step(dt, { throttle, turn, sprint, jump });
     const v = speed(), sc = body.H;
-    const ph = horse.animate(dt, v, body.surf !== null), k = clamp(v / 8, 0, 1);
+    const ph = horse.animate(dt, Math.min(v, EASE_SPEED), body.surf !== null), k = clamp(v / 8, 0, 1);
 
     // Steering shows at once; only surface changes are eased, so the mouse never feels laggy.
     right.crossVectors(body.up, body.fwd).normalize();
     tgtQuat.setFromRotationMatrix(basis.makeBasis(right, body.up, ahead.crossVectors(right, body.up)));
     if (first) visQuat.copy(tgtQuat);
     first = false;
-    visQuat.multiply(q.setFromAxisAngle(Y, turn)).slerp(tgtQuat, 1 - Math.exp(-9 * dt));
+    visQuat.multiply(q.setFromAxisAngle(Y, turn)).slerp(tgtQuat, 1 - Math.exp(-9 * Math.max(1, v / EASE_SPEED) ** 2 * dt));
     body.jolt.multiplyScalar(Math.exp(-8 * dt));
     rig.position.copy(body.pos).add(body.jolt);
     rig.quaternion.copy(visQuat);

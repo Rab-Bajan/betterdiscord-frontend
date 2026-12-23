@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import horseUrl from '../assets/Horse.glb?url';
 import type { HorseDef } from '../types';
+import { tackOf } from './shop';
 
 // Everything here is in model space: centimetres, hooves at y = 0, head towards +z, rider's left = +x.
 const { clamp, lerp } = THREE.MathUtils;
@@ -267,12 +268,12 @@ export async function createHorse() {
 
   // --- leather: bridle + two reins + the slack between the hands ---------------------
   const straps = new Straps(bridle.length + 3);
-  const leather = grain(new THREE.MeshStandardMaterial({ color: 0x4a2a16, roughness: 0.5, side: THREE.DoubleSide }), new THREE.Vector3(3, 3, 3), 0.5);
+  const leather = grain(new THREE.MeshStandardMaterial({ roughness: 0.5, side: THREE.DoubleSide }), new THREE.Vector3(3, 3, 3), 0.5);
   const tack = new THREE.Mesh(straps.geo, leather);
   tack.frustumCulled = false;
   tack.receiveShadow = true;
   root.add(tack);
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd8dade, metalness: 0.7, roughness: 0.3 });
+  const steel = new THREE.MeshStandardMaterial({ metalness: 0.7, roughness: 0.3 });
   const bitGeo = new THREE.TorusGeometry(3.2, 0.45, 8, 24).rotateY(Math.PI / 2);
   const bitRings = bits.map(() => {
     const m = new THREE.Mesh(bitGeo, steel);
@@ -288,6 +289,10 @@ export async function createHorse() {
   const coat = new THREE.Color(), hair = new THREE.Color(), tmp = new THREE.Color();
   const KEEP = new THREE.Color(0.045, 0.028, 0.02);
   function setColors(def: HorseDef) {
+    const look = tackOf(def.id);
+    leather.color.set(look.leather);
+    saddle.pad.color.set(look.cloth);
+    steel.color.set(look.metal);
     coat.set(def.color);
     hair.set(def.mane);
     const table = [KEEP, coat, coat.clone().multiplyScalar(0.45), hair, hair.clone().lerp(coat, 0.35)];
@@ -407,7 +412,7 @@ function buildSaddle(leather: THREE.Material) {
     geo.computeVertexNormals();
     return geo;
   };
-  const pad = grain(new THREE.MeshStandardMaterial({ color: 0x8c1d24, roughness: 0.95, side: THREE.DoubleSide }), new THREE.Vector3(4, 4, 4), 0.35);
+  const pad = grain(new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide }), new THREE.Vector3(4, 4, 4), 0.35);
   put(drape(-54, 26, 1.75, (u, v) => 2.4 + 0.5 * Math.abs(Math.sin(u * 28) * Math.sin(v * 16))), pad);
   put(drape(-46, 18, 1.45, (u, v) => {
     const crown = Math.exp(-((v * 2.2) ** 2)); // the tree: pommel in front, cantle behind, dipped seat between
@@ -426,5 +431,5 @@ function buildSaddle(leather: THREE.Material) {
     put(mergeGeometries(parts), mat);
     parts.forEach((g) => g.dispose());
   }
-  return { group };
+  return { group, pad };
 }

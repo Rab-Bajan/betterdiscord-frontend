@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createBody, type Body } from '../../../../src/features/games/rider/lib/body';
 import { createInput } from '../../../../src/features/games/rider/lib/player';
+import { HORSES } from '../../../../src/features/games/rider/lib/shop';
 
 const DT = 1 / 60;
 const box = (x: number, z: number, w: number, d: number, h: number, y = 0) => ({
@@ -110,8 +111,9 @@ describe('rider body', () => {
         city.push(box(x, z, w, 14, h), box(x + w + (rnd() < 0.5 ? 0 : rnd() * 4), z + rnd() * 3, 5, 14, rnd() < 0.5 ? h + rnd() * 2 - 1 : 8 + rnd() * 20));
       }
       const b = ride(city, 60);
-      b.stats = { maxSpeed: 34, accel: 20, jump: 12 };
-      b.pos.set(0, 1, 40);
+      b.stats = HORSES.at(-1)!; // the fastest horse
+      b.resize(HORSES.at(-1)!.scale);
+      b.pos.set(0, b.H, 40);
       let turn = 0;
       for (let i = 0; i < 1500; i++) {
         if (i % 40 === 0) turn = rnd() < 0.5 ? 0 : (rnd() - 0.5) * 4;
