@@ -11,6 +11,8 @@ export const LOD_MID_M = 70;
 
 /** Shadow-casting lights besides the sun (nearest street lamp + depot floodlight), see LightingRig. */
 export const SPOT_SHADOW_LIGHTS = 2;
+/** High / ultra post pipeline (PostFx): full-screen draws on top of the scene, GTAO 2 + bloom 13 + final 1. */
+export const POSTFX_DRAW_CALLS = 16;
 /** Hard ceiling of the spec (draw calls per frame, all passes). */
 export const DRAW_CALL_LIMIT = 400;
 

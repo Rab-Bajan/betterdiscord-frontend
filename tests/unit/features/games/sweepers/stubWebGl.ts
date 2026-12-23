@@ -30,7 +30,8 @@ const SPECIAL: Readonly<Record<string, (...args: unknown[]) => unknown>> = {
     return 16;
   },
   getShaderPrecisionFormat: () => ({ precision: 23, rangeMin: 127, rangeMax: 127 }),
-  getExtension: (name) => (name === 'WEBGL_lose_context' ? { loseContext: noop } : {}),
+  // no multisampled-render-to-texture: three takes the WebGL2 renderbuffer + blit path for MSAA targets
+  getExtension: (name) => (name === 'WEBGL_lose_context' ? { loseContext: noop } : name === 'WEBGL_multisampled_render_to_texture' ? null : {}),
   getSupportedExtensions: () => [],
   getContextAttributes: () => ({ alpha: true, antialias: false, depth: true, stencil: false }),
   getShaderParameter: () => true,
