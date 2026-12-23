@@ -14,6 +14,7 @@ const CONTROLS: [string, string][] = [
 ];
 
 export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   const floatersRef = useRef<HTMLDivElement>(null);
   const [game, setGame] = useState<RiderGame | null>(null);
@@ -39,8 +40,14 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
   const error = initError || state.error;
   const started = phase === 'playing' || phase === 'paused' || phase === 'shop';
 
+  const play = () => {
+    // A refused or unsupported fullscreen still starts the game in the panel.
+    if (!document.fullscreenElement) rootRef.current?.requestFullscreen?.().catch(() => {});
+    game?.play();
+  };
+
   return (
-    <div className="relative isolate h-full min-h-0 w-full min-w-0 flex-1 select-none overflow-hidden bg-[#0d1117] text-white">
+    <div ref={rootRef} className="relative isolate h-full min-h-0 w-full min-w-0 flex-1 select-none overflow-hidden bg-[#0d1117] text-white">
       <div ref={hostRef} className="absolute inset-0 overflow-hidden" />
       <div className="rider-vignette pointer-events-none absolute inset-0" />
       <div ref={floatersRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
@@ -60,7 +67,7 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
             </div>
             <p className="mb-5 text-xs opacity-75">Gázold el a járókelőket pénzért, 3 mp-en belül kombó ×2 / ×3!</p>
             <div className="flex flex-wrap justify-center gap-3">
-              <button type="button" className="rider-btn px-8 py-3 text-lg" disabled={!!error || phase === 'loading'} onClick={() => game?.play()}>
+              <button type="button" className="rider-btn px-8 py-3 text-lg" disabled={!!error || phase === 'loading'} onClick={play}>
                 {error ? 'Hiba' : phase === 'loading' ? 'Betöltés…' : phase === 'paused' ? 'Folytatás' : 'Nyeregbe!'}
               </button>
               <button type="button" className="rider-ghost px-4 py-3 text-sm" disabled={!game || phase === 'loading'} onClick={() => game?.setQuality(state.quality === 'high' ? 'low' : 'high')}>
