@@ -189,7 +189,7 @@ void main() {
     ${wrap('p.x', FLAKE_BOX)}
     ${wrap('p.z', FLAKE_BOX)}
     p.y = uCenter.y - 3.0 + p.y * 0.6;
-    size = 0.035 + aSeed * 0.03;
+    size = 0.06 + aSeed * 0.04;
     vAlpha = 0.55 * amount;
   }
   vec4 mv = viewMatrix * vec4(p, 1.0);

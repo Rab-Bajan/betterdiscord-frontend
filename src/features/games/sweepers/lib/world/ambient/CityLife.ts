@@ -162,7 +162,7 @@ export class CityLife {
           const nozzle = vehicleToWorld(side * 0.5, -t.l / 2, p.rotY);
           const out = vehicleToWorld(side * 0.45, -1, p.rotY);
           const l = Math.hypot(out.x, out.z);
-          fx.spray({ x: p.x + nozzle.x, y: g + 0.55, z: p.z + nozzle.z }, { x: out.x / l, z: out.z / l }, 3);
+          fx.spray({ x: p.x + nozzle.x, y: g + 0.55, z: p.z + nozzle.z }, { x: out.x / l, z: out.z / l }, 6);
         }
       }
       s.trail += moved;

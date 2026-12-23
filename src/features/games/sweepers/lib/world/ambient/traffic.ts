@@ -11,8 +11,8 @@ export type AgentKind = 'car' | 'bus' | 'tram' | 'ped';
 
 export const LIFE_COUNTS: Readonly<Record<LifeLevel, Readonly<Record<AgentKind, number>>>> = {
   off: { car: 0, bus: 0, tram: 0, ped: 0 },
-  lite: { car: 10, bus: 2, tram: 1, ped: 20 },
-  full: { car: 28, bus: 4, tram: 2, ped: 80 }
+  lite: { car: 16, bus: 3, tram: 1, ped: 20 },
+  full: { car: 40, bus: 6, tram: 2, ped: 80 }
 };
 
 /**

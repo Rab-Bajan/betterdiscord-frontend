@@ -147,7 +147,7 @@ export class CleaningFx {
     for (let i = 0; i < count; i++) {
       const a = this.#rand() * Math.PI * 2;
       const v = 0.3 + this.#rand() * 0.6;
-      this.#spawn(Kind.Dust, at, Math.cos(a) * v, 0.4 + this.#rand() * 0.5, Math.sin(a) * v, 1.2 + this.#rand(), 0.12 + this.#rand() * 0.1);
+      this.#spawn(Kind.Dust, at, Math.cos(a) * v, 0.4 + this.#rand() * 0.5, Math.sin(a) * v, 1.2 + this.#rand(), 0.22 + this.#rand() * 0.18);
     }
   }
 
@@ -158,7 +158,7 @@ export class CleaningFx {
       const dx = dir.x * Math.cos(spread) - dir.z * Math.sin(spread);
       const dz = dir.x * Math.sin(spread) + dir.z * Math.cos(spread);
       const v = speed * (0.6 + this.#rand() * 0.5);
-      this.#spawn(Kind.Drop, at, dx * v, -0.5 + this.#rand() * 1.5, dz * v, 1.5, 0.025 + this.#rand() * 0.02);
+      this.#spawn(Kind.Drop, at, dx * v, -0.5 + this.#rand() * 1.5, dz * v, 1.5, 0.05 + this.#rand() * 0.04);
     }
   }
 
@@ -210,7 +210,7 @@ export class CleaningFx {
         continue;
       }
       const u = age / life;
-      this.#alpha[i] = kind === Kind.Dust ? 0.45 * (1 - u) : kind === Kind.Drop ? 0.8 : 1 - u;
+      this.#alpha[i] = kind === Kind.Dust ? 0.6 * (1 - u) : kind === Kind.Drop ? 0.85 : 1 - u;
       this.#size[i] = this.#sim[o + 6]! * (kind === Kind.Dust ? 1 + 3 * u : 1);
       i += 1;
     }
