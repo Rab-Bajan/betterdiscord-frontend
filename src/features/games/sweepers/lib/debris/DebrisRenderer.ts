@@ -50,8 +50,8 @@ function kindGeometry(kind: ItemKind, hi = false): THREE.BufferGeometry {
   return AssetCache.get().geometry(`debris.${kind}${hi ? '.hi' : ''}`, () => {
     const b = new PartsBuilder(undefined, { detail: hi });
     if (hi && kind === 'can') {
-      return b.lathe(CAN_PROFILE, 0xb3262e, { y: 0.024, rz: Math.PI / 2, sx: 0.7, pbr: 'paint' }, 8)
-        .cyl(0.03, 0.03, 0.006, 0xc9ced6, { x: 0.06, y: 0.024, rz: Math.PI / 2, sx: 0.7, pbr: 'steel' }, 6).build();
+      return b.lathe(CAN_PROFILE, 0xb3262e, { y: 0.042, rz: Math.PI / 2, sx: 0.7, pbr: 'paint' }, 8)
+        .cyl(0.03, 0.03, 0.006, 0xc9ced6, { x: 0.06, y: 0.042, rz: Math.PI / 2, sx: 0.7, pbr: 'steel' }, 6).build();
     }
     if (hi && kind === 'pile') {
       // a litter mound with a bottle lying on top
@@ -145,7 +145,7 @@ export class DebrisRenderer {
     for (const kind of ITEM_KINDS) {
       // detail only where it pays at thousands of instances: crushed cans, litter piles, iron (texture only)
       const kindHi = hi && (kind === 'can' || kind === 'pile' || kind === 'iron');
-      const material = kind === 'iron' ? rustMaterial(kindHi) : litMaterial(kindHi);
+      const material = kind === 'iron' ? rustMaterial(kindHi, false) : litMaterial(kindHi, false);
       const mesh = new THREE.InstancedMesh(kindGeometry(kind, kindHi), material, MAX_DEBRIS_INSTANCES);
       mesh.name = `debris.${kind}`;
       mesh.count = 0;

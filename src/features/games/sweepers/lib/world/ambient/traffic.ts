@@ -20,6 +20,8 @@ export const LIFE_COUNTS: Readonly<Record<LifeLevel, Readonly<Record<AgentKind, 
  * before, hides inside); one passing beside it (outside the corridor) only hides within PASS_RADIUS_M.
  */
 export const STOP_RADIUS_M = 6;
+/** Longest a lane waits; then its cars drive on and only hide beside the obstacle (a parked vehicle). */
+export const MAX_DELAY_S = 30;
 export const PASS_RADIUS_M = 2.5;
 /** Half width of a vehicle's path: half a bus + a person + margin. */
 export const CORRIDOR_HALF_M = 1.8;
@@ -303,7 +305,7 @@ export class TrafficSim {
     });
     for (const key of new Set([...this.#delay.keys(), ...blocked])) {
       const d = this.#delay.get(key) ?? 0;
-      const next = blocked.has(key) ? d + dt : Math.max(0, d - 0.25 * dt);
+      const next = blocked.has(key) ? Math.min(MAX_DELAY_S, d + dt) : Math.max(0, d - 0.25 * dt);
       if (next > 0) this.#delay.set(key, next);
       else this.#delay.delete(key);
     }

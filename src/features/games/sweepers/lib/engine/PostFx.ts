@@ -21,6 +21,9 @@ export const NIGHT_EXPOSURE_GAIN = 1.1;
 const MAX_LAMPS = 10;
 const SCAN_EVERY_FRAMES = 60;
 
+/** One NaN or near-infinite glint would be smeared into a large block by the bloom blur. */
+const SANITISE_GLSL = 'vec3 swSafe(vec3 c) { return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 64.0); }';
+
 const finalShader = (ssr: boolean, chroma: boolean): THREE.RawShaderMaterial => new THREE.RawShaderMaterial({
   name: 'sweepers.postfx.final',
   glslVersion: THREE.GLSL3,
@@ -58,6 +61,7 @@ void main() {
 }`,
   fragmentShader: /* glsl */ `
 precision highp float;
+precision highp sampler2D;
 uniform sampler2D tColor;
 uniform sampler2D tDepth;
 uniform sampler2D tAO;
@@ -81,6 +85,7 @@ layout(location = 0) out highp vec4 outColor;
 #include <tonemapping_pars_fragment>
 #include <colorspace_pars_fragment>
 
+${SANITISE_GLSL}
 vec3 viewPos(vec2 uv, float depth) {
   vec4 p = uProjInv * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
   return p.xyz / p.w;
@@ -97,7 +102,7 @@ void main() {
   vec3 rd = normalize(wp - uCamPos);
   float dist = sky ? 400.0 : length(wp - uCamPos);
 
-  vec3 col = texture(tColor, uv).rgb;
+  vec3 col = swSafe(texture(tColor, uv).rgb);
 #ifdef CHROMA
   // the red / blue shift is taken in display space: in HDR a lit window would fringe pink
   vec2 ca = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 0.004;
@@ -128,7 +133,7 @@ void main() {
         float sz = viewPos(suv, sd).z;
         if (sd < 0.99999 && p.z < sz && sz - p.z < 0.5 + t * 0.08) {
           float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 5.0);
-          vec2 edge = smoothstep(0.0, 0.12, suv) * smoothstep(1.0, 0.88, suv);
+          vec2 edge = smoothstep(0.0, 0.12, suv) * (1.0 - smoothstep(0.88, 1.0, suv));
           float k = fres * mix(0.3, 1.0, uWet) * edge.x * edge.y * (1.0 - float(i) / 16.0);
           col = mix(col, textureLod(tColor, suv, 0.0).rgb, clamp(k, 0.0, 0.85));
           break;
@@ -269,6 +274,10 @@ export class PostFx {
     this.composer.addPass(this.gtao);
 
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.45, BLOOM_THRESHOLD);
+    const highPass = this.bloom.materialHighPassFilter;
+    highPass.fragmentShader = highPass.fragmentShader
+      .replace('void main() {', `${SANITISE_GLSL}\nvoid main() {`)
+      .replace('texture2D( tDiffuse, vUv );', '$&\ntexel.rgb = swSafe(texel.rgb);');
     this.composer.addPass(this.bloom);
 
     this.final = new FinalPass(quality.ssr, ultra);

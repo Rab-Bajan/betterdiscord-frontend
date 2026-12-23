@@ -155,10 +155,10 @@ export class ToolRig {
   constructor() {
     this.root.name = 'tool-rig';
     this.root.position.set(0.3, -0.3, -0.5);
-    this.#body = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi));
-    this.#head = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi));
+    this.#body = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi, false));
+    this.#head = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi, false));
     this.#hoseGeo = hoseGeometry();
-    this.#hose = new THREE.Mesh(this.#hoseGeo, litMaterial());
+    this.#hose = new THREE.Mesh(this.#hoseGeo, litMaterial(false, false));
     this.#body.name = 'tool-rig.body';
     this.#head.name = 'tool-rig.head';
     this.#hose.name = 'tool-rig.hose';

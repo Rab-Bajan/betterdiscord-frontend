@@ -47,7 +47,7 @@ transformed.x += position.y * 0.22 * sin(uTime * 2.1 + instanceMatrix[3].x * 0.6
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uSnowCover;\nvarying float vTip;')
         .replace('#include <color_fragment>', `#include <color_fragment>
-diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.45, 1.1, vTip), vec3(0.9, 0.92, 0.95), uSnowCover * 0.8);`)
+diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.45, 1.1, vTip), vec3(0.7, 0.73, 0.78), uSnowCover * 0.8);`)
         // both faces of a blade take the ground's upward normal
         .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     };
@@ -56,7 +56,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.45, 1.1, vTip), vec3(0.9, 0.92, 
   });
 }
 
-/** 1 m raster of where grass may grow: green ground without a road, sidewalk, rail or building on it. */
+/** 1 m raster of where grass may grow: green ground without a road, sidewalk, rail, mud / grease patch or building on it. */
 export function grassMask(layout: WorldLayout): Uint8Array {
   const mask = new Uint8Array(SIZE * SIZE);
   for (let iz = 0; iz < SIZE; iz++) {
@@ -83,6 +83,7 @@ export function grassMask(layout: WorldLayout): Uint8Array {
       for (let s = -half; s <= len + half; s += 0.5) for (let o = -half; o <= half; o += 0.5) clear(ax + fx * s - fz * o, az + fz * s + fx * o);
     }
   }
+  for (const s of layout.surfaces) for (let dx = -s.r; dx <= s.r; dx += 0.5) for (let dz = -s.r; dz <= s.r; dz += 0.5) if (Math.hypot(dx, dz) <= s.r) clear(s.x + dx, s.z + dz);
   for (const b of layout.buildings) {
     const c = Math.cos(b.rotY);
     const s = Math.sin(b.rotY);
@@ -132,12 +133,14 @@ export class Grass {
         const patch = 0.5 + 0.5 * Math.sin(x * 0.31 + 1.7) * Math.sin(z * 0.27);
         const s = (0.55 + 0.75 * h) * (0.45 + 0.75 * patch) * Math.min(1, (GRASS_RADIUS_M - dist) / 5);
         if (s < 0.12) continue;
+        // inside the playable city the lawn is mown: tall blades would hide cans and copper
+        const sy = hexDistance(worldToHex(x, z), { q: 0, r: 0 }) > GRID_RADIUS ? s : s * 0.4;
         const a = h * 40;
         const c = Math.cos(a) * s;
         const sn = Math.sin(a) * s;
         const o = n * 16;
         arr[o] = c; arr[o + 1] = 0; arr[o + 2] = -sn; arr[o + 3] = 0;
-        arr[o + 4] = 0; arr[o + 5] = s; arr[o + 6] = 0; arr[o + 7] = 0;
+        arr[o + 4] = 0; arr[o + 5] = sy; arr[o + 6] = 0; arr[o + 7] = 0;
         arr[o + 8] = sn; arr[o + 9] = 0; arr[o + 10] = c; arr[o + 11] = 0;
         arr[o + 12] = x; arr[o + 13] = this.#ground(x, z) - 0.01; arr[o + 14] = z; arr[o + 15] = 1;
         n += 1;

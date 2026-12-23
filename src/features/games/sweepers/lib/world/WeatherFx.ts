@@ -210,7 +210,7 @@ void main() {
   if (vKind < 0.5) {
     c.y /= vSquash;
     float r = length(c);
-    float a = smoothstep(0.22, 0.0, abs(r - 0.72));
+    float a = 1.0 - smoothstep(0.0, 0.22, abs(r - 0.72));
     if (a <= 0.0) discard;
     gl_FragColor = vec4(0.8, 0.85, 0.92, a * vAlpha);
     return;

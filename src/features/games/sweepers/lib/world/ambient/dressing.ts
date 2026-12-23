@@ -233,7 +233,12 @@ export function buildDressing(layout: WorldLayout, ground: Ground): Dressing {
     b.cyl(0.074, 0.074, 0.1, BAND, { x, y: y + 0.66, z }, 6);
   };
   const flat = (x: number, z: number, w: number, l: number, yaw: number): void => {
-    b.box(w, 0.02, l, MARK, { x, y: ground(x, z) + MARK_Y, z, ry: yaw });
+    // tilted with the slope, or one end would sink into the road
+    const fx = (Math.sin(yaw) * l) / 2;
+    const fz = (Math.cos(yaw) * l) / 2;
+    const front = ground(x + fx, z + fz);
+    const back = ground(x - fx, z - fz);
+    b.add(new THREE.BoxGeometry(w, 0.02, l).rotateX(-Math.atan2(front - back, l)), MARK, { x, y: (front + back) / 2 + MARK_Y, z, ry: yaw });
   };
 
   layout.roads.forEach((road, ri) => {

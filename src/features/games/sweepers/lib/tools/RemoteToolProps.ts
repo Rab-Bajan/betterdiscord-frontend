@@ -69,7 +69,7 @@ export class RemoteToolProps {
     const meshes = new Map<PropFamily, THREE.InstancedMesh>();
     const hi = detailOn();
     for (const family of PROP_FAMILIES) {
-      const mesh = new THREE.InstancedMesh(familyGeometry(family, hi), litMaterial(hi), CAPACITY);
+      const mesh = new THREE.InstancedMesh(familyGeometry(family, hi), litMaterial(hi, false), CAPACITY);
       mesh.name = `remote-props.${family}`;
       mesh.count = 0;
       mesh.visible = false;

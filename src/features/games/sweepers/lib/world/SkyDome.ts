@@ -105,12 +105,12 @@ void main() {
   vec2 hs = normalize(uSunDir.xz + 1e-5);
   float side = dot(hd, hs);
   col *= 1.0 + 0.14 * side * (1.0 - max(d.y, 0.0)) * above;
-  float low = smoothstep(0.55, 0.08, uSunDir.y) * (1.0 - uMoon);
-  col += uSunColor * 0.45 * low * pow(max(side, 0.0), 3.0) * pow(1.0 - max(d.y, 0.0), 5.0) * above;
+  float low = (1.0 - smoothstep(0.08, 0.55, uSunDir.y)) * (1.0 - uMoon);
+  col += uSunColor * 0.45 * low * pow(max(side, 0.0), 3.0) * pow(max(1.0 - max(d.y, 0.0), 0.0), 5.0) * above;
   // stars: a 3D cell hash on the view direction, only at night and above the haze
   vec3 sd = d * 160.0;
   float star = step(0.9965, fract(sin(dot(floor(sd), vec3(12.9898, 78.233, 37.719))) * 43758.5453));
-  col += vec3(0.85, 0.9, 1.0) * star * smoothstep(0.32, 0.12, length(fract(sd) - 0.5)) * (1.0 - uDay) * smoothstep(0.05, 0.3, d.y) * (1.0 - uCover) * 0.9;
+  col += vec3(0.85, 0.9, 1.0) * star * (1.0 - smoothstep(0.12, 0.32, length(fract(sd) - 0.5))) * (1.0 - uDay) * smoothstep(0.05, 0.3, d.y) * (1.0 - uCover) * 0.9;
 #endif
   col = mix(col, uGround, smoothstep(0.0, -0.08, d.y));
   float disc = mix(smoothstep(0.99955, 0.9998, c) * 5.0, smoothstep(0.99975, 0.9999, c) * 0.9, uMoon);

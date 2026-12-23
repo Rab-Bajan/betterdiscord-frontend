@@ -109,6 +109,18 @@ describe('realism detail (Phase 2, high/ultra)', () => {
     }
   });
 
+  it('snow never covers litter or held tools, and lies thinner on dirty ground', () => {
+    beginQualitySession('medium');
+    const text = (m: THREE.Material): string => {
+      const shader = { vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader, uniforms: {} };
+      m.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer);
+      return shader.fragmentShader;
+    };
+    for (const m of new DebrisWorld(() => 0).renderer.meshes.values()) expect(text(m.material as THREE.Material)).toContain('swSnow = 0.0 *');
+    expect(text(litMaterial())).toContain('swSnow = uSnowCover *');
+    expect(text(groundMaterial('road'))).toContain('uSnowCover * mix(0.25, 0.7, swClean)');
+  });
+
   it('texture budget: the layer array and atlas fit 64 MB on ultra (with mips) and generate deterministically', () => {
     const bytes = (w: number, h: number, depth: number): number => w * h * depth * 4 * (4 / 3);
     beginQualitySession('high');

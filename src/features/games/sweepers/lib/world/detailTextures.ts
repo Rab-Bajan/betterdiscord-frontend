@@ -179,7 +179,7 @@ export function detailLayerTexture(size: number): THREE.DataArrayTexture {
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.generateMipmaps = true;
-    tex.anisotropy = 8; // three clamps it to the GPU maximum
+    tex.anisotropy = 4;
     tex.needsUpdate = true;
     return tex;
   }) as THREE.DataArrayTexture;

@@ -75,7 +75,8 @@ vec3 swBump(vec3 surfPos, vec3 surfNorm, float h) {
   vec3 r2 = cross(surfNorm, sx);
   float det = dot(sx, r1);
   vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-  return normalize(abs(det) * surfNorm - grad);
+  vec3 n = abs(det) * surfNorm - grad;
+  return dot(n, n) > 0.0 ? normalize(n) : surfNorm; // a degenerate derivative must not feed NaN to the bloom
 }
 `;
 
@@ -84,7 +85,7 @@ const WEATHER_COMMON = 'uniform float uRainIntensity;\nuniform float uSnowCover;
 const WEATHER_GLSL = /* glsl */ `
 float swUp = inverseTransformDirection(normal, viewMatrix).y;
 float swSnow = uSnowCover * smoothstep(0.45, 0.85, swUp);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), swSnow);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.73, 0.78), swSnow);
 roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.22), uRainIntensity * clamp(swUp + 0.4, 0.0, 1.0) * (1.0 - swSnow));
 roughnessFactor = mix(roughnessFactor, 0.85, swSnow);
 metalnessFactor *= 1.0 - swSnow;
@@ -250,7 +251,7 @@ diffuseColor.rgb *= 1.0 - 0.2 * uWetness; // a wet surface is darker, its sky re
 diffuseColor.rgb *= 1.0 - 0.25 * swPuddle;
 roughnessFactor = mix(roughnessFactor, 0.03, swPuddle);
 ${layer === 'asphalt' ? 'diffuseColor.rgb *= 1.0 - 0.25 * swCrack;\nroughnessFactor = mix(roughnessFactor, 0.35, max(swCrack, swTar) * (1.0 - uWetness));' : ''}
-${WEATHER_GLSL}
+${WEATHER_GLSL.replace('uSnowCover *', 'uSnowCover * mix(0.25, 0.7, swClean) *') /* thin over dirt: sweeping must stay visible */}
 `);
       }
       shader.fragmentShader = shader.fragmentShader
@@ -275,7 +276,7 @@ float swGreen = smoothstep(0.004, 0.03, vColor.g - vColor.r);
 vec4 swGrassT = texture(uSwDetail, vec3(swXZ / ${glslFloat(LAYER_TILE_M.grass)}, ${glslFloat(layerCode('grass') - 1)}));
 // a second, wider sample hides the repeat; worn patches let the soil through the grass
 float swWide = texture(uSwDetail, vec3(swXZ * 0.137, ${glslFloat(layerCode('gravel') - 1)})).r;
-swGreen *= smoothstep(0.3, 0.46, swFbm(swXZ * 0.21 + 40.0));
+swGreen *= smoothstep(0.12, 0.45, swNoise(swXZ * 0.3 + 40.0));
 swT = mix(swT, swGrassT, swGreen);
 diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.86, 0.42), swGreen) * mix(0.72, 1.28, swWide);` : ''}
 diffuseColor.rgb *= swT.r * 2.0;
@@ -302,8 +303,8 @@ roughnessFactor = mix(roughnessFactor, 0.1, uWetness * (0.55 + 0.45 * swFbm(swXZ
  * Plain lit material driven by vertex colours (most procedural parts). `detail` (high/ultra, detail geometry
  * only: its UVs point into the atlas) adds texture layers, decals and alpha-tested leaf cards.
  */
-export function litMaterial(detail = false): THREE.Material {
-  return litVariant(detail, false);
+export function litMaterial(detail = false, snow = true): THREE.Material {
+  return litVariant(detail, false, snow);
 }
 
 /** Tree canopies: the lit material with wind sway (medium+); low keeps the plain lit material. */
@@ -311,12 +312,15 @@ export function foliageMaterial(detail = false): THREE.Material {
   return litVariant(detail, true);
 }
 
-function litVariant(detailWanted: boolean, sway: boolean): THREE.Material {
+/** Shader text of a variant that snow never covers (litter and held tools must stay visible). */
+const withoutSnow = (glsl: string): string => glsl.replace('uSnowCover *', '0.0 *');
+
+function litVariant(detailWanted: boolean, sway: boolean, snow = true): THREE.Material {
   if (!sessionQuality().pbr) {
     return AssetCache.get().material('lit.vc', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
   }
   const detail = detailWanted && sessionQuality().detail;
-  const suffix = `${detail ? '.hi' : ''}${sway ? '.sway' : ''}`;
+  const suffix = `${detail ? '.hi' : ''}${sway ? '.sway' : ''}${snow ? '' : '.nosnow'}`;
   return AssetCache.get().material(`lit.vc.pbr${suffix}`, () => {
     const material = withDefaultPbr(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 }));
     material.defines = { ...material.defines, SW_PBR: '' };
@@ -336,23 +340,23 @@ function litVariant(detailWanted: boolean, sway: boolean): THREE.Material {
         .replace('#include <color_fragment>', `#include <color_fragment>\n${detail ? `${PBR_COLOR.replaceAll('vSwPbr.z', 'fract(vSwPbr.z)')}\n${DETAIL_COLOR}` : PBR_COLOR}`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${PBR_ROUGHNESS}${detail ? '\nroughnessFactor = clamp(roughnessFactor * swT.g * 2.0, 0.04, 1.0);' : ''}`)
         .replace('#include <metalnessmap_fragment>', PBR_METALNESS)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${detail ? 'normal = swBump(-vViewPosition, normal, (swT.b - 0.5) * swDepth);' : ''}\n${WEATHER_GLSL}`);
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${detail ? 'normal = swBump(-vViewPosition, normal, (swT.b - 0.5) * swDepth);' : ''}\n${snow ? WEATHER_GLSL : withoutSnow(WEATHER_GLSL)}`);
     });
     return material;
   });
 }
 
 /** Weathered metal: vertex colour base, world-space rust patches, corrugation and drizzle sheen. */
-export function rustMaterial(detailWanted = false): THREE.Material {
+export function rustMaterial(detailWanted = false, snow = true): THREE.Material {
   const pbr = sessionQuality().pbr;
   const detail = pbr && detailWanted && sessionQuality().detail;
-  return AssetCache.get().material(pbr ? `rust.vc.pbr${detail ? '.hi' : ''}` : 'rust.vc', () => {
+  return AssetCache.get().material(pbr ? `rust.vc.pbr${detail ? '.hi' : ''}${snow ? '' : '.nosnow'}` : 'rust.vc', () => {
     const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.35 });
     if (pbr) {
       // the corrugation is relief (a bump) instead of a painted stripe
       withDefaultPbr(material).defines = { ...material.defines, SW_PBR: '' };
       if (detail) asDetail(material);
-      withWorldUniforms(material, detail ? 'rust.pbr.hi' : 'rust.pbr', (shader) => {
+      withWorldUniforms(material, `rust.pbr${detail ? '.hi' : ''}${snow ? '' : '.nosnow'}`, (shader) => {
         if (detail) shader.uniforms.uSwDetail = { value: detailTexture() };
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', `${PBR_VERTEX_COMMON}${detail ? `\n${DETAIL_VERTEX_COMMON}` : ''}`)
@@ -377,7 +381,7 @@ ${detail ? 'roughnessFactor = clamp(roughnessFactor * swT.g * 2.0, 0.04, 1.0);' 
           .replace('#include <normal_fragment_maps>', /* glsl */ `
 #include <normal_fragment_maps>
 normal = swBump(-vViewPosition, normal, 0.012 * sin((vSwWorld.x + vSwWorld.z) * 9.0)${detail ? ' + (swT.b - 0.5) * swDepth' : ''});
-${WEATHER_GLSL}
+${snow ? WEATHER_GLSL : withoutSnow(WEATHER_GLSL)}
 `);
       });
       return material;
@@ -474,7 +478,6 @@ totalEmissiveRadiance += swLit * ${pbr ? 'swGlow' : 'vec3(1.0, 0.72, 0.38)'} * 1
   swWin = isWindow;
   swH = -0.02 * clamp(seam, 0.0, 1.0) - 0.05 * isWindow + 0.003 * swNoise(vec2(u, v) * 7.0);${detail ? /* glsl */ `
   // prefab concrete texture, light window frames with a mullion, frames less recessed than the glass
-  vec4 swPT = texture(uSwDetail, vec3(vec2(u, v) / ${glslFloat(LAYER_TILE_M.concrete)}, ${glslFloat(layerCode('concrete') - 1)}));
   float swFrame = isWindow * (1.0 - step(0.215, f.x) * step(f.x, 0.785) * step(0.32, f.y) * step(f.y, 0.8) * step(0.006, abs(f.x - 0.5)));
   diffuseColor.rgb *= mix(swPT.r * 2.0, 1.0, isWindow);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.72, 0.68), swFrame);
@@ -483,6 +486,9 @@ totalEmissiveRadiance += swLit * ${pbr ? 'swGlow' : 'vec3(1.0, 0.72, 0.38)'} * 1
   swWin = isWindow * (1.0 - swFrame);
   swPR = mix(swPT.g * 2.0, 0.6, isWindow);
   swH += 0.03 * swFrame + (swPT.b - 0.5) * ${glslFloat(LAYER_DEPTH_M.concrete)} * (1.0 - isWindow);` : ''}`)
+          .replace('if (abs(vSwNormal.y) < 0.5) {', `${detail ? `// sampled outside the branch: implicit derivatives are undefined inside it
+vec4 swPT = texture(uSwDetail, vec3((abs(vSwNormal.x) > 0.5 ? vSwLocal.zy : vSwLocal.xy) / ${glslFloat(LAYER_TILE_M.concrete)}, ${glslFloat(layerCode('concrete') - 1)}));
+` : ''}if (abs(vSwNormal.y) < 0.5) {`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor * swPR, 0.05, swWin);')
           .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = swBump(-vViewPosition, normal, swH);\n${WEATHER_GLSL}`);
       }

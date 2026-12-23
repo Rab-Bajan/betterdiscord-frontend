@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { beginQualitySession } from '../../../../../src/features/games/sweepers/lib/engine/quality';
 import { CityLife } from '../../../../../src/features/games/sweepers/lib/world/ambient/CityLife';
 import {
-  CORRIDOR_HALF_M, LIFE_COUNTS, PED_CLEARANCE_M, PASS_RADIUS_M, STOP_RADIUS_M, TrafficSim, agentPose, buildAgents, buildRoutes, type Point2
+  CORRIDOR_HALF_M, LIFE_COUNTS, PED_CLEARANCE_M, PASS_RADIUS_M, STOP_RADIUS_M, MAX_DELAY_S, TrafficSim, agentPose, buildAgents, buildRoutes, type Point2
 } from '../../../../../src/features/games/sweepers/lib/world/ambient/traffic';
 import { STREET_NAMES } from '../../../../../src/features/games/sweepers/lib/world/ambient/streetNames';
 import { Grass, MAX_TUFTS } from '../../../../../src/features/games/sweepers/lib/world/ambient/grass';
@@ -167,6 +167,35 @@ describe('city life (lane C)', () => {
     }
     expect(total).toBeGreaterThan(1000);
     grass.dispose();
+  });
+
+  it('a parked vehicle holds a lane for MAX_DELAY_S at most; a reload keeps the city, no layout hides the traffic', () => {
+    const { layout } = realInit();
+    const sim = new TrafficSim(buildRoutes(layout.roads), 'full', 0.4242);
+    const free = new TrafficSim(buildRoutes(layout.roads), 'full', 0.4242);
+    sim.update(T0, 1, []);
+    const i = sim.agents.findIndex((a, k) => a.kind === 'car' && sim.poses[k]!.scale === 1);
+    const p = { ...sim.poses[i]! };
+    const parked = [{ x: p.x + Math.sin(p.yaw) * 8, z: p.z + Math.cos(p.yaw) * 8 }];
+    for (let t = 0; t < 3600; t++) sim.update(T0 + t, 1, parked);
+    // after an hour the lane is at most MAX_DELAY_S behind, so it catches up within 4 × that
+    for (let t = 0; t <= MAX_DELAY_S * 4 + 2; t++) sim.update(T0 + 3600 + t, 1, []);
+    free.update(T0 + 3600 + MAX_DELAY_S * 4 + 2, 1, []);
+    expect(sim.poses[i]!.x).toBeCloseTo(free.poses[i]!.x, 3);
+
+    beginQualitySession('high');
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => null }) });
+    const life = new CityLife();
+    life.load(layout, () => 0);
+    life.update(T0 * 1000, 1 / 60, new THREE.Vector3(), blend('clear'), []);
+    const props = life.root.getObjectByName('life.props');
+    life.load(realInit().layout, () => 0);
+    expect(life.root.getObjectByName('life.props')).toBe(props);
+    expect(life.root.getObjectByName('life.car')?.visible).toBe(true);
+    life.load(null, () => 0);
+    expect(life.root.getObjectByName('life.car')?.visible).toBe(false);
+    expect(life.root.getObjectByName('life.props')).toBeUndefined();
+    life.dispose();
   });
 
   it('low keeps the old rain material; medium+ gets the fading streak variant', () => {

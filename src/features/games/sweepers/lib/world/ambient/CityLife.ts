@@ -12,6 +12,7 @@ import { VEHICLE_TYPES, vehicleToWorld } from '../../vehicles/tables';
 import type { VehiclePose } from '../../vehicles/VehicleRenderer';
 import { buildDressing, signMaterial } from './dressing';
 import { Grass } from './grass';
+import { layoutKey } from '../cityLayers';
 import { BUS_PAINTS, CAR_PAINTS, CLOTHES, TRAM_PAINTS, busGeometry, carGeometry, lifeMaterial, pedGeometry, tramGeometry } from './lifeModels';
 import { LIFE_COUNTS, TrafficSim, buildRoutes, type AgentKind, type LifeLevel, type Point2 } from './traffic';
 
@@ -24,12 +25,14 @@ const RAIL_TOP = 0.24;
 /** Wet trail stamp spacing behind a sweeping vehicle, metres. */
 const TRAIL_EVERY_M = 1.2;
 const FX_EVERY_S = 0.08;
+/** Half the wheelbase, metres: where the ground is sampled for the pitch on a slope. */
+const HALF_BASE_M: Readonly<Record<AgentKind, number>> = { car: 1.3, bus: 3.3, tram: 6, ped: 0 };
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
+const tmpE = new THREE.Euler(0, 0, 0, 'YXZ');
 const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
-const UP = new THREE.Vector3(0, 1, 0);
 const tmpC = new THREE.Color();
 
 const amountOf = (b: WeatherBlend, kind: WeatherKind): number =>
@@ -51,6 +54,7 @@ export class CityLife {
   readonly #meshes = new Map<AgentKind, THREE.InstancedMesh>();
   readonly #layout: THREE.Mesh[] = [];
   #sim: TrafficSim | null = null;
+  #layoutKey: string | null = null;
   /** Grass tufts around the camera (high / ultra only). */
   #grass: Grass | null = null;
   #ground: Ground = () => 0;
@@ -82,11 +86,15 @@ export class CityLife {
     this.root.add(this.#weather.points, this.fx.root);
   }
 
-  /** Builds the routes and street furniture of `layout` (again on every load). */
+  /** Builds the routes and street furniture of `layout`; a reconnect with the same layout keeps them. */
   load(layout: WorldLayout | null, ground: Ground): void {
     if (this.level === 'off') return;
     this.#ground = ground;
+    const key = layout ? layoutKey(layout) : null;
+    if (key !== null && key === this.#layoutKey) return;
+    this.#layoutKey = key;
     this.#disposeLayout();
+    for (const mesh of this.#meshes.values()) mesh.visible = false; // no frozen traffic without a layout
     this.#sim = layout ? new TrafficSim(buildRoutes(layout.roads), this.level, TRAFFIC_SEED) : null;
     if (!layout) return;
     if (sessionQuality().detail) {
@@ -124,8 +132,14 @@ export class CityLife {
         const n = slots.get(a.kind) ?? 0;
         slots.set(a.kind, n + 1);
         if (!mesh || n >= mesh.instanceMatrix.count) return;
-        const y = this.#ground(p.x, p.z) + (a.kind === 'tram' ? RAIL_TOP : 0);
-        tmpM.compose(tmpP.set(p.x, y, p.z), tmpQ.setFromAxisAngle(UP, p.yaw), tmpS.setScalar(Math.max(p.scale, 1e-4)));
+        const half = HALF_BASE_M[a.kind];
+        const fx = Math.sin(p.yaw) * half;
+        const fz = Math.cos(p.yaw) * half;
+        const front = this.#ground(p.x + fx, p.z + fz);
+        const back = half > 0 ? this.#ground(p.x - fx, p.z - fz) : front;
+        const y = (front + back) / 2 + (a.kind === 'tram' ? RAIL_TOP : 0);
+        tmpE.set(half > 0 ? -Math.atan2(front - back, 2 * half) : 0, p.yaw, 0);
+        tmpM.compose(tmpP.set(p.x, y, p.z), tmpQ.setFromEuler(tmpE), tmpS.setScalar(Math.max(p.scale, 1e-4)));
         if (p.scale <= 0) tmpM.makeScale(0, 0, 0);
         else shown.add(a.kind);
         mesh.setMatrixAt(n, tmpM);
