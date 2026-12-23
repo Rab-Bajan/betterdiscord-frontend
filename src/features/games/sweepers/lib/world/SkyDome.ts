@@ -112,7 +112,7 @@ void main() {
   float star = step(0.9965, fract(sin(dot(floor(sd), vec3(12.9898, 78.233, 37.719))) * 43758.5453));
   col += vec3(0.85, 0.9, 1.0) * star * (1.0 - smoothstep(0.12, 0.32, length(fract(sd) - 0.5))) * (1.0 - uDay) * smoothstep(0.05, 0.3, d.y) * (1.0 - uCover) * 0.9;
 #endif
-  col = mix(col, uGround, smoothstep(0.0, -0.08, d.y));
+  col = mix(col, uGround, 1.0 - smoothstep(-0.08, 0.0, d.y));
   float disc = mix(smoothstep(0.99955, 0.9998, c) * 5.0, smoothstep(0.99975, 0.9999, c) * 0.9, uMoon);
   float halo = (1.0 - uMoon) * (pow(c, 48.0) * 0.45 + pow(c, 6.0) * 0.12);
   col += uSunColor * (disc + halo) * smoothstep(-0.03, 0.02, d.y);

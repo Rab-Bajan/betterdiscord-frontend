@@ -22,7 +22,7 @@ const MAX_LAMPS = 10;
 const SCAN_EVERY_FRAMES = 60;
 
 /** One NaN or near-infinite glint would be smeared into a large block by the bloom blur. */
-const SANITISE_GLSL = 'vec3 swSafe(vec3 c) { return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 64.0); }';
+const SANITISE_GLSL = 'vec3 swSafe(vec3 c) { return any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 64.0); }';
 
 const finalShader = (ssr: boolean, chroma: boolean): THREE.RawShaderMaterial => new THREE.RawShaderMaterial({
   name: 'sweepers.postfx.final',

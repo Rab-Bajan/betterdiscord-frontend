@@ -56,7 +56,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb * mix(0.45, 1.1, vTip), vec3(0.7, 0.73, 
   });
 }
 
-/** 1 m raster of where grass may grow: green ground without a road, sidewalk, rail, mud / grease patch or building on it. */
+/** 1 m raster of where grass may grow (0 none, 1 mown inside the city, 2 tall outside it): green ground without a road, sidewalk, rail, mud / grease patch or building on it. */
 export function grassMask(layout: WorldLayout): Uint8Array {
   const mask = new Uint8Array(SIZE * SIZE);
   for (let iz = 0; iz < SIZE; iz++) {
@@ -64,7 +64,7 @@ export function grassMask(layout: WorldLayout): Uint8Array {
       const x = ix + 0.5 - HALF;
       const z = iz + 0.5 - HALF;
       const outside = hexDistance(worldToHex(x, z), { q: 0, r: 0 }) > GRID_RADIUS;
-      if (outside || GRASS_DISTRICTS.has(districtAt(x, z))) mask[iz * SIZE + ix] = 1;
+      if (outside || GRASS_DISTRICTS.has(districtAt(x, z))) mask[iz * SIZE + ix] = outside ? 2 : 1;
     }
   }
   const clear = (x: number, z: number): void => {
@@ -134,7 +134,7 @@ export class Grass {
         const s = (0.55 + 0.75 * h) * (0.45 + 0.75 * patch) * Math.min(1, (GRASS_RADIUS_M - dist) / 5);
         if (s < 0.12) continue;
         // inside the playable city the lawn is mown: tall blades would hide cans and copper
-        const sy = hexDistance(worldToHex(x, z), { q: 0, r: 0 }) > GRID_RADIUS ? s : s * 0.4;
+        const sy = this.#mask[iz * SIZE + ix] === 2 ? s : s * 0.25;
         const a = h * 40;
         const c = Math.cos(a) * s;
         const sn = Math.sin(a) * s;
