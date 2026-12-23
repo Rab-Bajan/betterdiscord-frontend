@@ -2,6 +2,7 @@ import { Heart, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { GlassPanel, IconButton } from '../../../shared/ui/controls';
 import { radioLibrary } from '../lib/library';
 import { radioPlayer } from '../lib/radioPlayer';
+import type { RoomState } from '../lib/roomRadio';
 import type { Place, PlayerState, Station } from '../types';
 import { statusText, stepStation } from './radioUi';
 import Equalizer from './Equalizer';
@@ -9,6 +10,7 @@ import PlayPauseButton from './PlayPauseButton';
 
 interface PlayerBarProps {
   player: PlayerState;
+  room: RoomState;
   /** Town of the loaded station, for stepping. */
   place: Place | undefined;
   isFavorite: boolean;
@@ -16,13 +18,15 @@ interface PlayerBarProps {
   onPlay: (station: Station) => void;
 }
 
-export default function PlayerBar({ player, place, isFavorite, compact, onPlay }: PlayerBarProps) {
+export default function PlayerBar({ player, room, place, isFavorite, compact, onPlay }: PlayerBarProps) {
   const { station, status, volume, muted, suspended } = player;
   if (!station) {
     return (
       <GlassPanel className="pointer-events-auto px-4 py-3 flex items-center gap-3 rounded-2xl text-sm text-fg-muted">
         <Equalizer on={false} />
-        <span className="min-w-0">Forgasd a földgömböt, vagy koppints egy fénypontra, és már szól is.</span>
+        <span className="min-w-0">{room.shared
+          ? 'Közös rádió: koppints egy fénypontra vagy válassz állomást, és a hangszobában mindenki ezt hallja.'
+          : 'Forgasd a földgömböt, vagy koppints egy fénypontra, és már szól is.'}</span>
       </GlassPanel>
     );
   }
@@ -65,6 +69,9 @@ export default function PlayerBar({ player, place, isFavorite, compact, onPlay }
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-bold text-[15px] text-fg truncate" title={station.name}>{station.name}</span>
+            {room.shared && (
+              <span title="A hangszobában mindenki ezt hallja" className="flex-shrink-0 px-1.5 py-0.5 rounded-md bg-accent-cyan/15 border border-accent-cyan/40 text-accent-cyan text-[9px] font-extrabold tracking-[0.14em]">KÖZÖS</span>
+            )}
             {audible && (
               <span className="flex-shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-danger/15 border border-danger/40 text-danger text-[9px] font-extrabold tracking-[0.14em]">
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse motion-reduce:animate-none" />ÉLŐ
@@ -73,7 +80,7 @@ export default function PlayerBar({ player, place, isFavorite, compact, onPlay }
           </div>
           <div className="mt-0.5 text-xs text-fg-muted truncate">{station.city}, {station.country}</div>
           <div role="status" className={`text-[11px] truncate ${status === 'error' ? 'text-danger' : audible ? 'text-online' : 'text-fg-muted'}`}>
-            {statusText(player)}{audible && station.bitrate ? ` · ${station.codec ?? ''} ${station.bitrate} kbps` : ''}
+            {statusText(player)}{audible && station.bitrate ? ` · ${station.codec ?? ''} ${station.bitrate} kbps` : ''}{room.session?.by ? ` · utoljára: ${room.session.by}` : ''}
           </div>
         </div>
         {compact && favorite}

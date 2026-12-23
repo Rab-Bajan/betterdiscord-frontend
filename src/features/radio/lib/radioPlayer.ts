@@ -90,6 +90,10 @@ export class RadioPlayer implements RadioPlayerApi {
     else if (this.#state.station) this.#start();
   };
 
+  pause = (): void => {
+    if (this.#wanted) this.#pause();
+  };
+
   stop = (): void => {
     this.#wanted = false;
     this.#release();

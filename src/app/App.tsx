@@ -31,6 +31,7 @@ import CallScreen from '../features/call/components/CallScreen';
 import AudioSettings from '../features/call/components/AudioSettings';
 import CallHistory from '../features/call/components/CallHistory';
 import { radioPlayer } from '../features/radio/lib/radioPlayer';
+import { roomRadio } from '../features/radio/lib/roomRadio';
 import { useStopRadioOnLogout } from '../features/radio/hooks/useStopRadioOnLogout';
 import type { DmPartner } from '../features/dm/types';
 import type { RoomSubView } from '../features/voice-room/types';
@@ -86,6 +87,8 @@ export default function App() {
   useEffect(() => radioPlayer.setSuspended('call', hasCall), [hasCall]);
   useEffect(() => radioPlayer.setSuspended('deafen', voice.isDeafened), [voice.isDeafened]);
   useStopRadioOnLogout(socket, auth.isLoggedIn);
+  // Hangszobában a rádió közös: mindenki ugyanazt az adót hallja
+  useEffect(() => (activeVoiceChannel ? roomRadio.join(socket, activeVoiceChannel) : undefined), [activeVoiceChannel]);
   const activities = useRoomActivities(socket, currentUser, activeVoiceChannel);
 
   const viewingChannel = viewMode === 'chat' && !dm.activeDmPartner ? server.activeTextChannel : null;

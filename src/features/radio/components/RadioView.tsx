@@ -5,6 +5,8 @@ import { Button, GlassPanel, IconButton, Toggle } from '../../../shared/ui/contr
 import { radioLibrary } from '../lib/library';
 import { radioPlayer } from '../lib/radioPlayer';
 import { KLUBRADIO } from '../lib/klubradio';
+import { roomRadio } from '../lib/roomRadio';
+import { useRoomRadio } from '../hooks/useRoomRadio';
 import { useDirectory } from '../hooks/useDirectory';
 import { useElementSize } from '../hooks/useElementSize';
 import { useRadioLibrary } from '../hooks/useRadioLibrary';
@@ -22,17 +24,18 @@ const PANEL_WIDTH = 340;
 const SHEET = 0.46;
 
 function tune(station: Station) {
-  radioPlayer.play(station);
+  roomRadio.play(station);
   radioLibrary.addRecent(station);
 }
 
 /** During a call or deafen the radio waits to resume; a toggle would silently cancel that. */
 function togglePlayback() {
-  if (!radioPlayer.getState().suspended) radioPlayer.toggle();
+  if (!radioPlayer.getState().suspended) roomRadio.toggle();
 }
 
 export default function RadioView({ inVoiceRoom, onClose, onOpenMobileSidebar }: { inVoiceRoom: boolean; onClose: () => void; onOpenMobileSidebar: () => void }) {
   const player = useRadioPlayer();
+  const room = useRoomRadio();
   // A stopped (or merely remembered) station does not decide where the view opens
   const loaded = player.status === 'idle' ? null : player.station;
   const { favorites } = useRadioLibrary();
@@ -88,7 +91,8 @@ export default function RadioView({ inVoiceRoom, onClose, onOpenMobileSidebar }:
     select(target.id);
     setTab('place');
     globeRef.current?.flyTo(target.lat, target.lon); // the globe captures within a radius; pull the dot into the reticle
-    const station = autoTune ? stationOnAim(target, radioPlayer.getState()) : null;
+    // In a voice room a spin must not change what the others hear; a click does
+    const station = autoTune && !room.shared ? stationOnAim(target, radioPlayer.getState()) : null;
     if (station) tune(station);
   };
 
@@ -236,7 +240,7 @@ export default function RadioView({ inVoiceRoom, onClose, onOpenMobileSidebar }:
               ) : (
                 <Button kind="glass" onClick={surprise} disabled={!directory} className="px-3.5"><Dices className="w-4 h-4 text-accent-cyan" />Véletlen utazás</Button>
               )}
-              {!noGlobe && (!roomy ? (
+              {!noGlobe && !room.shared && (!roomy ? (
                 <IconButton label="Automatikus hangolás forgatáskor" active={autoTune} aria-pressed={autoTune} onClick={() => changeAutoTune(!autoTune)}><Crosshair className="w-5 h-5" /></IconButton>
               ) : (
                 <div className="flex items-center gap-2.5 h-10 px-3 rounded-xl bg-surface-2/70 border border-white/10 backdrop-blur text-sm text-fg" title="Ha elengeded a földgömböt, a célkereszt alatti város szólal meg">
@@ -262,7 +266,7 @@ export default function RadioView({ inVoiceRoom, onClose, onOpenMobileSidebar }:
           <div className={`flex flex-col min-h-0 ${searchMode ? 'flex-1' : 'flex-shrink-0'}`} style={panelOpen && !searchMode ? { height: sheet } : undefined}>{panel}</div>
         )}
         <div className={`flex-shrink-0 ${searchMode ? 'hidden' : ''}`}>
-          <PlayerBar player={player} place={playingPlace} isFavorite={favorites.some((s) => s.id === player.station?.id)} compact={compact} onPlay={(s) => playStation(s)} />
+          <PlayerBar player={player} room={room} place={playingPlace} isFavorite={favorites.some((s) => s.id === player.station?.id)} compact={compact} onPlay={(s) => playStation(s)} />
         </div>
       </div>
     </div>

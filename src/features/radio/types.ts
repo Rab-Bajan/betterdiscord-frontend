@@ -62,6 +62,8 @@ export interface RadioPlayerApi {
   subscribe(listener: () => void): () => void;
   play(station: Station): void;
   toggle(): void;
+  /** Also cancels the resume of a suspended radio; does nothing when it was not meant to play. */
+  pause(): void;
   stop(): void;
   setVolume(volume: number): void;
   setMuted(muted: boolean): void;
