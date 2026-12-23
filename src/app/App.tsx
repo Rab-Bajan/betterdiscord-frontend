@@ -15,8 +15,9 @@ import ServerNotices from '../features/admin/components/ServerNotices';
 import GameAnalysisView from '../features/games/analysis/components/GameAnalysisView';
 const MiskolcEmpireView = lazy(() => import('../features/games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../features/games/phobia/components/MiskolcPhobiaView'));
+const MiskolcRiderView = lazy(() => import('../features/games/rider/components/MiskolcRiderView'));
 const SettingsPage = lazy(() => import('../features/settings/components/SettingsPage'));
-import { ShieldCheck, MessageSquare, AtSign, Gamepad2, Swords, Ghost, Sparkles } from 'lucide-react';
+import { ShieldCheck, MessageSquare, AtSign, Gamepad2, Swords, Ghost, Sparkles, Footprints } from 'lucide-react';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { useServerData } from '../features/chat/hooks/useServerData';
 import { useDirectMessages, dmKeyFor } from '../features/dm/hooks/useDirectMessages';
@@ -31,7 +32,7 @@ import CallHistory from '../features/call/components/CallHistory';
 import type { DmPartner } from '../features/dm/types';
 import type { RoomSubView } from '../features/voice-room/types';
 
-type ViewMode = 'chat' | 'voice' | 'analysis' | 'empire' | 'phobia';
+type ViewMode = 'chat' | 'voice' | 'analysis' | 'empire' | 'phobia' | 'rider';
 
 export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('chat');
@@ -141,6 +142,7 @@ export default function App() {
     { id: 'analysis', title: 'Játszma elemzés', icon: <Gamepad2 className="w-5 h-5" />, active: viewMode === 'analysis', onClick: go(() => setViewMode('analysis')) },
     { id: 'empire', title: 'MiskolcEmpire', icon: <Swords className="w-5 h-5" />, tone: 'text-warn', active: viewMode === 'empire', onClick: go(() => setViewMode('empire')) },
     { id: 'phobia', title: 'MiskolcPhobia', icon: <Ghost className="w-5 h-5" />, tone: 'text-accent-indigo', active: viewMode === 'phobia', onClick: go(() => setViewMode('phobia')) },
+    { id: 'rider', title: 'MiskolcRider', icon: <Footprints className="w-5 h-5" />, tone: 'text-online', active: viewMode === 'rider', onClick: go(() => setViewMode('rider')) },
     ...(activeVoiceChannel ? [{
       id: 'room', title: 'Hangszoba és tevékenységek', icon: <Sparkles className="w-5 h-5" />, tone: 'text-accent-cyan',
       active: viewMode === 'voice', onClick: go(() => setViewMode('voice'))
@@ -218,6 +220,11 @@ export default function App() {
                 closeMobileSidebar();
               }}
               phobiaSessions={activities.phobiaSessions}
+              isRiderActive={viewMode === 'rider'}
+              onOpenRider={() => {
+                setViewMode('rider');
+                closeMobileSidebar();
+              }}
               casinoSessions={activities.casinoSessions}
               watchSessions={activities.watchSessions}
               chessSessions={activities.chessSessions}
@@ -259,6 +266,10 @@ export default function App() {
               setPeerSpatial={voice.setPeerSpatial}
               onClose={() => setViewMode(activeVoiceChannel ? 'voice' : 'chat')}
             />
+          </Suspense>
+        ) : viewMode === 'rider' ? (
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MiskolcRider betöltése...</div>}>
+            <MiskolcRiderView onClose={() => setViewMode('chat')} />
           </Suspense>
         ) : viewMode === 'voice' && activeVoiceChannel ? (
           <VoiceRoomView

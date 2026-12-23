@@ -1,0 +1,199 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { HorseDef, Player, World } from '../types';
+import { createBody } from './body';
+import { createHorse, grain, limb } from './horse';
+
+const { clamp } = THREE.MathUtils;
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const LOOK = 0.0022; // rad per mouse count
+const JUMP_BUFFER = 150; // ms a jump pressed just before landing still counts
+const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
+
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space']);
+
+const isTyping = (t: EventTarget | null) =>
+  t instanceof Element && !!t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+
+/** Keyboard and mouse state; everything it listens to is removed when `signal` aborts. */
+export function createInput(dom: HTMLElement, signal: AbortSignal) {
+  const keys = new Set<string>();
+  const state = { yaw: 0, pitch: -0.15, jumpAt: -Infinity };
+  const locked = () => document.pointerLockElement === dom;
+  const release = () => {
+    keys.clear();
+    state.jumpAt = -Infinity;
+  };
+  window.addEventListener('keydown', (e) => {
+    if (!GAME_KEYS.has(e.code) || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    keys.add(e.code);
+    if (e.code === 'Space' && !e.repeat) state.jumpAt = performance.now();
+    if (locked()) e.preventDefault();
+  }, { signal });
+  window.addEventListener('keyup', (e) => { keys.delete(e.code); }, { signal });
+  window.addEventListener('blur', release, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) release(); }, { signal });
+  document.addEventListener('focusin', (e) => { if (isTyping(e.target)) release(); }, { signal });
+  document.addEventListener('pointerlockchange', () => { if (!locked()) release(); }, { signal });
+  dom.addEventListener('click', () => {
+    if (locked()) return;
+    // Older browsers return undefined; newer ones reject right after Esc, and the next click works.
+    void Promise.resolve(dom.requestPointerLock()).catch(() => {});
+  }, { signal });
+  document.addEventListener('mousemove', (e) => {
+    if (!locked()) return;
+    // Chrome sometimes reports a huge bogus jump around lock changes.
+    state.yaw -= clamp(e.movementX, -250, 250) * LOOK;
+    state.pitch = clamp(state.pitch - clamp(e.movementY, -250, 250) * LOOK, -1.2, 0.9);
+  }, { signal });
+  return { state, locked, down: (...codes: string[]) => codes.some((c) => keys.has(c)) };
+}
+
+/** Jacket sleeves and leather gloves holding the reins, in camera space (metres). Rider's left first. */
+function buildArms() {
+  const group = new THREE.Group();
+  const cloth = grain(new THREE.MeshStandardMaterial({ color: 0x22324f, roughness: 0.95 }), new THREE.Vector3(420, 420, 420), 0.5);
+  const glove = grain(new THREE.MeshStandardMaterial({ color: 0x26211f, roughness: 0.6 }), new THREE.Vector3(260, 260, 260), 0.45);
+  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  const mesh = (parts: THREE.BufferGeometry[], mat: THREE.Material, parent: THREE.Object3D) => {
+    const m = new THREE.Mesh(mergeGeometries(parts), mat);
+    m.receiveShadow = true; // or the arms stay sunlit on a shaded wall
+    parent.add(m);
+    parts.forEach((g) => g.dispose());
+  };
+  const arms = [-1, 1].map((side) => {
+    const elbow = v(0.34 * side, -0.62, -0.12), wrist = v(0.125 * side, -0.3, -0.52);
+    const arm = new THREE.Group(); // origin at the wrist, +y along the forearm, +z towards the rider's face
+    const dir = wrist.clone().sub(elbow), len = dir.length();
+    arm.quaternion.setFromUnitVectors(Y, dir.normalize());
+    arm.position.copy(wrist);
+    group.add(arm);
+
+    const sleeve: THREE.Vector2[] = [];
+    for (let i = 0; i <= 48; i++) {
+      const u = i / 48, folds = Math.sin(u * 34 + Math.sin(u * 9) * 2) * 0.0022 * Math.sin(u * Math.PI);
+      sleeve.push(new THREE.Vector2(0.066 - 0.03 * u + 0.008 * Math.sin(u * 2.6) + folds, -len * (1 - u) - 0.012));
+    }
+    const hem = new THREE.Vector2(0.03, -0.014); // turned in, so the sleeve does not end in a paper-thin edge
+    mesh([new THREE.LatheGeometry([...sleeve, hem], 28).scale(1, 1, 0.88),
+      new THREE.TorusGeometry(0.0375, 0.0035, 8, 28).rotateX(Math.PI / 2).scale(1, 1, 0.88).translate(0, -0.03, 0)], cloth, arm);
+
+    // Thumb-up fist: fingers stacked along z, curling from the knuckles in towards the other hand.
+    const palm = new THREE.SphereGeometry(1, 20, 16).scale(0.021, 0.052, 0.044).translate(0.002 * side, 0.05, 0);
+    const fist = new THREE.SphereGeometry(1, 18, 14).scale(0.021, 0.026, 0.041).translate(-0.01 * side, 0.09, -0.002); // closes the curl
+    const cuff = new THREE.LatheGeometry([[0.029, -0.034], [0.03, -0.012], [0.0265, 0.01], [0.027, 0.03]].map(([x, y]) => new THREE.Vector2(x, y)), 24)
+      .scale(0.95, 1, 1.05);
+    const fingers = [0, 1, 2, 3].flatMap((k) => {
+      const z = 0.027 - k * 0.0195, r = [0.0108, 0.0112, 0.0108, 0.0095][k]!, reach = [0, 0.004, 0.002, -0.005][k]!;
+      return limb([v(0.009 * side, 0.066, z), v(0.011 * side, 0.089 + reach, z), v(-0.003 * side, 0.105 + reach, z),
+        v(-0.02 * side, 0.1 + reach, z), v(-0.025 * side, 0.084, z)], r);
+    });
+    const thumb = limb([v(0, 0.022, 0.026), v(-0.003 * side, 0.05, 0.041), v(-0.009 * side, 0.076, 0.044), v(-0.014 * side, 0.097, 0.039)], 0.0112);
+    mesh([palm, fist, cuff, ...fingers, ...thumb], glove, arm);
+
+    const grip = new THREE.Object3D(); // where the rein runs through the fist
+    grip.position.set(-0.018 * side, 0.096, 0.012);
+    arm.add(grip);
+    return { arm, grip, side, rest: arm.position.clone() };
+  });
+  return { group, arms };
+}
+
+export async function createPlayer(scene: THREE.Scene, camera: THREE.PerspectiveCamera, world: World, dom: HTMLElement): Promise<Player> {
+  const horse = await createHorse();
+  const body = createBody(world);
+  const rig = new THREE.Group();
+  rig.add(horse.root);
+  scene.add(rig);
+
+  function setHorse(def: HorseDef) {
+    body.stats = def;
+    body.resize(def.scale);
+    horse.root.scale.setScalar(0.01 * def.scale);
+    horse.root.position.y = -def.scale;
+    horse.setColors(def);
+  }
+  body.pos.copy(world.spawn);
+  setHorse(DEFAULT_HORSE);
+  body.jolt.set(0, 0, 0);
+
+  const ownsCamera = !camera.parent; // camera children only render when the camera is in the scene
+  if (ownsCamera) scene.add(camera);
+  const { fov: baseFov, near: baseNear } = camera;
+  camera.near = Math.min(baseNear, 0.1);
+  camera.updateProjectionMatrix();
+  const { group: hands, arms } = buildArms();
+  camera.add(hands);
+
+  const listeners = new AbortController();
+  const input = createInput(dom, listeners.signal);
+
+  const visQuat = new THREE.Quaternion(), tgtQuat = new THREE.Quaternion(), basis = new THREE.Matrix4();
+  const flip = new THREE.Quaternion().setFromAxisAngle(Y, Math.PI); // camera looks down -z, horse faces +z
+  const q = new THREE.Quaternion(), right = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const grips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
+  let first = true;
+
+  const speed = () => (body.surf ? Math.abs(body.s) : body.vel.length());
+
+  function update(dt: number) {
+    const { down, state } = input;
+    const sprint = down('ShiftLeft', 'ShiftRight');
+    const throttle = Number(down('KeyW', 'ArrowUp')) - Number(down('KeyS', 'ArrowDown'));
+    const steer = Number(down('KeyA', 'ArrowLeft')) - Number(down('KeyD', 'ArrowRight'));
+    const turn = (steer * dt * 2) / (1 + Math.abs(body.s) / 30) + state.yaw;
+    const jump = body.surf !== null && performance.now() - state.jumpAt < JUMP_BUFFER;
+    if (jump) state.jumpAt = -Infinity;
+    state.yaw = 0;
+    body.step(dt, { throttle, turn, sprint, jump });
+    const v = speed(), sc = body.H;
+    const ph = horse.animate(dt, v, body.surf !== null), k = clamp(v / 8, 0, 1);
+
+    // Steering shows at once; only surface changes are eased, so the mouse never feels laggy.
+    right.crossVectors(body.up, body.fwd).normalize();
+    tgtQuat.setFromRotationMatrix(basis.makeBasis(right, body.up, ahead.crossVectors(right, body.up)));
+    if (first) visQuat.copy(tgtQuat);
+    first = false;
+    visQuat.multiply(q.setFromAxisAngle(Y, turn)).slerp(tgtQuat, 1 - Math.exp(-9 * dt));
+    body.jolt.multiplyScalar(Math.exp(-8 * dt));
+    rig.position.copy(body.pos).add(body.jolt);
+    rig.quaternion.copy(visQuat);
+    rig.updateMatrixWorld(true);
+
+    // saddle camera with gallop bob / nod / sway
+    camera.position.set(0, (1.25 + Math.sin(ph) * 0.06 * k) * sc, -0.25 * sc).applyQuaternion(visQuat).add(rig.position);
+    camera.quaternion.copy(visQuat).multiply(flip)
+      .multiply(q.setFromAxisAngle(X, state.pitch + Math.cos(ph) * 0.02 * k))
+      .multiply(q.setFromAxisAngle(Z, Math.sin(ph + 1) * 0.012 * k));
+    const fov = baseFov + 14 * clamp(v / 30, 0, 1) + (sprint && v > 5 ? 4 : 0);
+    if (Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
+      camera.updateProjectionMatrix();
+    }
+    for (const { arm, rest, side } of arms) {
+      arm.position.set(rest.x, rest.y + Math.sin(ph + 0.7 + side * 0.2) * 0.018 * k, rest.z + Math.cos(ph + 0.7) * 0.022 * k);
+    }
+    camera.updateMatrixWorld(true);
+    arms.forEach(({ grip }, i) => grip.getWorldPosition(grips[i]!));
+    horse.dress(v, grips);
+  }
+
+  function dispose() {
+    listeners.abort();
+    if (input.locked()) document.exitPointerLock();
+    horse.dispose();
+    rig.removeFromParent();
+    hands.removeFromParent();
+    hands.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      (o.geometry as THREE.BufferGeometry).dispose();
+      (o.material as THREE.Material).dispose();
+    });
+    camera.fov = baseFov;
+    camera.near = baseNear;
+    camera.updateProjectionMatrix();
+    if (ownsCamera) camera.removeFromParent();
+  }
+
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, update, dispose };
+}

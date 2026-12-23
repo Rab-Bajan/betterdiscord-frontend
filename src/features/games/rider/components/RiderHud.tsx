@@ -1,0 +1,27 @@
+import type { RiderState } from '../lib/game';
+import { fmt, horseById } from '../lib/shop';
+
+export default function RiderHud({ state, onShop }: { state: RiderState; onShop: () => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <div className="rider-panel absolute left-4 top-4 px-4 py-3">
+        <span className="block text-[11px] uppercase tracking-widest opacity-70">Egyenleg</span>
+        <span key={state.hits} className={`inline-block text-3xl font-bold tabular-nums text-[#ffd75e] ${state.hits ? 'rider-pop' : ''}`}>{fmt(state.money)}</span>
+      </div>
+      {state.combo > 1 && (
+        <div key={state.hits} className="rider-pop absolute left-1/2 top-24 -translate-x-1/2 whitespace-nowrap text-3xl font-black text-[#ff6a3d] drop-shadow-[0_0_14px_rgba(255,106,61,0.7)]">
+          ×{state.combo} KOMBÓ
+        </div>
+      )}
+      <div className="rider-panel pointer-events-auto absolute right-4 top-4 px-4 py-3 text-right">
+        <span className="block text-[11px] uppercase tracking-widest opacity-70">Lovad</span>
+        <span className="mb-2 block text-xl font-semibold">{horseById(state.current).name}</span>
+        <button type="button" className="rider-btn px-3 py-1.5 text-xs" onClick={onShop}>Istálló (E)</button>
+      </div>
+      <div className="rider-panel absolute bottom-4 right-4 flex items-baseline gap-1.5 px-4 py-2">
+        <span className="min-w-[2.2ch] text-right text-5xl font-extrabold tabular-nums">{state.kmh}</span>
+        <span className="text-sm opacity-75">km/h</span>
+      </div>
+    </div>
+  );
+}

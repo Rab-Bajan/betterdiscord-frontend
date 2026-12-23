@@ -1,0 +1,48 @@
+// Horse catalogue and save game.
+import { RIDER_SAVE_KEY } from '../../../../config/storageKeys';
+import type { HorseDef } from '../types';
+
+const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
+export const HORSES: readonly HorseDef[] = [
+  DEFAULT_HORSE,
+  { id: 'avas', name: 'Avas', price: 2000, maxSpeed: 17, accel: 10, jump: 7, color: 0x3b2a1e, mane: 0x111111, scale: 1.05 },
+  { id: 'tapolca', name: 'Tapolca', price: 6000, maxSpeed: 20, accel: 12, jump: 8, color: 0xc8a27a, mane: 0xf1e3c6, scale: 1 },
+  { id: 'diosgyor', name: 'Diósgyőr', price: 15000, maxSpeed: 24, accel: 14, jump: 9, color: 0x1c1c1c, mane: 0x0a0a0a, scale: 1.1 },
+  { id: 'lillafured', name: 'Lillafüred', price: 35000, maxSpeed: 28, accel: 17, jump: 10, color: 0xe8e4dc, mane: 0xbdb6a8, scale: 1.05 },
+  { id: 'bukk', name: 'Bükk', price: 80000, maxSpeed: 34, accel: 20, jump: 12, color: 0x7a3b1a, mane: 0x3a1a08, scale: 1.2 },
+];
+export const horseById = (id: string): HorseDef => HORSES.find((h) => h.id === id) ?? DEFAULT_HORSE;
+
+export const fmt = (n: number): string => Math.round(n).toLocaleString('hu-HU') + ' Ft';
+
+export interface RiderSave { money: number; owned: string[]; current: string }
+
+// localStorage is user-editable: keep only well-formed values.
+export function loadSave(): RiderSave {
+  let raw: unknown = null;
+  try { raw = JSON.parse(localStorage.getItem(RIDER_SAVE_KEY) ?? 'null'); } catch { /* corrupt or blocked: fresh save */ }
+  const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const stored: unknown[] = Array.isArray(s.owned) ? s.owned : [];
+  const owned = HORSES.map((h) => h.id).filter((id) => id === DEFAULT_HORSE.id || stored.includes(id));
+  const money = typeof s.money === 'number' && Number.isFinite(s.money) && s.money >= 0 ? Math.floor(s.money) : 0;
+  const current = typeof s.current === 'string' && owned.includes(s.current) ? s.current : DEFAULT_HORSE.id;
+  return { money, owned, current };
+}
+
+export function writeSave(save: RiderSave): void {
+  try { localStorage.setItem(RIDER_SAVE_KEY, JSON.stringify(save)); } catch { /* storage full or disabled */ }
+}
+
+/** Buy or select. Mutates and persists `save` unless the horse is unaffordable. */
+export function tryBuy(save: RiderSave, horse: HorseDef): 'select' | 'buy' | 'poor' {
+  let result: 'select' | 'buy' = 'select';
+  if (!save.owned.includes(horse.id)) {
+    if (save.money < horse.price) return 'poor';
+    save.money -= horse.price;
+    save.owned.push(horse.id);
+    result = 'buy';
+  }
+  save.current = horse.id;
+  writeSave(save);
+  return result;
+}

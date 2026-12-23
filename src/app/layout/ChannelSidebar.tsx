@@ -10,6 +10,7 @@ import {
   X,
   Swords,
   Ghost,
+  Footprints,
   ChevronDown,
   PenTool,
   Code2,
@@ -56,6 +57,8 @@ interface ChannelSidebarProps {
   phobiaSessions?: RoomSessions;
   isPhobiaActive?: boolean;
   onOpenPhobia?: () => void;
+  isRiderActive?: boolean;
+  onOpenRider?: () => void;
   browserSessions?: RoomSessions;
   dmPartners?: DmPartner[];
   activeDmPartnerId?: string | null | undefined;
@@ -101,6 +104,8 @@ export default function ChannelSidebar({
   phobiaSessions = {},
   isPhobiaActive = false,
   onOpenPhobia,
+  isRiderActive = false,
+  onOpenRider,
   browserSessions = {},
   dmPartners = [],
   activeDmPartnerId = null,
@@ -215,6 +220,9 @@ export default function ChannelSidebar({
             )}
             {onOpenPhobia && (
               <NavRow active={isPhobiaActive} onClick={onOpenPhobia} icon={<GameChip tone="indigo"><Ghost className="w-4 h-4" /></GameChip>} label="MiskolcPhobia" trailing={anyLive(phobiaSessions) && <LiveChip />} />
+            )}
+            {onOpenRider && (
+              <NavRow active={isRiderActive} onClick={onOpenRider} icon={<GameChip tone="online"><Footprints className="w-4 h-4" /></GameChip>} label="MiskolcRider" />
             )}
             {onOpenActivity && (
               <>
