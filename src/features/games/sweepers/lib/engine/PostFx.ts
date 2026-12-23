@@ -95,11 +95,12 @@ void main() {
   vec3 rd = normalize(wp - uCamPos);
   float dist = sky ? 400.0 : length(wp - uCamPos);
 
-#ifdef CHROMA
-  vec2 ca = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 0.012;
-  vec3 col = vec3(texture(tColor, uv + ca).r, texture(tColor, uv).g, texture(tColor, uv - ca).b);
-#else
   vec3 col = texture(tColor, uv).rgb;
+#ifdef CHROMA
+  // the red / blue shift is taken in display space: in HDR a lit window would fringe pink
+  vec2 ca = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 0.004;
+  vec3 mapped = ACESFilmicToneMapping(col);
+  vec2 fringe = vec2(ACESFilmicToneMapping(texture(tColor, uv + ca).rgb).r - mapped.r, ACESFilmicToneMapping(texture(tColor, uv - ca).rgb).b - mapped.b);
 #endif
 
   if (!sky) {
@@ -174,6 +175,9 @@ void main() {
   col += halo * (0.0003 + 0.003 * uHaze * uHaze);
 
   col = ACESFilmicToneMapping(col);
+#ifdef CHROMA
+  col.rb += clamp(fringe, -0.05, 0.05);
+#endif
   // cinematic grade: a gentle S-curve and saturation, cool shadows / warm highlights (multiplied, so
   // dark pixels never turn blue), soft vignette
   float l = luma(col);

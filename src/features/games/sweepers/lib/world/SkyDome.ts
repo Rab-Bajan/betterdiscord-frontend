@@ -126,7 +126,7 @@ void main() {
     // sun-side edges: density falling towards the sun lights the cloud, thin edges glow near the sun
     float n2 = fbm(cp + hs * 0.18);
     // an overcast deck loses the relief: flat grey under drizzle and smog
-    float lit = mix(clamp(0.66 + (n - n2) * 3.0 - cov * 0.25, 0.0, 1.0), 0.62, smoothstep(0.55, 1.0, uCover));
+    float lit = mix(clamp(0.66 + (n - n2) * 3.0 - cov * 0.25, 0.0, 1.0), 0.62, smoothstep(0.45, 0.8, uCover));
     float rim = (1.0 - cov) * cov * 4.0 * pow(c, 6.0) * (1.0 - uMoon);
   #else
     float lit = 0.78 - cov * 0.32;
