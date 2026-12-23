@@ -18,6 +18,9 @@ export default function RiderHud({ state, onShop }: { state: RiderState; onShop:
         <span className="mb-2 block text-xl font-semibold">{horseById(state.current).name}</span>
         <button type="button" className="rider-btn px-3 py-1.5 text-xs" onClick={onShop}>Istálló (E)</button>
       </div>
+      <div role="status" className="absolute inset-x-4 bottom-24 flex justify-center">
+        {state.hint && <span className="rider-panel px-4 py-2 text-center text-sm font-semibold">{state.hint}</span>}
+      </div>
       <div className="rider-panel absolute bottom-4 right-4 flex items-baseline gap-1.5 px-4 py-2">
         <span className="min-w-[2.2ch] text-right text-5xl font-extrabold tabular-nums">{state.kmh}</span>
         <span className="text-sm opacity-75">km/h</span>

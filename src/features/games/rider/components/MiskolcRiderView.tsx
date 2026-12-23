@@ -4,7 +4,7 @@ import RiderHud from './RiderHud';
 import RiderShop from './RiderShop';
 import './rider.css';
 
-const LOADING: RiderState = { phase: 'loading', error: '', money: 0, owned: [], current: 'szinva', kmh: 0, combo: 0, hits: 0, quality: 'high' };
+const LOADING: RiderState = { phase: 'loading', error: '', money: 0, owned: [], current: 'szinva', kmh: 0, combo: 0, hits: 0, hint: '', quality: 'high' };
 const noSubscribe = () => () => {};
 const loadingSnapshot = () => LOADING;
 
@@ -65,7 +65,7 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
                 <div key={key}><kbd className="mr-1.5 rounded-md border border-white/25 bg-white/15 px-1.5 py-0.5 font-sans text-xs font-semibold">{key}</kbd>{text}</div>
               ))}
             </div>
-            <p className="mb-5 text-xs opacity-75">Gázold el a járókelőket pénzért, 3 mp-en belül kombó ×2 / ×3!</p>
+            <p className="mb-5 text-xs opacity-75">Gázold el a járókelőket pénzért, 3 mp-en belül kombó ×2 / ×3! Diósgyőrtől felfelé a parkoló autókat is fellökheted.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" className="rider-btn px-8 py-3 text-lg" disabled={!!error || phase === 'loading'} onClick={play}>
                 {error ? 'Hiba' : phase === 'loading' ? 'Betöltés…' : phase === 'paused' ? 'Folytatás' : 'Nyeregbe!'}

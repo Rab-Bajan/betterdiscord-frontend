@@ -1,5 +1,7 @@
 // The city: road grid, panel blocks, hill with the TV tower, trees, cars and street furniture. Units are metres.
 import * as THREE from 'three';
+import { createCars } from './cars';
+import type { Cars } from './cars';
 import { box, byCell, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
 import type { Geo, Placement, V3 } from './world/geometry';
 import { benchGeometry, carGeometry, lampGeometry, signalGeometry, treeGeometry } from './world/props';
@@ -139,7 +141,7 @@ function addDetails(g: Geo, { rand, rr, pick }: Rng, d: BuildingDef, faces: read
 }
 
 /** `camPos` follows the rendering camera; peds.ts keeps the crowd around it. */
-export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3 } {
+export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3; cars: Cars } {
   const rng = createRng(1984), { rand, rr, pick } = rng;
   const root = new THREE.Group();
   root.name = 'rider-world';
@@ -334,14 +336,13 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   ], 4.8), foliage, trees);
   scatter(root, treeGeometry(rng, [{ x: 0, y: 5.6, z: 0, r: 1.5, sy: 2.1, cards: 40 }, { x: 0.1, y: 9.4, z: 0, r: 1.15, sy: 2.3, cards: 28 }], 3.5), foliage, poplars);
   scatter(root, treeGeometry(rng, [{ x: 0, y: 0.45, z: 0, r: 0.8, cards: 14 }, { x: 0.7, y: 0.35, z: 0.2, r: 0.6, cards: 10 }], 0), foliage, bushes);
-  scatter(root, carGeometry(false), mats.car, cars);
-  scatter(root, carGeometry(true), mats.car, estates);
+  const parked = createCars(root, [[carGeometry(false), cars], [carGeometry(true), estates]], mats.car, buildings, HALF + ROAD_W / 2);
   scatter(root, lampGeometry(), mats.prop, lamps);
   scatter(root, benchGeometry(), mats.prop, benches);
   scatter(root, signalGeometry(), mats.prop, signals);
 
   return {
-    buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos,
+    buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos, cars: parked,
     update(dt) { sky.update(dt); time.value += dt; },
     dispose() { sky.dispose(); disposeTree(root); },
   };

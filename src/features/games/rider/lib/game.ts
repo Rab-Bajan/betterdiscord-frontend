@@ -8,8 +8,8 @@ import { RIDER_QUALITY_KEY } from '../../../../config/storageKeys';
 import { createWorld } from './world';
 import { createPedestrians } from './peds';
 import { createPlayer } from './player';
-import { fmt, horseById, loadSave, tryBuy, writeSave } from './shop';
-import type { HorseDef, Peds, Player, World } from '../types';
+import { HORSES, fmt, horseById, loadSave, tryBuy, writeSave } from './shop';
+import type { HorseDef, Peds, Player } from '../types';
 
 export type RiderQuality = 'low' | 'high';
 export type RiderPhase = 'loading' | 'error' | 'ready' | 'playing' | 'paused' | 'shop';
@@ -25,6 +25,8 @@ export interface RiderState {
   combo: number;
   /** Grows with every hit, to restart HUD animations. */
   hits: number;
+  /** Short message to the rider, '' when none. */
+  hint: string;
   quality: RiderQuality;
 }
 
@@ -34,6 +36,10 @@ const loadQuality = (): RiderQuality => {
 
 const COMBO_SECONDS = 3;
 const FLOATER_SECONDS = 1.4;
+// This horse and every one after it in the list can shove parked cars.
+const CAR_TIER = HORSES.findIndex((h) => h.id === 'diosgyor');
+const HINT_SECONDS = 3;
+const HINT_EVERY = 10;
 
 export class RiderGame {
   #host: HTMLElement;
@@ -45,15 +51,16 @@ export class RiderGame {
   #passes: { dispose(): void }[] = [];
   #resizer: ResizeObserver;
   #clock = new THREE.Clock();
-  #world: World | null = null;
+  #world: ReturnType<typeof createWorld> | null = null;
   #peds: Peds | null = null;
   #player: Player | null = null;
   #save = loadSave();
   #listeners = new Set<() => void>();
-  #floaters: { el: HTMLElement; pos: THREE.Vector3; t: number }[] = [];
+  #floaters: { el: HTMLElement; at: THREE.Vector3; lift: number; t: number }[] = [];
   #projected = new THREE.Vector3();
   #time = 0;
   #lastHit = -Infinity;
+  #hintAt = -Infinity;
   #locked = false;
   #destroyed = false;
   #state: RiderState;
@@ -64,7 +71,7 @@ export class RiderGame {
     this.#floaterLayer = floaterLayer;
     this.#state = {
       phase: 'loading', error: '', money: this.#save.money, owned: [...this.#save.owned],
-      current: this.#save.current, kmh: 0, combo: 0, hits: 0, quality: loadQuality(),
+      current: this.#save.current, kmh: 0, combo: 0, hits: 0, hint: '', quality: loadQuality(),
     };
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -130,7 +137,7 @@ export class RiderGame {
   buy(horse: HorseDef): void {
     if (!this.#player || tryBuy(this.#save, horse) === 'poor') return;
     this.#player.setHorse(horse);
-    this.#set({ money: this.#save.money, owned: [...this.#save.owned], current: this.#save.current });
+    this.#set({ money: this.#save.money, owned: [...this.#save.owned], current: this.#save.current, hint: '' });
   }
 
   setQuality(quality: RiderQuality): void {
@@ -251,7 +258,9 @@ export class RiderGame {
       this.#time += dt; // game time, so a pause does not eat the combo window
       peds.update(dt);
       player.update(dt);
+      this.#world?.cars.update(dt, player.pos);
       this.#hitTest(player, peds);
+      if (this.#state.hint && this.#time - this.#hintAt > HINT_SECONDS) this.#set({ hint: '' });
       const kmh = Math.round(player.speed() * 3.6);
       const combo = this.#time - this.#lastHit > COMBO_SECONDS ? 0 : this.#state.combo;
       if (kmh !== this.#state.kmh || combo !== this.#state.combo) this.#set({ kmh, combo });
@@ -264,7 +273,8 @@ export class RiderGame {
   #hitTest(player: Player, peds: Peds): void {
     const speed = player.speed();
     if (speed <= 3) return;
-    const reach = 1.3 * horseById(this.#save.current).scale;
+    const horse = horseById(this.#save.current);
+    const reach = 1.3 * horse.scale;
     for (const ped of peds.list) {
       if (!ped.alive) continue;
       // Ground-plane distance plus a height gate, so riding a roof or wall does not hit people below.
@@ -272,36 +282,59 @@ export class RiderGame {
       const dz = player.pos.z - ped.pos.z;
       if (Math.abs(player.pos.y - ped.pos.y) > 3 || Math.hypot(dx, dz) >= ped.radius + reach) continue;
       ped.knock(player.vel.clone());
-      const combo = this.#time - this.#lastHit <= COMBO_SECONDS ? Math.min(this.#state.combo + 1, 3) : 1;
-      this.#lastHit = this.#time;
-      const reward = Math.round(50 + speed * 12) * combo;
-      this.#save.money += reward;
-      writeSave(this.#save);
-      this.#set({ money: this.#save.money, combo, hits: this.#state.hits + 1 });
-      this.#addFloater(ped.pos, `+${fmt(reward)}`, combo);
+      this.#reward(50 + speed * 12, ped.pos);
+    }
+    const cars = this.#world?.cars;
+    if (!cars) return;
+    // the nose, not the body centre, meets the car
+    for (const car of cars.touching(player.pos, horse.scale, 1.6 * horse.scale)) {
+      if (HORSES.indexOf(horse) < CAR_TIER) {
+        if (this.#time - this.#hintAt > HINT_EVERY) {
+          this.#hintAt = this.#time;
+          this.#set({ hint: `Autót fellökni csak ${HORSES[CAR_TIER]!.name} vagy jobb ló tud!` });
+        }
+        return;
+      }
+      cars.knock(car, player.pos, player.vel);
+      this.#reward(500 + speed * 12, car.pos);
     }
   }
 
-  #addFloater(pos: THREE.Vector3, text: string, combo: number): void {
+  /** Pays for a hit, growing the combo if the last one was recent. */
+  #reward(base: number, at: THREE.Vector3): void {
+    const combo = this.#time - this.#lastHit <= COMBO_SECONDS ? Math.min(this.#state.combo + 1, 3) : 1;
+    this.#lastHit = this.#time;
+    const reward = Math.round(base) * combo;
+    this.#save.money += reward;
+    writeSave(this.#save);
+    this.#set({ money: this.#save.money, combo, hits: this.#state.hits + 1 });
+    this.#addFloater(at, `+${fmt(reward)}`, combo);
+  }
+
+  /** `at` is the live position of what was hit, so the text follows it. */
+  #addFloater(at: THREE.Vector3, text: string, combo: number): void {
     const el = document.createElement('div');
     el.className = `rider-floater rider-floater-${combo}`;
     el.textContent = text;
     el.style.opacity = '0';
     this.#floaterLayer.appendChild(el);
-    this.#floaters.push({ el, pos: pos.clone().setY(pos.y + 2), t: 0 });
+    this.#floaters.push({ el, at, lift: 2, t: 0 });
   }
 
   #updateFloaters(dt: number): void {
     const { clientWidth: w, clientHeight: h } = this.#host;
     this.#floaters = this.#floaters.filter((f) => {
       f.t += dt;
-      f.pos.y += dt * 1.2;
+      f.lift += dt * 1.2;
       if (f.t > FLOATER_SECONDS) { f.el.remove(); return false; }
-      const p = this.#projected.copy(f.pos).project(this.#camera);
+      const p = this.#projected.copy(f.at);
+      p.y += f.lift;
+      p.project(this.#camera);
       const behind = p.z > 1;
       f.el.style.opacity = behind ? '0' : String(Math.min(1, (FLOATER_SECONDS - f.t) / 0.5));
-      f.el.style.left = `${((p.x + 1) / 2) * w}px`;
-      f.el.style.top = `${((1 - p.y) / 2) * h}px`;
+      // Kept inside the view: what was just hit is often right under the rider.
+      f.el.style.left = `${THREE.MathUtils.clamp((p.x + 1) / 2, 0.15, 0.85) * w}px`;
+      f.el.style.top = `${THREE.MathUtils.clamp((1 - p.y) / 2, 0.22, 0.66) * h}px`;
       f.el.style.transform = `translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       return true;
     });
