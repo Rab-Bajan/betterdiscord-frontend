@@ -67,6 +67,8 @@ export default function LoadingScreen({ error, onRetry, retryLabel = 'Újra' }: 
             </>
           )}
         </div>
+        {/* ODbL attribution: the street-name signs come from OpenStreetMap (lib/world/ambient/streetNames.ts) */}
+        <div className="px-4 pb-2 text-[10px]" style={{ color: T.muted }}>Utcanevek: © OpenStreetMap közreműködők</div>
       </div>
     </div>
   );
