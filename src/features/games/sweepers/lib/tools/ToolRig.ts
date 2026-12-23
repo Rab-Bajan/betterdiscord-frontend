@@ -4,7 +4,7 @@
 // Legfeljebb 2 rajzolás (test + fej vagy cső), árnyék nélkül.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, type PbrPreset } from '../world/geometryKit';
+import { detailOn, PartsBuilder, type PbrPreset } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { isBroom, toolSpec } from './catalog';
 
@@ -30,9 +30,9 @@ const TOOL_PBR = new Map<number, PbrPreset>([
 ]);
 export const toolPbr = (color: number): PbrPreset => TOOL_PBR.get(color) ?? 'default';
 
-function bodyGeometry(tool: number): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`rig.body.${tool}`, () => {
-    const b = new PartsBuilder(toolPbr);
+function bodyGeometry(tool: number, hi = false): THREE.BufferGeometry {
+  return AssetCache.get().geometry(`rig.body.${tool}${hi ? '.hi' : ''}`, () => {
+    const b = new PartsBuilder(toolPbr, { detail: hi });
     if (isBroom(tool)) {
       const len = tool === 0 ? 0.35 : 1.25;
       b.cyl(0.014, 0.016, len, tool === 0 ? 0xf0f0f0 : 0xa8763e, { y: -len, rx: 0 });
@@ -53,10 +53,10 @@ function bodyGeometry(tool: number): THREE.BufferGeometry {
   });
 }
 
-function headGeometry(tool: number): THREE.BufferGeometry | null {
+function headGeometry(tool: number, hi = false): THREE.BufferGeometry | null {
   if (tool === 4 || tool === 5 || tool === 7) return null;
-  return AssetCache.get().geometry(`rig.head.${tool}`, () => {
-    const b = new PartsBuilder(toolPbr);
+  return AssetCache.get().geometry(`rig.head.${tool}${hi ? '.hi' : ''}`, () => {
+    const b = new PartsBuilder(toolPbr, { detail: hi });
     if (tool === 6) {
       b.box(0.6, 0.03, 0.05, 0x4c5158);
       for (let i = 0; i < 9; i++) b.box(0.012, 0.09, 0.012, 0x7a7f86, { x: -0.28 + i * 0.07, y: -0.05 });
@@ -64,7 +64,16 @@ function headGeometry(tool: number): THREE.BufferGeometry | null {
     }
     const h = BROOM_HEAD[tool] ?? BROOM_HEAD[1];
     if (!h) return b.box(0.2, 0.04, 0.06, 0x888888).build();
-    b.box(h.w, 0.04, 0.07, h.color).box(h.w * 0.96, 0.09, 0.06, h.bristle, { y: -0.065 });
+    b.box(h.w, 0.04, 0.07, h.color);
+    if (hi) {
+      // bristle tufts in two staggered rows instead of one solid block
+      const n = Math.max(4, Math.round(h.w / 0.022));
+      for (let i = 0; i < n; i++) {
+        for (const row of [-1, 1]) b.box(0.014, 0.09, 0.022, h.bristle, { x: -h.w * 0.47 + (i + (row > 0 ? 0.5 : 0)) * (h.w * 0.94 / n), y: -0.065, z: row * 0.015, rz: (i % 3 - 1) * 0.08 });
+      }
+      return b.build();
+    }
+    b.box(h.w * 0.96, 0.09, 0.06, h.bristle, { y: -0.065 });
     return b.build();
   });
 }
@@ -140,12 +149,14 @@ export class ToolRig {
   readonly #t = new THREE.Vector3();
   readonly #n = new THREE.Vector3();
   readonly #bn = new THREE.Vector3();
+  /** High/ultra: detail tool geometry (first-person, so it is always near). */
+  readonly #hi = detailOn();
 
   constructor() {
     this.root.name = 'tool-rig';
     this.root.position.set(0.3, -0.3, -0.5);
-    this.#body = new THREE.Mesh(bodyGeometry(0), litMaterial());
-    this.#head = new THREE.Mesh(bodyGeometry(0), litMaterial());
+    this.#body = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi));
+    this.#head = new THREE.Mesh(bodyGeometry(0, this.#hi), litMaterial(this.#hi));
     this.#hoseGeo = hoseGeometry();
     this.#hose = new THREE.Mesh(this.#hoseGeo, litMaterial());
     this.#body.name = 'tool-rig.body';
@@ -173,8 +184,8 @@ export class ToolRig {
   setTool(tool: number): void {
     if (tool === this.#tool) return;
     this.#tool = tool;
-    this.#body.geometry = bodyGeometry(tool);
-    const head = headGeometry(tool);
+    this.#body.geometry = bodyGeometry(tool, this.#hi);
+    const head = headGeometry(tool, this.#hi);
     this.#head.visible = head !== null;
     if (head) this.#head.geometry = head;
     this.#hose.visible = tool === 5;
