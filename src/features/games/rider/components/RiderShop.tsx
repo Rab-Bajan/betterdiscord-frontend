@@ -4,6 +4,7 @@ import { fmt } from '../lib/shop';
 import GearTab from './shop/GearTab';
 import HorsesTab from './shop/HorsesTab';
 import KitchenTab from './shop/KitchenTab';
+import LabTab from './shop/LabTab';
 
 export interface TabProps { state: RiderState; game: RiderGame }
 
@@ -11,6 +12,7 @@ const TABS = [
   { label: 'Lovak', Tab: HorsesTab },
   { label: 'Felszerelés', Tab: GearTab },
   { label: 'Konyha', Tab: KitchenTab },
+  { label: 'Labor', Tab: LabTab },
 ];
 
 export default function RiderShop({ state, game }: TabProps) {

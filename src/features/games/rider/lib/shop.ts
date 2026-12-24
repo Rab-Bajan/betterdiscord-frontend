@@ -6,6 +6,8 @@ import type { GearLevels } from './gear';
 import { parseKitchen } from './kitchen';
 import type { Kitchen } from './kitchen';
 import { parseNitro, type NitroSave } from './nitro';
+import { parseLab } from './lab';
+import type { Lab } from './lab';
 
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 export const HORSES: readonly HorseDef[] = [
@@ -49,6 +51,7 @@ export interface RiderSave {
   gear: Record<string, GearLevels>;
   kitchen: Kitchen;
   nitro: NitroSave;
+  lab: Lab;
 }
 
 /** localStorage is user-editable: the parsers keep only well-formed values and never throw. */
@@ -75,6 +78,7 @@ function parseSave(raw: unknown): RiderSave {
     gear: parseGear(raw),
     kitchen: parseKitchen(raw),
     nitro: parseNitro(record(raw).nitro),
+    lab: parseLab(raw),
   };
 }
 

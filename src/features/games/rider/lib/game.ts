@@ -18,6 +18,8 @@ import type { GearId } from './gear';
 import { buyIngredient, cook, eat, mealBoost } from './kitchen';
 import type { IngredientId, Meal, Recipe } from './kitchen';
 import { REFILL, buyNitro, createNitro, nitroBoost, type NitroPart } from './nitro';
+import { LAB_STATS, abilityUnlocked, labBoost, labLevel, research, rollSample, startResearch } from './lab';
+import type { LabStat, SampleKind } from './lab';
 import { WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
 import { createWeapons, inSplash } from './weapons';
@@ -62,7 +64,7 @@ const COMBO_SECONDS = 3;
 const FLOATER_SECONDS = 1.4;
 const HINT_SECONDS = 3;
 const HINT_EVERY = 10;
-const MEAL_SAVE_EVERY = 10; // s of riding
+const SAVE_EVERY = 10; // s of riding, for the meal and the research
 const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
 const CAR_BONUS = 450; // what a car pays over a pedestrian
 const PLANE_BONUS = 4700; // what a plane pays over a pedestrian
@@ -140,7 +142,7 @@ export class RiderGame {
         pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
         get rot() { return plane.rot; },
         get live() { return plane.state === 'flying'; },
-        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos, REFILL.plane); },
+        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos, 'plane'); },
       }));
       this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list));
       player.hold(this.#heldWeapon());
@@ -209,6 +211,11 @@ export class RiderGame {
     if (buyNitro(this.#save, part)) this.#saved({ hint: '' });
   }
 
+  /** Researches the next level for the current horse. */
+  research(stat: LabStat): void {
+    if (startResearch(this.#save, this.#save.current, stat)) this.#saved({ hint: '' });
+  }
+
   setQuality(quality: RiderQuality): void {
     try { localStorage.setItem(RIDER_QUALITY_KEY, quality); } catch { /* storage full or disabled */ }
     this.#set({ quality });
@@ -223,7 +230,7 @@ export class RiderGame {
 
   destroy(): void {
     this.#destroyed = true;
-    if (this.#state.phase === 'playing') writeSave(this.#save); // the time left of the meal
+    if (this.#state.phase === 'playing') writeSave(this.#save); // the time left of the meal and the research
     this.#renderer.setAnimationLoop(null);
     this.#resizer.disconnect();
     window.removeEventListener('keydown', this.#onKey);
@@ -244,7 +251,7 @@ export class RiderGame {
   }
 
   #set(patch: Partial<RiderState>): void {
-    if (this.#state.phase === 'playing' && patch.phase && patch.phase !== 'playing') writeSave(this.#save); // the time left of the meal
+    if (this.#state.phase === 'playing' && patch.phase && patch.phase !== 'playing') writeSave(this.#save); // the time left of the meal and the research
     this.#state = { ...this.#state, ...patch };
     this.#listeners.forEach((l) => l());
   }
@@ -268,6 +275,7 @@ export class RiderGame {
       gearBoost(this.#save.gear[this.#save.current]),
       mealBoost(this.#save.kitchen),
       this.#nitro.active ? nitroBoost(this.#save.nitro) : {},
+      labBoost(this.#save, this.#save.current),
     );
     this.#player?.setBoost(this.#boost);
   }
@@ -397,6 +405,7 @@ export class RiderGame {
         player.setNitro(!burning);
         this.#refreshBoost();
       }
+      this.#research(dt);
       player.update(dt);
       this.#world?.cars.update(dt, player.pos);
       this.#planes?.update(dt, player.pos);
@@ -430,7 +439,26 @@ export class RiderGame {
     }
     const second = Math.ceil(kitchen.meal?.left ?? 0);
     if (second === Math.ceil(this.#state.kitchen.meal?.left ?? 0)) return;
-    if (second % MEAL_SAVE_EVERY) this.#set({ kitchen: structuredClone(kitchen) });
+    if (second % SAVE_EVERY) this.#set({ kitchen: structuredClone(kitchen) });
+    else this.#saved({});
+  }
+
+  /** Research advances while riding, on any horse. */
+  #research(dt: number): void {
+    const { lab } = this.#save;
+    const done = research(lab, dt);
+    if (done) {
+      const { horse, stat } = done, { name } = horseById(horse);
+      this.#refreshBoost();
+      this.#hint(abilityUnlocked(this.#save, horse)
+        ? `${name} minden DNS-kutatása kész, a szuperképessége feloldva!`
+        : `Kész a kutatás: ${name}, ${LAB_STATS.find((s) => s.id === stat)!.name.toLowerCase()} ${labLevel(lab, horse, stat)}. szint!`);
+      this.#saved({});
+      return;
+    }
+    const second = Math.ceil(lab.job?.left ?? 0);
+    if (second === Math.ceil(this.#state.lab.job?.left ?? 0)) return;
+    if (second % SAVE_EVERY) this.#set({ lab: structuredClone(lab) });
     else this.#saved({});
   }
 
@@ -454,7 +482,7 @@ export class RiderGame {
       ...peds.list.map((ped): Target => ({
         pos: ped.pos, half: PED_HALF, rot: 0,
         get live() { return ped.alive; },
-        hit: (push, pay) => { ped.knock(push); this.#reward(pay, ped.pos, REFILL.ped); },
+        hit: (push, pay) => { ped.knock(push); this.#reward(pay, ped.pos, 'ped'); },
       })),
       ...cars.map((car): Target => ({
         pos: car.pos, half: CAR_HALF,
@@ -477,7 +505,7 @@ export class RiderGame {
       return false;
     }
     this.#world!.cars.knock(car, this.#player!.pos, vel);
-    this.#reward(pay * carPay(gear[current]), car.pos, REFILL.car);
+    this.#reward(pay * carPay(gear[current]), car.pos, 'car');
     return true;
   }
 
@@ -493,7 +521,7 @@ export class RiderGame {
       const dz = player.pos.z - ped.pos.z;
       if (Math.abs(player.pos.y - ped.pos.y) > 3 || Math.hypot(dx, dz) >= ped.radius + reach) continue;
       ped.knock(player.vel.clone());
-      this.#reward(50 + speed * 12, ped.pos, REFILL.ped);
+      this.#reward(50 + speed * 12, ped.pos, 'ped');
     }
     for (const plane of inSplash(this.#planeTargets, [], player.pos, reach)) plane.hit(player.vel, 50 + speed * 12); // rammed
     const cars = this.#world?.cars;
@@ -504,15 +532,17 @@ export class RiderGame {
     }
   }
 
-  /** Pays for a hit, growing the combo if the last one was recent, and puts `fuel` seconds of nitro back. */
-  #reward(base: number, at: THREE.Vector3, fuel: number): void {
-    this.#nitro.refill(fuel);
+  /** Pays for a hit, growing the combo if the last one was recent; it refills nitro and may drop a DNA sample. */
+  #reward(base: number, at: THREE.Vector3, kind: SampleKind): void {
+    this.#nitro.refill(REFILL[kind]);
     const combo = this.#time - this.#lastHit <= COMBO_SECONDS * this.#boost.combo ? Math.min(this.#state.combo + 1, 3) : 1;
     this.#lastHit = this.#time;
     const reward = Math.round(base * this.#boost.pay) * combo;
     this.#save.money += reward;
+    const sample = rollSample(kind);
+    if (sample) this.#save.lab.samples++;
     this.#saved({ combo, hits: this.#state.hits + 1 });
-    this.#addFloater(at, `+${fmt(reward)}`, combo);
+    this.#addFloater(at, `+${fmt(reward)}${sample ? ' · +1 DNS' : ''}`, combo);
   }
 
   /** `at` is the live position of what was hit, so the text follows it. */

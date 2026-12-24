@@ -29,6 +29,11 @@ const LIVE: { version: string; stored: string; loaded: Partial<RiderSave> }[] = 
     stored: '{"money":70,"owned":["szinva","bukk"],"current":"bukk","weapons":["ij"],"weapon":null,"nitro":{"tank":3,"power":1}}',
     loaded: { money: 70, owned: ['szinva', 'bukk'], current: 'bukk', weapons: ['ij'], weapon: null, nitro: { tank: 3, power: 1 } },
   },
+  {
+    version: 'with lab',
+    stored: '{"money":10,"owned":["szinva","avas"],"current":"avas","weapons":[],"weapon":null,"gear":{},"kitchen":{"stock":{"zab":0,"repa":0,"alma":0,"mez":0},"cooked":0,"meal":null},"lab":{"samples":4,"levels":{"szinva":{"speed":5,"accel":5,"jump":5},"avas":{"speed":2,"accel":0,"jump":1}},"job":{"horse":"avas","stat":"jump","left":41.60000000000001}}}',
+    loaded: { money: 10, owned: ['szinva', 'avas'], current: 'avas', lab: { samples: 4, levels: { szinva: { speed: 5, accel: 5, jump: 5 }, avas: { speed: 2, accel: 0, jump: 1 } }, job: { horse: 'avas', stat: 'jump', left: 41.60000000000001 } } },
+  },
 ];
 
 let stored: string | null;
