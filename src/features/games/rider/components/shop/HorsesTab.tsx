@@ -1,5 +1,7 @@
+import { ABILITIES } from '../../lib/abilities';
 import { GEAR_METAL, gearTack, levelOf } from '../../lib/gear';
 import type { GearLevels } from '../../lib/gear';
+import { abilityUnlocked } from '../../lib/lab';
 import { HORSES, fmt } from '../../lib/shop';
 import type { HorseDef } from '../../types';
 import type { TabProps } from '../RiderShop';
@@ -34,6 +36,7 @@ export default function HorsesTab({ state, game }: TabProps) {
       {HORSES.map((h) => {
         const owned = state.owned.includes(h.id);
         const current = state.current === h.id;
+        const ability = ABILITIES[h.id]!;
         return (
           <div key={h.id} className={`flex flex-col gap-2 rounded-xl border bg-white/5 p-4 ${current ? 'border-[#ffd75e]' : 'border-white/10'}`}>
             <div className="flex items-center gap-3">
@@ -54,6 +57,9 @@ export default function HorsesTab({ state, game }: TabProps) {
                 </div>
               ))}
             </div>
+            <p className="flex-1 text-xs">
+              <b className="text-[#d59bff]">{ability.name} (R{abilityUnlocked(state, h.id) ? '' : ', a labor oldja fel'}):</b> {ability.text}
+            </p>
             <button
               type="button"
               className={`${owned ? 'rider-ghost' : 'rider-btn'} py-2 text-sm disabled:cursor-default disabled:opacity-60`}

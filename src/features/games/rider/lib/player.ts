@@ -263,5 +263,5 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (ownsCamera) camera.removeFromParent();
   }
 
-  return { pos: body.pos, vel: body.vel, up: body.up, speed, stamina: () => body.stamina, setHorse, setBoost, wantsNitro: () => input.down('KeyQ'), setNitro, hold, attack, update, dispose };
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, stamina: () => body.stamina, grounded: () => body.surf !== null, launch: body.launch, dash: body.dash, setHorse, setBoost, wantsNitro: () => input.down('KeyQ'), setNitro, hold, attack, update, dispose };
 }

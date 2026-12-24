@@ -14,6 +14,7 @@ const FLY_AFTER = 0.2; // s in the air before the wings take over, so a tap stay
 const FLY_EASE = 4; // 1/s, how fast the flying velocity follows the rider
 const CEILING = 120; // m
 const REFILL_SECONDS = 4; // from no stamina to full, on any surface
+const DASH_FADE = 40; // m/s² back to normal speed after a dash
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 
@@ -57,6 +58,10 @@ export interface Body {
   boost: Readonly<Boost>;
   resize(H: number): void;
   step(dt: number, inp: BodyInput): void;
+  /** Throws it up at `up` m/s (down if negative), off any surface or in the air. */
+  launch(up: number): void;
+  /** Gallops at `speed` whatever the rider does, for `seconds`; 0 ends it. */
+  dash(speed: number, seconds: number): void;
 }
 
 const GROUND: Face = { box: null, a: 1, s: 1 };
@@ -97,6 +102,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
   const boxes = world.buildings.map((b) => b.box);
   let airHold = 0; // seconds of wall gravity left after a hop off a wall
   let airTime = 0; // seconds since it left a surface
+  let dashSpeed = 0, dashLeft = 0; // m/s, 0 when not dashing; seconds
   const holdUp = new THREE.Vector3(0, 1, 0);
   const b: Body = {
     pos: new THREE.Vector3(), vel: new THREE.Vector3(),
@@ -109,7 +115,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
       b.H = H;
       if (b.surf) push(b.surf, H);
     },
-    step,
+    step, launch, dash,
   };
 
   function orthoFwd() {
@@ -299,7 +305,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
     _v.copy(b.vel).addScaledVector(_n, into);
     if (face.a !== 1) _v.y += Math.max(0, into); // the leap's momentum carries on up the wall
     stand(face);
-    b.s = Math.max(0, _v.dot(b.fwd));
+    b.s = Math.min(TOP_SPEED, Math.max(0, _v.dot(b.fwd)));
     clearWalls();
     b.vel.copy(b.fwd).multiplyScalar(b.s);
   }
@@ -323,10 +329,31 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
     }
   }
 
+  function launch(up: number) {
+    if (b.surf) leave(1, 0);
+    airHold = 0;
+    b.vel.setY(up).clampLength(0, TOP_SPEED);
+  }
+
+  function dash(speed: number, seconds: number) {
+    dashSpeed = Math.min(TOP_SPEED, speed);
+    dashLeft = seconds;
+  }
+
+  const topSpeed = (inp: BodyInput) => Math.min(TOP_SPEED, b.stats.maxSpeed * b.boost.speed * (inp.sprint ? 1.4 : 1));
+
+  function tickDash(dt: number, inp: BodyInput) {
+    dashLeft -= dt;
+    if (dashLeft > 0) return;
+    dashSpeed -= DASH_FADE * dt;
+    if (dashSpeed <= topSpeed(inp)) dashSpeed = 0;
+  }
+
   /** Speed `s` after `dt` of the rider's throttle. */
   function pace(s: number, dt: number, inp: BodyInput) {
+    if (dashSpeed) return dashSpeed;
     const accel = b.stats.accel * b.boost.accel;
-    const top = Math.min(TOP_SPEED, b.stats.maxSpeed * b.boost.speed * (inp.sprint ? 1.4 : 1));
+    const top = topSpeed(inp);
     if (inp.throttle > 0) return s > top ? Math.max(top, s - accel * dt) : Math.min(top, s + accel * dt * (s < 0 ? 3 : 1));
     if (inp.throttle < 0) return s > 0 ? Math.max(0, s - 2.5 * accel * dt) : Math.max(-2.5, s - 0.5 * accel * dt);
     return s - Math.sign(s) * Math.min(Math.abs(s), 0.4 * accel * dt);
@@ -343,6 +370,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
 
   function step(dt: number, inp: BodyInput) {
     const { boost } = b, jump = b.stats.jump * boost.jump;
+    if (dashSpeed) tickDash(dt, inp);
     if (inp.turn) b.fwd.applyAxisAngle(b.up, inp.turn);
     if (b.surf) {
       b.stamina = Math.min(1, b.stamina + dt / REFILL_SECONDS);
@@ -351,7 +379,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
       else if (b.up.y < 0.5 && Math.abs(b.s) < GRIP_MIN / boost.grip) leave(1, 0);
       else {
         const n = Math.min(60, Math.ceil((Math.abs(b.s) * dt) / STEP));
-        for (let i = 0; i < n && b.surf; i++) slide((b.s * dt) / n, inp.throttle > 0 && b.s > 0);
+        for (let i = 0; i < n && b.surf; i++) slide((b.s * dt) / n, (inp.throttle > 0 || dashSpeed > 0) && b.s > 0);
         if (b.surf) b.vel.copy(b.fwd).multiplyScalar(b.s);
       }
     }
@@ -362,6 +390,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
       airHold -= dt;
       if (b.flying && wings) beat(dt, inp, wings);
       const wallGravity = airHold > 0;
+      if (dashSpeed && !b.flying && !wallGravity) b.vel.set(b.fwd.x * dashSpeed, b.vel.y, b.fwd.z * dashSpeed);
       if (!b.flying) b.vel.addScaledVector(wallGravity ? holdUp : Y, -G * dt);
       const n = Math.min(60, Math.max(1, Math.ceil((b.vel.length() * dt) / STEP)));
       for (let i = 0; i < n && !b.surf; i++) air(dt / n);

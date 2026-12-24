@@ -101,7 +101,7 @@ describe('rider body', () => {
     expect(b.pos.y).toBeCloseTo(1.2);
   });
 
-  it.each([false, true])('never gets inside a building, underground or off the map on random rides (flying: %s)', (flies) => {
+  it.each([[false, false], [true, false], [false, true], [true, true]])('never gets inside a building, underground or off the map on random rides (flying: %s, abilities: %s)', (flies, abilities) => {
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 40; n++) {
@@ -118,6 +118,8 @@ describe('rider body', () => {
       for (let i = 0; i < 1500; i++) {
         if (flies && i % 25 === 0) fly = rnd() < 0.6;
         if (i % 40 === 0) turn = rnd() < 0.5 ? 0 : (rnd() - 0.5) * 4;
+        if (abilities && rnd() < 0.01) b.launch([57.5, 9, -50][Math.floor(rnd() * 3)]!); // tower jump, stomp from a surface and from the air
+        if (abilities && rnd() < 0.004) b.dash(rnd() < 0.5 ? 45 : 75, 1 + rnd() * 5);
         b.step(rnd() < 0.1 ? 0.05 : DT, { throttle: 1, turn: turn * DT, sprint: rnd() < 0.4, jump: rnd() < (flies ? 0.05 : 0.01), fly });
         flown += Number(b.flying);
         const gap = Math.min(...city.map((c) => c.box.distanceToPoint(b.pos)));

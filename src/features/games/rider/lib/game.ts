@@ -12,7 +12,10 @@ import type { Planes } from './planes';
 import { createPlayer } from './player';
 import { CAR_HALF } from './cars';
 import type { Car } from './cars';
-import { NO_BOOST, mixBoosts } from './boost';
+import { ABILITIES, CHARGE_REACH, DASH_SPEED, FIRE_RADIUS, FIRE_RANGE, SHOCKWAVE, STOMP, STOMP_DIVE, STOMP_HOP, TOWER_JUMP, createAbilities, createTrail } from './abilities';
+import type { Blast } from './abilities';
+import { createAbilityFx } from './abilityFx';
+import { NO_BOOST, TOP_SPEED, mixBoosts } from './boost';
 import { buyGear, canShoveCars, carPay, gearBoost } from './gear';
 import type { GearId } from './gear';
 import { buyIngredient, cook, eat, mealBoost } from './kitchen';
@@ -23,7 +26,7 @@ import type { LabStat, SampleKind } from './lab';
 import { WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
 import { createWeapons, inSplash } from './weapons';
-import type { HorseDef, Peds, Player, Target, WeaponDef } from '../types';
+import type { Building, HorseDef, Peds, Player, Target, WeaponDef } from '../types';
 
 export type RiderQuality = 'low' | 'high';
 export type RiderPhase = 'loading' | 'error' | 'ready' | 'playing' | 'paused' | 'shop';
@@ -36,6 +39,10 @@ export interface RiderState extends RiderSave {
   stamina: number;
   /** 0..1 in steps of 0.02, what is left in the tank. */
   nitroLevel: number;
+  /** 1..0 in steps of 0.02, until the super ability can be used again. */
+  cooldown: number;
+  /** The super ability is in effect. */
+  abilityActive: boolean;
   /** Multiplier of the running combo, 0 when none. */
   combo: number;
   /** Grows with every hit, to restart HUD animations. */
@@ -47,7 +54,7 @@ export interface RiderState extends RiderSave {
   stats: RiderStats | null;
 }
 
-export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, nitroLevel: 1, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, nitroLevel: 1, cooldown: 0, abilityActive: false, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
 
 export interface RiderStats { fps: number; calls: number; triangles: number }
 
@@ -69,6 +76,8 @@ const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
 const CAR_BONUS = 450; // what a car pays over a pedestrian
 const PLANE_BONUS = 4700; // what a plane pays over a pedestrian
 const PLANE_FUSE = 6;
+const CAR_THROW = 15; // m/s, the highest a hit throws a car
+const FIRE_PAY = 150, FIRE_PUSH = 6;
 
 export class RiderGame {
   #host: HTMLElement;
@@ -86,6 +95,11 @@ export class RiderGame {
   #planeTargets: Target[] = [];
   #player: Player | null = null;
   #weapons: ReturnType<typeof createWeapons> | null = null;
+  #solids: Building[] = [];
+  #hittable: Target[] = [];
+  #fx: ReturnType<typeof createAbilityFx> | null = null;
+  #abilities = createAbilities();
+  #trail = createTrail();
   #save = loadSave();
   #nitro = createNitro(this.#save.nitro);
   #boost = NO_BOOST;
@@ -136,7 +150,7 @@ export class RiderGame {
       const player = await createPlayer(this.#scene, this.#camera, this.#world, this.#renderer.domElement);
       if (this.#destroyed) { player.dispose(); return; }
       this.#player = player;
-      const solids = [...this.#world.buildings, ...this.#world.scenery];
+      const solids = this.#solids = [...this.#world.buildings, ...this.#world.scenery];
       this.#planes = createPlanes(this.#scene, solids, this.#world.half);
       this.#planeTargets = this.#planes.list.map((plane): Target => ({
         pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
@@ -144,7 +158,9 @@ export class RiderGame {
         get live() { return plane.state === 'flying'; },
         hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos, 'plane'); },
       }));
-      this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list));
+      this.#hittable = this.#targets(this.#peds, this.#world.cars.list);
+      this.#weapons = createWeapons(this.#scene, solids, this.#hittable);
+      this.#fx = createAbilityFx(this.#scene);
       player.hold(this.#heldWeapon());
       this.#horseChanged();
       player.update(0); // seats the camera, so the start screen shows the ride and not the inside of the saddle
@@ -180,6 +196,9 @@ export class RiderGame {
 
   buy(horse: HorseDef): void {
     if (!this.#player || tryBuy(this.#save, horse) === 'poor') return;
+    this.#abilities.stop(); // it belongs to the horse just left
+    this.#trail.clear();
+    this.#player.dash(0, 0);
     this.#horseChanged();
     this.#saved({ hint: '' });
   }
@@ -238,6 +257,7 @@ export class RiderGame {
     document.removeEventListener('visibilitychange', this.#onVisibility);
     this.#unlock();
     this.#weapons?.dispose();
+    this.#fx?.dispose();
     this.#planes?.dispose();
     this.#player?.dispose();
     this.#peds?.dispose();
@@ -276,6 +296,7 @@ export class RiderGame {
       mealBoost(this.#save.kitchen),
       this.#nitro.active ? nitroBoost(this.#save.nitro) : {},
       labBoost(this.#save, this.#save.current),
+      this.#abilities.boost(),
     );
     this.#player?.setBoost(this.#boost);
   }
@@ -298,6 +319,8 @@ export class RiderGame {
       else this.openShop();
     } else if (phase === 'playing' && /^Digit[1-3]$/.test(e.code)) {
       this.#switchWeapon(WEAPONS[Number(e.code.slice(5)) - 1]!);
+    } else if (phase === 'playing' && e.code === 'KeyR') {
+      this.#useAbility();
     } else if (e.code === 'Escape' && phase === 'shop') {
       this.#set({ phase: 'paused' });
     } else if (e.code === 'Escape' && phase === 'playing') {
@@ -336,6 +359,61 @@ export class RiderGame {
     this.#weaponChanged();
   }
 
+  #useAbility(): void {
+    const player = this.#player!, { current } = this.#save, ability = ABILITIES[current]!;
+    if (!abilityUnlocked(this.#save, current)) {
+      this.#hint(`${ability.name}: fejezd be ${horseById(current).name} DNS-kutatását a laborban (E)!`);
+      return;
+    }
+    if (!this.#abilities.use(current)) return;
+    if (current === 'diosgyor') this.#blast(SHOCKWAVE);
+    else this.#ring(4);
+    if (current === 'szinva') player.dash(DASH_SPEED, ability.seconds);
+    else if (current === 'bukk') player.dash(TOP_SPEED, ability.seconds);
+    else if (current === 'avas') player.launch(TOWER_JUMP);
+    else if (current === 'hamor') player.launch(player.grounded() ? STOMP_HOP : -STOMP_DIVE); // hits when it lands
+    else if (current === 'tapolca') this.#nitro.fill();
+    this.#refreshBoost();
+  }
+
+  #feet(): THREE.Vector3 {
+    const { pos, up } = this.#player!;
+    return pos.clone().addScaledVector(up, -horseById(this.#save.current).scale);
+  }
+
+  #ring(radius: number): void {
+    this.#fx?.burst(this.#feet(), this.#player!.up, radius, ABILITIES[this.#save.current]!.color);
+  }
+
+  /** Hits everything around the horse that no wall shields. */
+  #blast({ radius, push, lift, pay }: Blast): void {
+    const { pos } = this.#player!;
+    this.#ring(radius);
+    for (const target of inSplash(this.#hittable, this.#solids, pos, radius)) {
+      target.hit(target.pos.clone().sub(pos).setY(0).setLength(push).setY(lift), pay);
+    }
+  }
+
+  /** The parts of a running ability that act every frame. */
+  #runAbility(dt: number, player: Player): void {
+    const { active } = this.#abilities;
+    if (active === 'hamor' && player.grounded()) {
+      this.#abilities.stop();
+      this.#blast(STOMP);
+    }
+    const feet = active === 'garadna' ? this.#feet() : null;
+    this.#trail.update(dt, feet);
+    const { fires } = this.#trail;
+    if (fires.length) {
+      const near = this.#hittable.filter((o) => o.live && o.pos.distanceTo(player.pos) < FIRE_RANGE);
+      for (const { pos } of fires) {
+        for (const target of inSplash(near, [], pos, FIRE_RADIUS)) target.hit(target.pos.clone().sub(pos).setY(0).setLength(FIRE_PUSH).setY(FIRE_PUSH), FIRE_PAY);
+      }
+      this.#fx?.burn(dt, fires, feet && { feet, vel: player.vel });
+    }
+    this.#fx?.update(dt);
+  }
+
   #hint(hint: string): void {
     this.#hintAt = this.#time;
     this.#set({ hint });
@@ -346,6 +424,7 @@ export class RiderGame {
     if (this.#world) this.#camera.far = this.#world.setDetail(high);
     this.#weapons?.setDetail(high);
     this.#planes?.setDetail(high);
+    this.#fx?.setDetail(high);
     const shadowSize = high ? 4096 : 1024;
     this.#scene.traverse((o) => {
       // Trees, cars, street furniture and people are half of all triangles and draw calls again in the shadow pass.
@@ -398,7 +477,9 @@ export class RiderGame {
     this.#world?.update(dt);
     if (this.#state.phase === 'playing') {
       this.#time += dt; // game time, so a pause does not eat the combo window
-      peds.update(dt);
+      if (this.#abilities.update(dt)) this.#refreshBoost();
+      const worldDt = dt * this.#abilities.worldTime;
+      peds.update(worldDt);
       this.#eat(dt);
       const burning = this.#nitro.active;
       if (this.#nitro.update(dt, player.wantsNitro()) !== burning) {
@@ -407,9 +488,10 @@ export class RiderGame {
       }
       this.#research(dt);
       player.update(dt);
-      this.#world?.cars.update(dt, player.pos);
-      this.#planes?.update(dt, player.pos);
+      this.#world?.cars.update(worldDt, player.pos);
+      this.#planes?.update(worldDt, player.pos);
       this.#hitTest(player, peds);
+      this.#runAbility(dt, player);
       const muzzle = player.attack();
       if (muzzle && this.#save.weapon) this.#weapons?.fire(this.#save.weapon, this.#camera, muzzle, player.vel);
       this.#weapons?.update(dt, this.#camera, player.vel);
@@ -418,8 +500,11 @@ export class RiderGame {
       const combo = this.#time - this.#lastHit > COMBO_SECONDS * this.#boost.combo ? 0 : this.#state.combo;
       const stamina = Math.round(player.stamina() * 50) / 50;
       const nitroLevel = Math.round(this.#nitro.level * 50) / 50;
-      if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina || nitroLevel !== this.#state.nitroLevel) {
-        this.#set({ kmh, combo, stamina, nitroLevel });
+      const cooldown = Math.ceil(this.#abilities.cooldown * 50) / 50; // 0 only when it is ready
+      const abilityActive = this.#abilities.active !== null;
+      if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina || nitroLevel !== this.#state.nitroLevel
+        || cooldown !== this.#state.cooldown || abilityActive !== this.#state.abilityActive) {
+        this.#set({ kmh, combo, stamina, nitroLevel, cooldown, abilityActive });
       }
     }
     this.#updateFloaters(dt);
@@ -505,6 +590,7 @@ export class RiderGame {
       return false;
     }
     this.#world!.cars.knock(car, this.#player!.pos, vel);
+    car.vel.y = THREE.MathUtils.clamp(vel.y, car.vel.y, CAR_THROW);
     this.#reward(pay * carPay(gear[current]), car.pos, 'car');
     return true;
   }
@@ -513,7 +599,8 @@ export class RiderGame {
     const speed = player.speed();
     if (speed <= 3) return;
     const horse = horseById(this.#save.current);
-    const reach = 1.3 * horse.scale;
+    const wide = this.#abilities.active === 'bukk' ? CHARGE_REACH : 1;
+    const reach = 1.3 * horse.scale * wide;
     for (const ped of peds.list) {
       if (!ped.alive) continue;
       // Ground-plane distance plus a height gate, so riding a roof or wall does not hit people below.
@@ -527,7 +614,7 @@ export class RiderGame {
     const cars = this.#world?.cars;
     if (!cars) return;
     // the nose, not the body centre, meets the car
-    for (const car of cars.touching(player.pos, horse.scale, 1.6 * horse.scale)) {
+    for (const car of cars.touching(player.pos, horse.scale, 1.6 * horse.scale * wide)) {
       if (!this.#knockCar(car, player.vel, 50 + CAR_BONUS + speed * 12)) return;
     }
   }

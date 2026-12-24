@@ -62,6 +62,12 @@ export interface Player {
   speed(): number;
   /** 0..1, what is left for flying. */
   stamina(): number;
+  /** On the ground, a wall or a roof. */
+  grounded(): boolean;
+  /** Throws the horse up at `up` m/s, down if negative. */
+  launch(up: number): void;
+  /** Gallops at `speed` whatever the rider does, for `seconds`; 0 ends it. */
+  dash(speed: number, seconds: number): void;
   setHorse(def: HorseDef, gear?: GearLevels): void;
   setBoost(boost: Boost): void;
   /** The nitro key is held. */

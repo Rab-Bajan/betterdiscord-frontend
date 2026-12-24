@@ -1,4 +1,5 @@
 import type { RiderState } from '../lib/game';
+import { abilityUnlocked } from '../lib/lab';
 import { fmtTime, mealPercent } from '../lib/kitchen';
 import { WEAPONS, fmt, horseById } from '../lib/shop';
 import Gauge from './Gauge';
@@ -37,12 +38,13 @@ export default function RiderHud({ state, onShop }: { state: RiderState; onShop:
           ))}
         </div>
       )}
-      <div role="status" className="absolute inset-x-4 bottom-60 flex justify-center">
+      <div role="status" className="absolute inset-x-4 bottom-72 flex justify-center">
         {state.hint && <span className="rider-panel px-4 py-2 text-center text-sm font-semibold">{state.hint}</span>}
       </div>
       <div className="absolute bottom-4 right-4 flex flex-col items-end gap-2">
         {meal && <Gauge label={`Étel ${mealPercent(meal)} ${fmtTime(meal.left)}`} value={meal.left / meal.total} color="#7bd88f" />}
         {horseById(state.current).wings && <Gauge label="Szárnyerő" value={state.stamina} color="#7fd4ff" />}
+        {abilityUnlocked(state, state.current) && <Gauge label="Képesség (R)" value={1 - state.cooldown} color={state.abilityActive ? '#ffffff' : '#d59bff'} />}
         <Gauge label="Nitró (Q)" value={state.nitroLevel} color="#ff8a2a" />
         <div className="rider-panel flex items-baseline gap-1.5 px-4 py-2">
           <span className="min-w-[2.2ch] text-right text-5xl font-extrabold tabular-nums">{state.kmh}</span>
