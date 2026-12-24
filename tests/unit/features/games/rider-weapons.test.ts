@@ -3,12 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCars } from '../../../../src/features/games/rider/lib/cars';
 import { RiderGame } from '../../../../src/features/games/rider/lib/game';
 import { createHeld, type Arm } from '../../../../src/features/games/rider/lib/held';
+import { planeRoutes } from '../../../../src/features/games/rider/lib/planes';
 import { WEAPONS } from '../../../../src/features/games/rider/lib/shop';
 import { createWeapons, inSplash, strike } from '../../../../src/features/games/rider/lib/weapons';
 import { carGeometry } from '../../../../src/features/games/rider/lib/world/props';
 import type { Target, WeaponDef, WeaponId } from '../../../../src/features/games/rider/types';
 
-const mocks = vi.hoisted(() => ({ frame: () => {}, player: null as unknown, world: null as unknown, peds: [] as unknown[] }));
+const mocks = vi.hoisted(() => ({ frame: () => {}, player: null as unknown, camera: null as unknown, world: null as unknown, peds: [] as unknown[] }));
 
 vi.mock('three', async (importOriginal) => ({
   ...await importOriginal<typeof import('three')>(),
@@ -22,7 +23,7 @@ vi.mock('three', async (importOriginal) => ({
 }));
 vi.mock('../../../../src/features/games/rider/lib/world', () => ({ createWorld: () => mocks.world }));
 vi.mock('../../../../src/features/games/rider/lib/peds', () => ({ createPedestrians: () => ({ list: mocks.peds, update() {}, dispose() {} }) }));
-vi.mock('../../../../src/features/games/rider/lib/player', () => ({ createPlayer: async () => mocks.player }));
+vi.mock('../../../../src/features/games/rider/lib/player', () => ({ createPlayer: async (_: unknown, camera: unknown) => { mocks.camera = camera; return mocks.player; } }));
 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const wall = (x0: number, z0: number, x1: number, z1: number) => ({ box: new THREE.Box3(at(x0, 0, z0), at(x1, 10, z1)) });
@@ -106,6 +107,14 @@ describe('rider weapon hits', () => {
     expect([left, mid, right, away].map((d) => d.hits.length)).toEqual([1, 1, 1, 0]);
     expect(left.hits[0]!.push.x).toBeLessThan(-5);
     expect(right.hits[0]!.push.x).toBeGreaterThan(5);
+  });
+
+  it('rockets burst near a target with a fuse, arrows need a direct hit', () => {
+    const plane = { ...dummy(0, -60, at(4, 1, 4), 0, 60), fuse: 6 } as Dummy, past = at(9, 61, -60);
+    attack('ij', past, [plane]);
+    expect(plane.hits).toHaveLength(0);
+    attack('tuzijatek', past, [plane]);
+    expect(plane.hits).toHaveLength(1);
   });
 
   it('removes finished projectiles and frees everything', () => {
@@ -194,7 +203,7 @@ describe('rider weapons in the game', () => {
     const cars = createCars(new THREE.Group(), [[carGeometry(false), [{ x: 0, z: -5, rot: 0 }]]], new THREE.MeshBasicMaterial(), [], 305);
     const ped = { pos: at(0, 0, -5), radius: 0.4, alive: true, knock() { ped.alive = false; } };
     mocks.peds = [ped];
-    mocks.world = { cars, buildings: [], scenery: [], update() {}, dispose() {} };
+    mocks.world = { cars, half: 0, buildings: [], scenery: [], update() {}, dispose() {} };
     let shoot = false;
     const held: (string | undefined)[] = [];
     mocks.player = {
@@ -243,5 +252,17 @@ describe('rider weapons in the game', () => {
     expect(fast.getSnapshot()).toMatchObject({ money: 100 + 2 * 550, combo: 2, hint: '' });
     expect(cars.list[0]!.parked).toBe(false);
     fast.destroy();
+
+    mocks.world = { cars, half: 75, buildings: [], scenery: [], update() {}, dispose() {} }; // room for one plane
+    const { r, y } = planeRoutes(75, [])[0]!;
+    const hunter = await ride('szinva');
+    hunter.play();
+    (mocks.camera as THREE.Camera).position.set(r, y + 2, 11); // in front of its nose
+    press('Digit1');
+    thrust();
+    expect(hunter.getSnapshot()).toMatchObject({ money: 4800, combo: 1 });
+    thrust(); // already falling
+    expect(hunter.getSnapshot().money).toBe(4800);
+    hunter.destroy();
   });
 });

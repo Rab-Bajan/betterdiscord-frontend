@@ -27,18 +27,19 @@ const localBox = ({ half }: Target, pad: number): THREE.Box3 => {
 };
 const centre = (t: Target, out: THREE.Vector3): THREE.Vector3 => out.copy(t.pos).setY(t.pos.y + t.half.y);
 
-/** First thing on the way from `from` along the unit vector `dir`: distance and target, null for ground and walls. `pad` makes targets easier to hit. */
-export function strike(targets: readonly Target[], solids: readonly Building[], from: THREE.Vector3, dir: THREE.Vector3, len: number, pad: number): { t: number; target: Target | null } | null {
+/** First thing on the way from `from` along the unit vector `dir`: distance and target, null for ground and walls. `pad` makes targets easier to hit, `fused` also adds their `fuse`. */
+export function strike(targets: readonly Target[], solids: readonly Building[], from: THREE.Vector3, dir: THREE.Vector3, len: number, pad: number, fused = false): { t: number; target: Target | null } | null {
   let t = Infinity, target: Target | null = null;
   if (dir.y < 0) t = Math.max(0, from.y / -dir.y);
   _ray.set(from, dir);
   // One that contains `from` is ignored: the rider climbs the TV tower through the box around its deck.
   for (const { box } of solids) if (!box.containsPoint(from) && _ray.intersectBox(box, _p)) t = Math.min(t, _p.distanceTo(from));
   for (const o of targets) {
-    if (!o.live || centre(o, _c).distanceTo(from) > len + 2 * pad + o.half.length()) continue;
+    const near = fused ? pad + (o.fuse ?? 0) : pad;
+    if (!o.live || centre(o, _c).distanceTo(from) > len + 2 * near + o.half.length()) continue;
     toLocal(o, _ray.origin.copy(from));
     _ray.direction.copy(dir).applyAxisAngle(UP, -o.rot);
-    const box = localBox(o, pad);
+    const box = localBox(o, near);
     const d = box.containsPoint(_ray.origin) ? 0 : _ray.intersectBox(box, _p)?.distanceTo(_ray.origin) ?? Infinity;
     if (d < t) { t = d; target = o; }
   }
@@ -58,7 +59,7 @@ export function inSplash(targets: readonly Target[], solids: readonly Building[]
 interface Spark { p: THREE.Vector3; v: THREE.Vector3; color: THREE.Color; size: number; t: number; life: number; fall: number; drag: number }
 
 /** Round glowing dots, all in one draw call. */
-function createSparks(root: THREE.Object3D) {
+export function createSparks(root: THREE.Object3D) {
   const N = 32, dot = new Uint8Array(N * N * 4);
   for (let i = 0; i < N * N; i++) {
     const r = Math.hypot((i % N) - 15.5, Math.floor(i / N) - 15.5) / 15.5;
@@ -131,12 +132,14 @@ export function createWeapons(scene: THREE.Scene, solids: readonly Building[], t
     }
   };
 
-  const explode = (at: THREE.Vector3, aim: THREE.Vector3): void => {
+  const explode = (at: THREE.Vector3, aim: THREE.Vector3, direct: Target | null): void => {
     const [outer, inner] = pick(BURSTS);
     burst(at, ['#fff6d8'], 6, 1, 3, 0.25);
     burst(at, [outer], 140, 11, 0.8, 2, true);
     burst(at, [inner], 80, 6, 0.65, 1.6, true);
-    for (const target of inSplash(targets, solids, at, SPLASH)) {
+    const struck = new Set(inSplash(targets, solids, at, SPLASH));
+    if (direct) struck.add(direct); // its fuse may reach further than the splash
+    for (const target of struck) {
       centre(target, push).sub(at);
       if (push.lengthSq() < 0.01) push.copy(aim);
       target.hit(push.normalize().multiplyScalar(SHOTS.tuzijatek.push), 300);
@@ -151,12 +154,12 @@ export function createWeapons(scene: THREE.Scene, solids: readonly Building[], t
     f.vel.y -= shot.drop * dt;
     const len = f.vel.length() * dt;
     step.copy(f.vel).normalize();
-    const hit = strike(targets, solids, f.pos, step, len, shot.pad);
+    const hit = strike(targets, solids, f.pos, step, len, shot.pad, f.id === 'tuzijatek');
     f.pos.addScaledVector(step, hit ? hit.t : len);
     f.flown += len;
     if (f.id === 'tuzijatek') {
       if (hit || f.t > shot.seconds) {
-        explode(f.pos.addScaledVector(step, hit ? -Math.min(0.15, hit.t) : 0), step);
+        explode(f.pos.addScaledVector(step, hit ? -Math.min(0.15, hit.t) : 0), step, hit?.target ?? null);
         return false;
       }
     } else if (hit?.target) {

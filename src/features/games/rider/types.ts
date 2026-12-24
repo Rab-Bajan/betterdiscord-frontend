@@ -45,6 +45,8 @@ export interface Target {
   readonly rot: number;
   /** False while it cannot be hit; weapons then pass through it. */
   readonly live: boolean;
+  /** Rockets burst already this close to it, for targets too fast and far for a direct hit. */
+  fuse?: number;
   /** `push` is the velocity the hit gives it, `pay` what the weapon earns on a pedestrian. */
   hit(push: THREE.Vector3, pay: number): void;
 }

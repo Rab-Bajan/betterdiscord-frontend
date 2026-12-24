@@ -7,6 +7,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RIDER_QUALITY_KEY } from '../../../../config/storageKeys';
 import { createWorld } from './world';
 import { createPedestrians } from './peds';
+import { PLANE_HALF, createPlanes } from './planes';
+import type { Planes } from './planes';
 import { createPlayer } from './player';
 import { CAR_HALF } from './cars';
 import type { Car } from './cars';
@@ -48,6 +50,8 @@ const HINT_SECONDS = 3;
 const HINT_EVERY = 10;
 const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
 const CAR_BONUS = 450; // what a car pays over a pedestrian
+const PLANE_BONUS = 4700; // what a plane pays over a pedestrian
+const PLANE_FUSE = 6;
 
 export class RiderGame {
   #host: HTMLElement;
@@ -61,6 +65,7 @@ export class RiderGame {
   #clock = new THREE.Clock();
   #world: ReturnType<typeof createWorld> | null = null;
   #peds: Peds | null = null;
+  #planes: Planes | null = null;
   #player: Player | null = null;
   #weapons: ReturnType<typeof createWeapons> | null = null;
   #save = loadSave();
@@ -112,7 +117,9 @@ export class RiderGame {
       const player = await createPlayer(this.#scene, this.#camera, this.#world, this.#renderer.domElement);
       if (this.#destroyed) { player.dispose(); return; }
       this.#player = player;
-      this.#weapons = createWeapons(this.#scene, [...this.#world.buildings, ...this.#world.scenery], this.#targets(this.#peds, this.#world.cars.list));
+      const solids = [...this.#world.buildings, ...this.#world.scenery];
+      this.#planes = createPlanes(this.#scene, solids, this.#world.half);
+      this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list, this.#planes));
       player.hold(this.#heldWeapon());
       player.setHorse(horseById(this.#save.current));
       player.update(0); // seats the camera, so the start screen shows the ride and not the inside of the saddle
@@ -171,6 +178,7 @@ export class RiderGame {
     document.removeEventListener('visibilitychange', this.#onVisibility);
     this.#unlock();
     this.#weapons?.dispose();
+    this.#planes?.dispose();
     this.#player?.dispose();
     this.#peds?.dispose();
     this.#world?.dispose();
@@ -249,6 +257,7 @@ export class RiderGame {
   #applyQuality(): void {
     const high = this.#state.quality === 'high';
     this.#weapons?.setDetail(high);
+    this.#planes?.setDetail(high);
     const shadowSize = high ? 4096 : 1024;
     this.#scene.traverse((o) => {
       // Trees, cars, street furniture and people are half of all triangles and draw calls again in the shadow pass.
@@ -304,6 +313,7 @@ export class RiderGame {
       peds.update(dt);
       player.update(dt);
       this.#world?.cars.update(dt, player.pos);
+      this.#planes?.update(dt, player.pos);
       this.#hitTest(player, peds);
       const muzzle = player.attack();
       if (muzzle && this.#save.weapon) this.#weapons?.fire(this.#save.weapon, this.#camera, muzzle, player.vel);
@@ -319,7 +329,7 @@ export class RiderGame {
   };
 
   /** Everything weapons can hit. A new kind of target only has to be added here. */
-  #targets(peds: Peds, cars: readonly Car[]): Target[] {
+  #targets(peds: Peds, cars: readonly Car[], planes: Planes): Target[] {
     return [
       ...peds.list.map((ped): Target => ({
         pos: ped.pos, half: PED_HALF, rot: 0,
@@ -331,6 +341,12 @@ export class RiderGame {
         get rot() { return car.rot; },
         get live() { return car.parked; },
         hit: (push, pay) => { this.#knockCar(car, push, pay + CAR_BONUS); },
+      })),
+      ...planes.list.map((plane): Target => ({
+        pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
+        get rot() { return plane.rot; },
+        get live() { return plane.state === 'flying'; },
+        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos); },
       })),
     ];
   }
