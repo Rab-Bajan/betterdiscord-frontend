@@ -4,6 +4,7 @@ import { createBody } from '../../../../src/features/games/rider/lib/body';
 import { createPedestrians } from '../../../../src/features/games/rider/lib/peds';
 import { planeRoutes } from '../../../../src/features/games/rider/lib/planes';
 import { createWorld } from '../../../../src/features/games/rider/lib/world';
+import { LANDMARKS, landmarkAt } from '../../../../src/features/games/rider/lib/world/landmarks';
 import type { World } from '../../../../src/features/games/rider/types';
 
 // Node has no canvas: a 2D context that accepts every call and returns blank pixels.
@@ -160,7 +161,9 @@ describe('rider world and pedestrians', () => {
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 24; n++) {
       const a = createBody(world), b = createBody(world, () => boxes), flies = n % 2 > 0;
-      const x = Math.round((rnd() - 0.5) * 22) * 75, z = (rnd() - 0.5) * 1700, yaw = rnd() * 6.3;
+      const x = Math.round((rnd() - 0.5) * 22) * 75, yaw = rnd() * 6.3;
+      let z = 0;
+      do z = (rnd() - 0.5) * 1700; while (landmarkAt(x, z)); // some roads end at a landmark
       for (const body of [a, b]) {
         body.pos.set(x, 1, z);
         body.fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
@@ -182,10 +185,95 @@ describe('rider world and pedestrians', () => {
     world.dispose();
   }, 60_000);
 
+  it('keeps houses, cars and sidewalks out of the landmarks, and every sidewalk connected', () => {
+    const world = createWorld(new THREE.Scene()), at = new THREE.Vector3();
+    /** How far a spot lies behind the edge of its landmark, 0 outside. */
+    const depth = ({ x, z }: THREE.Vector3) => {
+      const l = landmarkAt(x, z);
+      return l ? Math.min(x - l.x0, l.x1 - x, z - l.z0, l.z1 - z) : 0;
+    };
+    for (const { pos } of world.cars.list) expect(depth(pos)).toBeLessThan(5); // parked on the road around it at most
+    let own = 0;
+    for (const { box } of world.buildings) {
+      const { min, max } = box, inside = landmarkAt(box.getCenter(at).x, at.z);
+      if (!inside) {
+        for (const l of LANDMARKS) expect(max.x > l.x0 && min.x < l.x1 && max.z > l.z0 && min.z < l.z1).toBe(false);
+        continue;
+      }
+      own++;
+      expect(Math.min(min.x - inside.x0, inside.x1 - max.x, min.z - inside.z0, inside.z1 - max.z)).toBeGreaterThan(9); // clear of its sidewalk
+      const floors = (max.y - 0.9) / 2.8;
+      expect(Math.abs(floors - Math.round(floors))).toBeGreaterThan(0.01); // no panel block has slipped in
+    }
+    expect(own).toBeGreaterThan(20);
+    // sidewalks: only along the edge, and one connected graph without loose ends
+    const ends = new Map<string, number[]>(), key = (p: THREE.Vector3) => `${Math.round(p.x)},${Math.round(p.z)}`;
+    world.sidewalks.forEach(({ a, b }, i) => {
+      for (const p of [a, b]) {
+        ends.set(key(p), [...ends.get(key(p)) ?? [], i]);
+        expect([0, 7]).toContain(depth(p));
+      }
+    });
+    for (const list of ends.values()) expect(list.length).toBeGreaterThan(1);
+    const seen = new Set([0]), queue = [0];
+    for (let i = queue.pop(); i !== undefined; i = queue.pop()) {
+      const { a, b } = world.sidewalks[i]!;
+      for (const j of [...ends.get(key(a))!, ...ends.get(key(b))!]) if (!seen.has(j)) { seen.add(j); queue.push(j); }
+    }
+    expect(seen.size).toBe(world.sidewalks.length);
+    world.dispose();
+  }, 20_000);
+
+  it('rides over every landmark without ending up inside it', () => {
+    const world = createWorld(new THREE.Scene()), boxes = world.buildings.map((b) => b.box);
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const l of LANDMARKS) {
+      const mid = new THREE.Vector3((l.x0 + l.x1) / 2, 0, (l.z0 + l.z1) / 2), half = (l.x1 - l.x0) / 2 - 4;
+      let high = 0;
+      for (let n = 0; n < 16; n++) {
+        const b = createBody(world), side = n % 4, o = (rnd() - 0.5) * 2 * half;
+        b.stats = { maxSpeed: 20 + (n % 3) * 16, accel: 20, jump: 9, wings: { climb: 9, seconds: 8 } };
+        b.pos.set(mid.x + (side < 2 ? (side ? half : -half) : o), 1, mid.z + (side < 2 ? o : side > 2 ? half : -half));
+        b.fwd.copy(mid).sub(b.pos).setY(0).normalize();
+        let turn = 0;
+        for (let i = 0; i < 1500; i++) {
+          if (i % 40 === 0) turn = i < 200 ? 0 : (rnd() - 0.5) * 3;
+          b.step(1 / 60, { throttle: 1, turn: turn / 60, sprint: n % 2 > 0, jump: rnd() < 0.02, fly: i % 500 > 400 });
+          if (boxes.some((box) => box.containsPoint(b.pos))) expect.fail(`${l.id}: ride ${n} is inside a box at step ${i}: ${b.pos.toArray()}`);
+          if (landmarkAt(b.pos.x, b.pos.z) === l && b.surf?.box && b.up.y > 0.9) high = Math.max(high, b.pos.y);
+        }
+      }
+      expect(high, l.id).toBeGreaterThan(12); // it did ride on top of it
+    }
+    world.dispose();
+  }, 60_000);
+
+  it('lets the horse in through the castle gate and up the Avas tower', () => {
+    const world = createWorld(new THREE.Scene());
+    const ride = (x: number, z: number, fx: number, fz: number, until: (p: THREE.Vector3) => boolean) => {
+      const b = createBody(world);
+      b.stats = { maxSpeed: 20, accel: 15, jump: 8 };
+      b.pos.set(x, 1, z); b.fwd.set(fx, 0, fz);
+      for (let i = 0; i < 1500 && !until(b.pos); i++) b.step(1 / 60, { throttle: 1, turn: 0, sprint: false, jump: false, fly: false });
+      return b;
+    };
+    const gate = ride(-450, 0, -1, 0, (p) => p.x < -530);
+    expect(gate.pos.x).toBeLessThan(-530);
+    expect(gate.pos.y).toBeCloseTo(1); // never left the ground
+    expect(ride(0, 290, 0, 1, (p) => p.y > 97).pos.y).toBeGreaterThan(97);
+    world.dispose();
+  }, 20_000);
+
   it('keeps every plane below the flying ceiling and within a rocket of the street', () => {
     const world = createWorld(new THREE.Scene()), routes = planeRoutes(world.half, [...world.buildings, ...world.scenery]);
     expect(routes).toHaveLength(12);
-    for (const { y } of routes) expect(y).toBeLessThan(110);
+    for (const { r, y } of routes) {
+      expect(y).toBeLessThan(110);
+      for (const { box } of [...world.buildings, ...world.scenery]) {
+        for (let a = 0; a < 6.28; a += 0.01) if (box.max.y > y && box.distanceToPoint(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)) < 8) expect.fail(`the route at ${r} m meets ${JSON.stringify(box)}`);
+      }
+    }
     world.dispose();
   }, 20_000);
 

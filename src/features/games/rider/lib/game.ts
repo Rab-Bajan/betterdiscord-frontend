@@ -52,9 +52,16 @@ export interface RiderState extends RiderSave {
   quality: RiderQuality;
   /** Frame rate readout, null when switched off. */
   stats: RiderStats | null;
+  map: RiderMapSize;
 }
 
-export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, nitroLevel: 1, cooldown: 0, abilityActive: false, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, nitroLevel: 1, cooldown: 0, abilityActive: false, combo: 0, hits: 0, hint: '', quality: 'high', stats: null, map: 'small' });
+
+/** The M key steps through these in order. */
+const MAP_SIZES = ['small', 'large', 'off'] as const;
+export type RiderMapSize = (typeof MAP_SIZES)[number];
+/** What the minimap draws; `heading` is the view along the ground, `planes` those still flying. */
+export interface MapView { half: number; buildings: readonly Building[]; pos: THREE.Vector3; heading: THREE.Vector3; planes: readonly THREE.Vector3[] }
 
 export interface RiderStats { fps: number; calls: number; triangles: number }
 
@@ -106,6 +113,7 @@ export class RiderGame {
   #listeners = new Set<() => void>();
   #floaters: { el: HTMLElement; at: THREE.Vector3; lift: number; t: number }[] = [];
   #projected = new THREE.Vector3();
+  #heading = new THREE.Vector3(0, 0, 1);
   #time = 0;
   #lastHit = -Infinity;
   #hintAt = -Infinity;
@@ -249,6 +257,17 @@ export class RiderGame {
     this.#set({ stats });
   }
 
+  /** Live positions for the minimap; null while loading. */
+  mapView(): MapView | null {
+    if (!this.#world || !this.#player || !this.#planes) return null;
+    const look = this.#camera.getWorldDirection(new THREE.Vector3()).setY(0);
+    if (look.length() > 0.2) this.#heading.copy(look).normalize(); // straight up a wall it has no direction: keep the last
+    return {
+      half: this.#world.half, buildings: this.#world.buildings, pos: this.#player.pos, heading: this.#heading,
+      planes: this.#planes.list.filter((p) => p.state === 'flying').map((p) => p.pos),
+    };
+  }
+
   destroy(): void {
     this.#destroyed = true;
     if (this.#state.phase === 'playing') writeSave(this.#save); // the time left of the meal and the research
@@ -319,6 +338,8 @@ export class RiderGame {
     } else if (e.code === 'KeyE') {
       if (phase === 'shop') this.closeShop();
       else this.openShop();
+    } else if (phase === 'playing' && e.code === 'KeyM') {
+      this.#set({ map: MAP_SIZES[(MAP_SIZES.indexOf(this.#state.map) + 1) % MAP_SIZES.length]! });
     } else if (phase === 'playing' && /^Digit[1-3]$/.test(e.code)) {
       this.#switchWeapon(WEAPONS[Number(e.code.slice(5)) - 1]!);
     } else if (phase === 'playing' && e.code === 'KeyR') {

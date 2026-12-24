@@ -1,10 +1,11 @@
-import type { RiderState } from '../lib/game';
+import type { RiderGame, RiderState } from '../lib/game';
 import { abilityUnlocked } from '../lib/lab';
 import { fmtTime, mealPercent } from '../lib/kitchen';
 import { WEAPONS, fmt, horseById } from '../lib/shop';
 import Gauge from './Gauge';
+import RiderMap from './RiderMap';
 
-export default function RiderHud({ state, onShop }: { state: RiderState; onShop: () => void }) {
+export default function RiderHud({ state, game, onShop }: { state: RiderState; game: RiderGame; onShop: () => void }) {
   const { meal } = state.kitchen;
   return (
     <div className="pointer-events-none absolute inset-0">
@@ -12,6 +13,7 @@ export default function RiderHud({ state, onShop }: { state: RiderState; onShop:
         <span className="block text-[11px] uppercase tracking-widest opacity-70">Egyenleg</span>
         <span key={state.hits} className={`inline-block text-3xl font-bold tabular-nums text-[#ffd75e] ${state.hits ? 'rider-pop' : ''}`}>{fmt(state.money)}</span>
       </div>
+      {state.map !== 'off' && <RiderMap key={state.map} game={game} large={state.map === 'large'} />}
       {state.combo > 1 && (
         <div key={state.hits} className="rider-pop absolute left-1/2 top-24 -translate-x-1/2 whitespace-nowrap text-3xl font-black text-[#ff6a3d] drop-shadow-[0_0_14px_rgba(255,106,61,0.7)]">
           ×{state.combo} KOMBÓ

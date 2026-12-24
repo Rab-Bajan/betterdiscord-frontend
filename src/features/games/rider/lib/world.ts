@@ -1,9 +1,11 @@
-// The city: road grid, panel blocks, hill with the TV tower, trees, cars and street furniture. Units are metres.
+// The city: road grid, panel blocks, landmarks, trees, cars and street furniture. Units are metres.
 import * as THREE from 'three';
 import { createCars } from './cars';
 import type { Cars } from './cars';
 import { box, byCell, cellGeos, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
 import type { Geo, Placement, V3 } from './world/geometry';
+import { buildLandmarks, landmarkAt } from './world/landmarks';
+import type { LandmarkKind } from './world/landmarks';
 import { benchGeometry, carGeometry, lampGeometry, signalGeometry, treeGeometry } from './world/props';
 import { blockRng, createRng } from './world/rng';
 import type { Rng } from './world/rng';
@@ -76,7 +78,7 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THRE
     curb: std({ color: '#c4c0b6', roughness: 0.85 }),
     mark: std({ ...off(-4), vertexColors: true, roughness: 0.75 }),
     grass: std({ ...noiseTextures(rng, 'grass'), roughness: 0.97 }),
-    rock: std({ ...noiseTextures(rng, 'rock'), roughness: 0.95 }),
+    rock: std({ ...noiseTextures(rng, 'rock'), vertexColors: true, roughness: 0.95, ...shell }),
     prop: std({ vertexColors: true, roughness: 0.65 }),
     car: std({ vertexColors: true, roughness: 0.28, metalness: 0.25 }),
     leaf: std({ ...leafTextures(rng), vertexColors: true, roughness: 0.8, alphaTest: 0.4, side: THREE.DoubleSide }),
@@ -90,7 +92,9 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THRE
     roundFog(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.35 + 4.0 * texture2D(map, vMapUv * 0.037).g;');
   };
-  const tower3d = { shaft: mats.detail.clone(), deck: mats.prop.clone() }; // a landmark: fades with the buildings
+  const tower3d = { shaft: mats.detail.clone(), deck: mats.prop.clone() }; // landmarks: fade with the buildings
+  const ripples = mats.grass.normalMap!.clone(); // a copy, because the water moves it
+  const water = std({ color: '#2c6a72', roughness: 0.12, normalMap: ripples, normalScale: new THREE.Vector2(0.25, 0.25), envMapIntensity: 1.3, ...off(-6) });
   // Dithered over the last fifth of the distance, so hiding a cell beyond it is never seen. Measured along the ground:
   // height must not count, or the trees and cars below would vanish while flying up.
   const fade = (far: THREE.IUniform<number>) => (sh: THREE.WebGLProgramParametersWithUniforms): void => {
@@ -100,7 +104,7 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THRE
       '#include <clipping_planes_fragment>\nif (length(vViewPosition - dot(vViewPosition, viewMatrix[1].xyz) * viewMatrix[1].xyz) > drawFar * (0.8 + 0.2 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))))) discard;');
   };
   for (const m of [mats.detail, mats.prop, mats.car]) m.onBeforeCompile = fade(detailFar);
-  for (const m of [mats.slab, mats.tower, mats.renovated, mats.ground, mats.gable, mats.roof, mats.asphalt, mats.walk, mats.curb, mats.mark, mats.rock, tower3d.shaft, tower3d.deck]) m.onBeforeCompile = fade(shellFar);
+  for (const m of [mats.slab, mats.tower, mats.renovated, mats.ground, mats.gable, mats.roof, mats.asphalt, mats.walk, mats.curb, mats.mark, mats.rock, tower3d.shaft, tower3d.deck, water]) m.onBeforeCompile = fade(shellFar);
   mats.leaf.onBeforeCompile = (sh) => {
     fade(detailFar)(sh);
     // leaves keep the crown normal on both sides: three.js would flip it on the back and blacken half of them
@@ -109,7 +113,7 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THRE
     sh.vertexShader = 'uniform float time;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\ntransformed.xz += vec2(sin(time * 1.7 + instanceMatrix[3].x + position.y), cos(time * 1.3 + instanceMatrix[3].z + position.x)) * 0.012 * position.y;');
   };
-  return { ...mats, ...tower3d };
+  return { ...mats, ...tower3d, water };
 }
 
 /** Balconies, air conditioners, awnings, canopies and roof clutter: real relief on the playable buildings. */
@@ -199,27 +203,27 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   mesh(groundGeo, mats.grass, false);
 
   const roads: number[] = [], hw = ROAD_W / 2;
-  const shells = cellGeos<'slab' | 'tower' | 'renovated' | 'ground' | 'gable' | 'roof' | 'asphalt' | 'mark' | 'walk' | 'curb'>(SHELL_CELL);
+  const shells = cellGeos<LandmarkKind | 'slab' | 'renovated' | 'ground' | 'roof' | 'asphalt' | 'curb'>(SHELL_CELL);
   const detailed: { x: number; z: number; box: THREE.Box3; add(g: Geo): void }[] = [];
   const paint = new THREE.Color('#e4e4de'), patch = new THREE.Color('#3a3937'), iron = new THREE.Color('#2b2826');
   const lamps: Placement[] = [], cars: Placement[] = [], estates: Placement[] = [], benches: Placement[] = [], signals: Placement[] = [];
   for (let c = -OUTER; c <= OUTER; c += STEP) roads.push(c);
   for (const c of roads) {
-    for (const r of roads) flat(shells.at('asphalt', r, c), r - hw, c - hw, r + hw, c + hw, 0.02, 6); // junctions, drawn once
+    for (const r of roads) if (!landmarkAt(r, c)) flat(shells.at('asphalt', r, c), r - hw, c - hw, r + hw, c + hw, 0.02, 6); // junctions, drawn once
     for (const r of roads.slice(0, -1)) {
-      const mid = r + STEP / 2, markX = shells.at('mark', mid, c), markZ = shells.at('mark', c, mid);
-      flat(shells.at('asphalt', mid, c), r + hw, c - hw, r + STEP - hw, c + hw, 0.02, 6);
-      flat(shells.at('asphalt', c, mid), c - hw, r + hw, c + hw, r + STEP - hw, 0.02, 6);
-      for (let s = r + hw + 4; s + 3 < r + STEP - hw - 4; s += 9) { // dashed centre lines between intersections
-        flat(markX, s, c - 0.07, s + 3, c + 0.07, 0.03, 100, paint);
-        flat(markZ, c - 0.07, s, c + 0.07, s + 3, 0.03, 100, paint);
-      }
-      if (Math.abs(c) > HALF || r < -HALF || r >= HALF) continue;
+      const mid = r + STEP / 2;
       for (const alongX of [true, false]) {
-        const { rand, rr, pick } = blockRng(r / STEP, c / STEP, alongX ? 1 : 2);
+        const [mx, mz] = alongX ? [mid, c] : [c, mid];
+        if (landmarkAt(mx, mz)) continue;
+        const markG = shells.at('mark', mx, mz), asphalt = shells.at('asphalt', mx, mz);
+        /** A rectangle on this road: s along it, o across. */
         const strip = (s0: number, s1: number, o0: number, o1: number, y: number, col: THREE.Color): void => {
-          if (alongX) flat(markX, s0, c + o0, s1, c + o1, y, 100, col); else flat(markZ, c + o0, s0, c + o1, s1, y, 100, col);
+          if (alongX) flat(markG, s0, c + o0, s1, c + o1, y, 100, col); else flat(markG, c + o0, s0, c + o1, s1, y, 100, col);
         };
+        if (alongX) flat(asphalt, r + hw, c - hw, r + STEP - hw, c + hw, 0.02, 6); else flat(asphalt, c - hw, r + hw, c + hw, r + STEP - hw, 0.02, 6);
+        for (let s = r + hw + 4; s + 3 < r + STEP - hw - 4; s += 9) strip(s, s + 3, -0.07, 0.07, 0.03, paint); // dashed centre line
+        if (Math.abs(c) > HALF || r < -HALF || r >= HALF) continue;
+        const { rand, rr, pick } = blockRng(r / STEP, c / STEP, alongX ? 1 : 2);
         for (const side of [-1, 1]) {
           strip(r + 12, r + STEP - 12, side * 2.85 - 0.05, side * 2.85 + 0.05, 0.03, paint); // parking lane
           // stop line in front of the zebra, on the right-hand lane
@@ -242,12 +246,14 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   const inPlay = (v: number): boolean => Math.abs(v) < HALF;
   for (const cx of roads) for (const cz of roads) {
     if (Math.abs(cx) > HALF || Math.abs(cz) > HALF) continue;
+    if (landmarkAt(cx, cz)) continue;
     const markG = shells.at('mark', cx, cz);
     for (const s of [-1, 1]) { // zebra crossings on the four legs, aligned with the sidewalk corners
       const zc = cz + s * WALK_MID, xc = cx + s * WALK_MID;
+      const roadZ = !landmarkAt(cx, zc), roadX = !landmarkAt(xc, cz); // no road leads into a landmark, only its sidewalk goes on
       for (let o = -hw + 0.4; o < hw - 0.4; o += 1) {
-        flat(markG, cx + o, zc - 1.5, cx + o + 0.5, zc + 1.5, 0.03, 100, paint);
-        flat(markG, xc - 1.5, cz + o, xc + 1.5, cz + o + 0.5, 0.03, 100, paint);
+        if (roadZ) flat(markG, cx + o, zc - 1.5, cx + o + 0.5, zc + 1.5, 0.03, 100, paint);
+        if (roadX) flat(markG, xc - 1.5, cz + o, xc + 1.5, cz + o + 0.5, 0.03, 100, paint);
       }
       if (inPlay(zc) && inPlay(cx - WALK_MID) && inPlay(cx + WALK_MID)) walkway(cx - WALK_MID, zc, cx + WALK_MID, zc);
       if (inPlay(xc) && inPlay(cz - WALK_MID) && inPlay(cz + WALK_MID)) walkway(xc, cz - WALK_MID, xc, cz + WALK_MID);
@@ -286,39 +292,47 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
       },
     });
   };
-  const tx = STEP * 1.5, tz = -STEP * 1.5, MH = 12, MS = 22; // hill block
-  const ring = (x0: number, z0: number, x1: number, z1: number, y: number, w: number, g: Geo, s: number): void => {
-    flat(g, x0, z0, x1, z0 + w, y, s); flat(g, x0, z1 - w, x1, z1, y, s);
-    flat(g, x0, z0 + w, x0 + w, z1 - w, y, s); flat(g, x1 - w, z0 + w, x1, z1 - w, y, s);
-  };
   for (const rx of roads.slice(0, -1)) for (const rz of roads.slice(0, -1)) {
     const bx0 = rx + hw, bx1 = rx + STEP - hw, bz0 = rz + hw, bz1 = rz + STEP - hw;
     const r = blockRng(rx / STEP, rz / STEP), { rand, rr } = r, walkG = shells.at('walk', rx + STEP / 2, rz + STEP / 2), curbG = shells.at('curb', rx + STEP / 2, rz + STEP / 2);
     const playable = Math.max(Math.abs(bx0), Math.abs(bx1), Math.abs(bz0), Math.abs(bz1)) <= HALF;
-    ring(bx0, bz0, bx1, bz1, 0.03, WALK_W, walkG, 3);
-    ring(bx0, bz0, bx1, bz1, 0.08, 0.25, curbG, 100);
-    wall(curbG, bx0, bz1, bx1, bz1, 0, 0.08, 100, 100); wall(curbG, bx1, bz0, bx0, bz0, 0, 0.08, 100, 100);
-    wall(curbG, bx1, bz1, bx1, bz0, 0, 0.08, 100, 100); wall(curbG, bx0, bz0, bx0, bz1, 0, 0.08, 100, 100);
+    // A landmark is one big block: its cells have a sidewalk only along its edge, running on into the next cell.
+    const site = landmarkAt(rx + STEP / 2, rz + STEP / 2);
+    const north = !site || rz === site.z0, south = !site || rz + STEP === site.z1, west = !site || rx === site.x0, east = !site || rx + STEP === site.x1;
+    const ax0 = west ? bx0 : rx, ax1 = east ? bx1 : rx + STEP, az0 = north ? bz0 : rz, az1 = south ? bz1 : rz + STEP;
+    for (const [g, y, w, s] of [[walkG, 0.03, WALK_W, 3], [curbG, 0.08, 0.25, 100]] as const) {
+      if (north) flat(g, ax0, bz0, ax1, bz0 + w, y, s);
+      if (south) flat(g, ax0, bz1 - w, ax1, bz1, y, s);
+      if (west) flat(g, bx0, north ? bz0 + w : az0, bx0 + w, south ? bz1 - w : az1, y, s);
+      if (east) flat(g, bx1 - w, north ? bz0 + w : az0, bx1, south ? bz1 - w : az1, y, s);
+    }
+    if (south) wall(curbG, ax0, bz1, ax1, bz1, 0, 0.08, 100, 100);
+    if (north) wall(curbG, ax1, bz0, ax0, bz0, 0, 0.08, 100, 100);
+    if (east) wall(curbG, bx1, az1, bx1, az0, 0, 0.08, 100, 100);
+    if (west) wall(curbG, bx0, az0, bx0, az1, 0, 0.08, 100, 100);
     if (playable) {
       const m = WALK_W / 2;
-      walkway(bx0 + m, bz0 + m, bx1 - m, bz0 + m); walkway(bx1 - m, bz0 + m, bx1 - m, bz1 - m);
-      walkway(bx1 - m, bz1 - m, bx0 + m, bz1 - m); walkway(bx0 + m, bz1 - m, bx0 + m, bz0 + m);
+      if (north) walkway(bx0 + m, bz0 + m, bx1 - m, bz0 + m);
+      if (east) walkway(bx1 - m, bz0 + m, bx1 - m, bz1 - m);
+      if (south) walkway(bx1 - m, bz1 - m, bx0 + m, bz1 - m);
+      if (west) walkway(bx0 + m, bz1 - m, bx0 + m, bz0 + m);
       for (let s = 8; s < STEP - ROAD_W - 6; s += 26) { // lamps at the curb, arm over the road
-        lamps.push({ x: bx0 + s, z: bz0 + 0.5, rot: Math.PI / 2 }, { x: bx0 + s, z: bz1 - 0.5, rot: -Math.PI / 2 });
-        lamps.push({ x: bx0 + 0.5, z: bz0 + s, rot: Math.PI }, { x: bx1 - 0.5, z: bz0 + s, rot: 0 });
+        if (north) lamps.push({ x: bx0 + s, z: bz0 + 0.5, rot: Math.PI / 2 });
+        if (south) lamps.push({ x: bx0 + s, z: bz1 - 0.5, rot: -Math.PI / 2 });
+        if (west) lamps.push({ x: bx0 + 0.5, z: bz0 + s, rot: Math.PI });
+        if (east) lamps.push({ x: bx1 - 0.5, z: bz0 + s, rot: 0 });
       }
       for (const s of [18, 44]) { // benches at the back of the sidewalk, facing the road
-        if (rand() < 0.6) benches.push({ x: bx0 + s, z: bz0 + 3.6, rot: Math.PI / 2 });
-        if (rand() < 0.6) benches.push({ x: bx1 - 3.6, z: bz0 + s, rot: 0 });
+        if (rand() < 0.6 && north) benches.push({ x: bx0 + s, z: bz0 + 3.6, rot: Math.PI / 2 });
+        if (rand() < 0.6 && east) benches.push({ x: bx1 - 3.6, z: bz0 + s, rot: 0 });
       }
     }
+    if (site) continue;
     const zx0 = bx0 + WALK_W + 2, zx1 = bx1 - WALK_W - 2, zz0 = bz0 + WALK_W + 2, zz1 = bz1 - WALK_W - 2;
-    const isHill = rx < tx && tx < rx + STEP && rz < tz && tz < rz + STEP;
-    const own = isHill ? [] : layoutBlock(r, zx0, zz0, zx1, zz1, playable);
+    const own = layoutBlock(r, zx0, zz0, zx1, zz1, playable);
     own.forEach((d, k) => build(d, r, () => blockRng(rx / STEP, rz / STEP, 4 + k)));
-    const blocked = (x: number, z: number, m: number): boolean => own.some((d) => x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m)
-      || (isHill && Math.abs(x - tx) < MS + 2 && Math.abs(z - tz) < MS + 2);
-    const nTrees = (own.length || isHill ? 10 : 26) * (playable ? 1 : 0.3);
+    const blocked = (x: number, z: number, m: number): boolean => own.some((d) => x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m);
+    const nTrees = (own.length ? 10 : 26) * (playable ? 1 : 0.3);
     for (let k = 0; k < nTrees; k++) {
       const x = rr(zx0 - 1, zx1 + 1), z = rr(zz0 - 1, zz1 + 1);
       if (!blocked(x, z, 4)) plant(r, x, 0, z);
@@ -329,37 +343,8 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     }
   }
 
-  for (const { kind, geo } of shells.all()) mesh(toGeometry(geo), mats[kind], !['asphalt', 'mark', 'walk', 'curb'].includes(kind));
-
-  // --- Avas-style hill with the TV / lookout tower
-  const rockG = newGeo(), hillTopG = newGeo(), x0 = tx - MS, x1 = tx + MS, z0 = tz - MS, z1 = tz + MS;
-  wall(rockG, x0, z1, x1, z1, 0, MH, 8, 8); wall(rockG, x1, z0, x0, z0, 0, MH, 8, 8);
-  wall(rockG, x1, z1, x1, z0, 0, MH, 8, 8); wall(rockG, x0, z0, x0, z1, 0, MH, 8, 8);
-  flat(hillTopG, x0, z0, x1, z1, MH, 5);
-  mesh(toGeometry(rockG), mats.rock); mesh(toGeometry(hillTopG), mats.grass, false);
-  solid(x0, 0, z0, x1, MH, z1);
-  const towerG = newGeo(), concrete = new THREE.Color('#dcd8cf'), SH = 2.6;
-  box(towerG, tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH, concrete); // square shaft, exactly the rideable box
-  mesh(toGeometry(towerG), mats.shaft);
-  solid(tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH);
-  solid(tx - 6, MH + 49, tz - 6, tx + 6, MH + 56, tz + 6, scenery);
-  const deck = [[2.5, 47], [6.4, 49.5], [7, 51], [7, 55], [6.2, 56.5], [2.5, 57.5]] as const;
-  const mast = [[0.7, 61.6], [0.4, 76], [0.15, 90], [0, 90.2]] as const;
-  for (const prof of [deck, mast]) {
-    const geo = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 32), p = geo.getAttribute('position'), col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i);
-      (prof === mast ? new THREE.Color('#c8352b') : y > 50 && y < 56 ? iron : concrete).toArray(col, i * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    mesh(geo, mats.deck).position.set(tx, MH, tz);
-  }
-  const hill = blockRng(1, -2, 3);
-  for (let k = 0; k < 14; k++) {
-    const a = hill.rand() * Math.PI * 2, r = hill.rr(8, MS - 2);
-    plant(hill, tx + Math.cos(a) * r, MH, tz + Math.sin(a) * r);
-  }
-  for (let k = 0; k < 12; k++) plant(hill, hill.rr(x0 - 3, x1 + 3), 0, hill.pick([z0 - 3, z1 + 3]));
+  buildLandmarks({ at: shells.at, solid: (x0, y0, z0, x1, y1, z1, only) => { solid(x0, y0, z0, x1, y1, z1, only ? scenery : buildings); }, plant, mesh, mats });
+  for (const { kind, geo } of shells.all()) mesh(toGeometry(geo), mats[kind], !['asphalt', 'mark', 'walk', 'curb', 'grass'].includes(kind));
 
   // --- instanced props
   const foliage = [mats.prop, mats.leaf];
@@ -414,7 +399,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
       while (cull());
       return SHELL_FAR[level];
     },
-    update(dt) { sky.update(dt); time.value += dt; cull(); },
+    update(dt) { sky.update(dt); time.value += dt; mats.water.normalMap!.offset.set(time.value * 0.02, time.value * 0.013); cull(); },
     dispose() { sky.dispose(); disposeTree(root); },
   };
 }

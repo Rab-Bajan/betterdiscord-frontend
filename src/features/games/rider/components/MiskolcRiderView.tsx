@@ -11,7 +11,7 @@ const loadingSnapshot = () => LOADING;
 const CONTROLS: [string, string][] = [
   ['W / S', 'vágta / fékezés'], ['A / D', 'fordulás'], ['Egér', 'körbenézés'],
   ['Space', 'ugrás, nyomva tartva repülés (szárnyas ló)'], ['Shift', 'sprint (+40%)'], ['Q', 'nitró (nyomva tartva)'], ['R', 'szuperképesség'], ['E', 'istálló (lovak, felszerelés, konyha, labor)'],
-  ['1 / 2 / 3', 'fegyver elő / el'], ['Bal klikk', 'támadás'], ['F3', 'FPS kijelzés'],
+  ['1 / 2 / 3', 'fegyver elő / el'], ['Bal klikk', 'támadás'], ['M', 'térkép: kicsi / nagy / ki'], ['F3', 'FPS kijelzés'],
 ];
 
 export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
@@ -52,7 +52,7 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
       <div ref={hostRef} className="absolute inset-0 overflow-hidden" />
       <div className="rider-vignette pointer-events-none absolute inset-0" />
       <div ref={floatersRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
-      {started && <RiderHud state={state} onShop={() => game?.openShop()} />}
+      {started && game && <RiderHud state={state} game={game} onShop={() => game.openShop()} />}
 
       {state.stats && (
         <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-lg max-sm:top-36 bg-black/60 px-2 py-1 text-center font-mono text-[11px] leading-tight tabular-nums">
@@ -73,7 +73,7 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
                 <div key={key}><kbd className="mr-1.5 rounded-md border border-white/25 bg-white/15 px-1.5 py-0.5 font-sans text-xs font-semibold">{key}</kbd>{text}</div>
               ))}
             </div>
-            <p className="mb-5 text-xs opacity-75">Gázold el a járókelőket pénzért, gyors egymásutánban kombó ×2 / ×3! Diósgyőrtől felfelé (páncélban már Tapolcával is) a parkoló autókat is fellökheted. Q: nitró, amit a találatok töltenek vissza. Az istállóban fegyvert, felszerelést és erősebb nitrót is vehetsz, a konyhában gyorsító ételt főzhetsz, a laborban pedig fejlesztheted a lovad: íjjal vagy tűzijátékkal a repülőket is lelőheted, értük jár a legtöbb pénz. Szentlélek és Garadna szárnyas ló: repülni is tud, és nekirepülve is lehozza a gépeket. Ha egy lovad minden DNS-kutatása kész a laborban, R-rel használhatod a szuperképességét.</p>
+            <p className="mb-5 text-xs opacity-75">Gázold el a járókelőket pénzért, gyors egymásutánban kombó ×2 / ×3! Diósgyőrtől felfelé (páncélban már Tapolcával is) a parkoló autókat is fellökheted. Q: nitró, amit a találatok töltenek vissza. Az istállóban fegyvert, felszerelést és erősebb nitrót is vehetsz, a konyhában gyorsító ételt főzhetsz, a laborban pedig fejlesztheted a lovad: íjjal vagy tűzijátékkal a repülőket is lelőheted, értük jár a legtöbb pénz. Szentlélek és Garadna szárnyas ló: repülni is tud, és nekirepülve is lehozza a gépeket. Ha egy lovad minden DNS-kutatása kész a laborban, R-rel használhatod a szuperképességét. Nézd meg az Avast a tévétoronnyal, a Diósgyőri várat és Lillafüredet is: a térképen megtalálod őket.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <button type="button" className="rider-btn px-8 py-3 text-lg" disabled={!!error || phase === 'loading'} onClick={play}>
                 {error ? 'Hiba' : phase === 'loading' ? 'Betöltés…' : phase === 'paused' ? 'Folytatás' : 'Nyeregbe!'}
