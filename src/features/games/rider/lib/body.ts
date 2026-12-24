@@ -291,7 +291,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxG
         if (box === surf.box || levelOf({ box, a: surf.a, s: surf.s }) - levelOf(surf) <= RISE * b.H) continue;
         if (!insideGrown(box, b.pos, CLEAR * b.H)) continue;
         clean = false;
-        const face = nearestFace(box, (i) => (i === surf.a ? Infinity : 0));
+        const face = nearestFace(box, CLEAR * b.H, (i) => (i === surf.a ? Infinity : 0));
         push(face, CLEAR * b.H);
         touched = face;
       }
@@ -300,14 +300,21 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxG
     return 'wedged';
   }
 
-  /** The face of `box` the body has sunk least into; `cost` biases the choice per axis and side. */
-  function nearestFace(box: THREE.Box3, cost: (i: Axis, s: 1 | -1) => number): Face {
+  /**
+   * The face of `box` the body has sunk least into; `cost` biases the choice per axis and side.
+   * A push to `dist` that would end inside a neighbouring box is avoided, but not at the price of
+   * a jump across a building.
+   */
+  function nearestFace(box: THREE.Box3, dist: number, cost: (i: Axis, s: 1 | -1) => number): Face {
     let best = Infinity;
     let face: Face = { box, a: 1, s: 1 };
     for (const a of AXES) for (const s of [1, -1] as const) {
       if (a === 1 && s < 0 && box.min.y < 2 * b.H) continue; // no room underneath
       const f: Face = { box, a, s };
-      const depth = levelOf(f) - s * b.pos.getComponent(a) + cost(a, s);
+      let depth = levelOf(f) - s * b.pos.getComponent(a) + cost(a, s);
+      _c.copy(b.pos).setComponent(a, s * (levelOf(f) + dist));
+      if (levelOf(f) - s * b.pos.getComponent(a) > 10 * b.H) depth += 2e4;
+      else if (boxes.some((o) => o !== box && o.containsPoint(_c))) depth += 1e4;
       if (depth < best) { best = depth; face = f; }
     }
     return face;
@@ -332,7 +339,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxG
     }
     for (const box of boxes) {
       if (!insideGrown(box, b.pos, b.H)) continue;
-      const face = nearestFace(box, (i, sg) => (b.vel.getComponent(i) * sg > 0 ? 1e3 : 0)); // prefer faces we move into
+      const face = nearestFace(box, b.H, (i, sg) => (b.vel.getComponent(i) * sg > 0 ? 1e3 : 0)); // prefer faces we move into
       normalOf(face, _n);
       const into = -b.vel.dot(_n);
       const home = airHold > 0 && _n.dot(holdUp) > 0.9;

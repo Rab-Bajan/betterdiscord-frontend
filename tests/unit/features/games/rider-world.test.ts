@@ -295,3 +295,17 @@ describe('rider world and pedestrians', () => {
     expect(ped.pos.y).toBe(0);
   });
 });
+
+describe('rider body where boxes touch', () => {
+  it('is not pushed out of a wall into the tower that covers the wall\'s end', () => {
+    const boxes = [[-42, 0, 28, -28, 30, 42], [-39, 0, -28, -34, 13, 28]].map(([a, b, c, d, e, f]) => ({
+      box: new THREE.Box3(new THREE.Vector3(a, b, c), new THREE.Vector3(d, e, f)),
+    }));
+    const body = createBody({ buildings: boxes, half: 900 } as unknown as World);
+    body.pos.set(-39.93, 5, 26.99); // falling past the inner corner
+    body.surf = null;
+    body.vel.set(-0.2, 0, -1); // drifting off the tower, so the wall's outer face is not the one it moves into
+    body.step(1 / 60, { throttle: 0, turn: 0, sprint: false, jump: false, fly: false });
+    expect(boxes.some((b) => b.box.containsPoint(body.pos))).toBe(false);
+  });
+});

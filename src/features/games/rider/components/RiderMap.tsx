@@ -78,7 +78,7 @@ export default function RiderMap({ game, large }: { game: RiderGame; large: bool
 
   const place = large
     ? 'left-1/2 top-1/2 w-[min(92%,75vh)] -translate-x-1/2 -translate-y-1/2'
-    : 'left-4 top-28 w-44 max-sm:top-36 max-sm:w-[7.5rem]';
+    : 'left-4 top-28 w-44 max-sm:top-36 max-sm:w-28';
   return (
     <div role="img" aria-label="Térkép" className={`rider-panel absolute aspect-square overflow-hidden ${place}`}>
       <canvas ref={cityRef} className="absolute inset-0 h-full w-full" />
