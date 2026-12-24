@@ -3,6 +3,8 @@ import { RIDER_SAVE_KEY } from '../../../../config/storageKeys';
 import type { HorseDef, WeaponDef, WeaponId } from '../types';
 import { parseGear } from './gear';
 import type { GearLevels } from './gear';
+import { parseKitchen } from './kitchen';
+import type { Kitchen } from './kitchen';
 
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 export const HORSES: readonly HorseDef[] = [
@@ -44,6 +46,7 @@ export interface RiderSave {
   weapon: WeaponId | null;
   /** Equipment by horse id; what is missing is level 0. */
   gear: Record<string, GearLevels>;
+  kitchen: Kitchen;
 }
 
 /** localStorage is user-editable: the parsers keep only well-formed values and never throw. */
@@ -68,6 +71,7 @@ function parseSave(raw: unknown): RiderSave {
     ...parseHorses(raw),
     ...parseWeapons(raw),
     gear: parseGear(raw),
+    kitchen: parseKitchen(raw),
   };
 }
 

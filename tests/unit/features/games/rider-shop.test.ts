@@ -15,7 +15,7 @@ describe('rider save', () => {
   it('falls back to defaults on missing, corrupt or wrongly shaped data', () => {
     for (const raw of [null, '{', 'null', '5', '{"money":-1,"owned":"avas","current":"avas"}', '{"money":"9"}']) {
       if (raw !== null) store.set(KEY, raw);
-      expect(loadSave()).toEqual({ money: 0, owned: ['szinva'], current: 'szinva', weapons: [], weapon: null, gear: {} });
+      expect(loadSave()).toEqual({ money: 0, owned: ['szinva'], current: 'szinva', weapons: [], weapon: null, gear: {}, kitchen: { stock: { zab: 0, repa: 0, alma: 0, mez: 0 }, cooked: 0, meal: null } });
     }
   });
 

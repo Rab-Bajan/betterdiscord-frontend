@@ -4,7 +4,7 @@ import { createCars } from '../../../../src/features/games/rider/lib/cars';
 import { RiderGame } from '../../../../src/features/games/rider/lib/game';
 import { createHeld, type Arm } from '../../../../src/features/games/rider/lib/held';
 import { planeRoutes } from '../../../../src/features/games/rider/lib/planes';
-import { HORSES, WEAPONS } from '../../../../src/features/games/rider/lib/shop';
+import { HORSES, WEAPONS, emptySave } from '../../../../src/features/games/rider/lib/shop';
 import { createWeapons, inSplash, strike } from '../../../../src/features/games/rider/lib/weapons';
 import { carGeometry } from '../../../../src/features/games/rider/lib/world/props';
 import type { Target, WeaponDef, WeaponId } from '../../../../src/features/games/rider/types';
@@ -251,7 +251,7 @@ describe('rider weapons in the game', () => {
     expect(saved()).toEqual({ money: 7500 });
     game.buyWeapon(WEAPONS[0]!);
     game.buy(HORSES[1]!);
-    const bought = { money: 500, owned: ['szinva', 'avas'], current: 'avas', weapons: ['kopja'], weapon: 'kopja', gear: {} };
+    const bought = { money: 500, owned: ['szinva', 'avas'], current: 'avas', weapons: ['kopja'], weapon: 'kopja', gear: {}, kitchen: emptySave().kitchen };
     expect(saved()).toEqual(bought);
     expect(game.getSnapshot()).toMatchObject(bought);
     game.destroy();

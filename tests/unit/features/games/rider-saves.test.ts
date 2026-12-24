@@ -19,6 +19,11 @@ const LIVE: { version: string; stored: string; loaded: Partial<RiderSave> }[] = 
     stored: '{"money":700,"owned":["szinva","tapolca"],"current":"tapolca","weapons":["kopja"],"weapon":null,"gear":{"tapolca":{"patko":3,"pancel":1},"szinva":{"taska":2}}}',
     loaded: { money: 700, owned: ['szinva', 'tapolca'], current: 'tapolca', weapons: ['kopja'], gear: { tapolca: { patko: 3, pancel: 1 }, szinva: { taska: 2 } } },
   },
+  {
+    version: 'with kitchen',
+    stored: '{"money":50,"owned":["szinva"],"current":"szinva","weapons":[],"weapon":null,"gear":{},"kitchen":{"stock":{"zab":2,"repa":0,"alma":1,"mez":0},"cooked":3,"meal":{"speed":1.08,"left":100.35000000000001,"total":240}}}',
+    loaded: { money: 50, kitchen: { stock: { zab: 2, repa: 0, alma: 1, mez: 0 }, cooked: 3, meal: { speed: 1.08, left: 100.35000000000001, total: 240 } } },
+  },
 ];
 
 let stored: string | null;

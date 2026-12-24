@@ -15,6 +15,8 @@ import type { Car } from './cars';
 import { NO_BOOST, mixBoosts } from './boost';
 import { buyGear, canShoveCars, carPay, gearBoost } from './gear';
 import type { GearId } from './gear';
+import { buyIngredient, cook, eat, mealBoost } from './kitchen';
+import type { IngredientId, Meal, Recipe } from './kitchen';
 import { WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
 import { createWeapons, inSplash } from './weapons';
@@ -48,6 +50,7 @@ const COMBO_SECONDS = 3;
 const FLOATER_SECONDS = 1.4;
 const HINT_SECONDS = 3;
 const HINT_EVERY = 10;
+const MEAL_SAVE_EVERY = 10; // s of riding
 const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
 const CAR_BONUS = 450; // what a car pays over a pedestrian
 const PLANE_BONUS = 4700; // what a plane pays over a pedestrian
@@ -175,6 +178,18 @@ export class RiderGame {
     if (tryBuyWeapon(this.#save, weapon) !== 'poor') this.#weaponChanged();
   }
 
+  buyIngredient(id: IngredientId): void {
+    if (buyIngredient(this.#save, id)) this.#saved({ hint: '' });
+  }
+
+  /** Feeds the horse; `accuracy` 0..1 is how well it was stirred. Null when something is missing. */
+  cook(recipe: Recipe, accuracy: number): Meal | null {
+    if (!cook(this.#save, recipe, accuracy)) return null;
+    this.#refreshBoost();
+    this.#saved({ hint: '' });
+    return this.#state.kitchen.meal;
+  }
+
   setQuality(quality: RiderQuality): void {
     try { localStorage.setItem(RIDER_QUALITY_KEY, quality); } catch { /* storage full or disabled */ }
     this.#set({ quality });
@@ -183,6 +198,7 @@ export class RiderGame {
 
   destroy(): void {
     this.#destroyed = true;
+    if (this.#state.phase === 'playing') writeSave(this.#save); // the time left of the meal
     this.#renderer.setAnimationLoop(null);
     this.#resizer.disconnect();
     window.removeEventListener('keydown', this.#onKey);
@@ -203,6 +219,7 @@ export class RiderGame {
   }
 
   #set(patch: Partial<RiderState>): void {
+    if (this.#state.phase === 'playing' && patch.phase && patch.phase !== 'playing') writeSave(this.#save); // the time left of the meal
     this.#state = { ...this.#state, ...patch };
     this.#listeners.forEach((l) => l());
   }
@@ -224,6 +241,7 @@ export class RiderGame {
     this.#boost = mixBoosts(
       // one source per line
       gearBoost(this.#save.gear[this.#save.current]),
+      mealBoost(this.#save.kitchen),
     );
     this.#player?.setBoost(this.#boost);
   }
@@ -343,6 +361,7 @@ export class RiderGame {
     if (this.#state.phase === 'playing') {
       this.#time += dt; // game time, so a pause does not eat the combo window
       peds.update(dt);
+      this.#eat(dt);
       player.update(dt);
       this.#world?.cars.update(dt, player.pos);
       this.#planes?.update(dt, player.pos);
@@ -360,6 +379,21 @@ export class RiderGame {
     if (this.#composer) this.#composer.render(dt);
     else this.#renderer.render(this.#scene, this.#camera);
   };
+
+  /** The meal wears off while riding; the HUD follows it by the second, the save every few. */
+  #eat(dt: number): void {
+    const { kitchen } = this.#save;
+    if (eat(kitchen, dt)) {
+      this.#refreshBoost();
+      this.#hint('Elfogyott az étel hatása. Főzz újat a konyhában (E)!');
+      this.#saved({});
+      return;
+    }
+    const second = Math.ceil(kitchen.meal?.left ?? 0);
+    if (second === Math.ceil(this.#state.kitchen.meal?.left ?? 0)) return;
+    if (second % MEAL_SAVE_EVERY) this.#set({ kitchen: structuredClone(kitchen) });
+    else this.#saved({});
+  }
 
   /** Everything weapons can hit. A new kind of target only has to be added here. */
   #targets(peds: Peds, cars: readonly Car[]): Target[] {
