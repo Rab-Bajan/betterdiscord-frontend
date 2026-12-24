@@ -62,23 +62,38 @@ export function mergeColored(parts: readonly (readonly [THREE.BufferGeometry, TH
 }
 
 // Everything numerous is split into square cells, so the camera and shadow frustums cull most of the city.
-const CELL = 200;
-export function byCell<T>(items: Iterable<T>, at: (item: T) => { x: number; z: number }): T[][] {
+const CELL = 100;
+const cellKey = (x: number, z: number, size: number): string => `${Math.floor(x / size + 0.5)},${Math.floor(z / size + 0.5)}`;
+export function byCell<T>(items: Iterable<T>, at: (item: T) => { x: number; z: number }, size = CELL): T[][] {
   const cells = new Map<string, T[]>();
   for (const item of items) {
-    const { x, z } = at(item), key = `${Math.floor(x / CELL + 0.5)},${Math.floor(z / CELL + 0.5)}`;
+    const { x, z } = at(item), key = cellKey(x, z, size);
     const cell = cells.get(key);
     if (cell) cell.push(item); else cells.set(key, [item]);
   }
   return [...cells.values()];
 }
 
+/** Geometry gathered per city cell of `size` metres and per kind, created on first use. */
+export function cellGeos<K extends string>(size = CELL): { at(kind: K, x: number, z: number): Geo; all(): Iterable<{ kind: K; geo: Geo }> } {
+  const cells = new Map<string, { kind: K; geo: Geo }>();
+  return {
+    at(kind, x, z) {
+      const key = `${kind} ${cellKey(x, z, size)}`;
+      let cell = cells.get(key);
+      if (!cell) cells.set(key, cell = { kind, geo: newGeo() });
+      return cell.geo;
+    },
+    all: () => cells.values(),
+  };
+}
+
 export interface Placement { x: number; y?: number; z: number; rot: number; s?: number; sy?: number; color?: THREE.Color }
 
 /** Instances of one geometry, one InstancedMesh per occupied cell. */
-export function scatter(root: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], items: readonly Placement[]): void {
+export function scatter(root: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], items: readonly Placement[], size = CELL): void {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), sc = new THREE.Vector3();
-  for (const cell of byCell(items, (p) => p)) {
+  for (const cell of byCell(items, (p) => p, size)) {
     const im = new THREE.InstancedMesh(geo, mat, cell.length);
     cell.forEach(({ x, y = 0, z, rot, s = 1, sy = 1, color }, k) => {
       im.setMatrixAt(k, m.compose(pos.set(x, y, z), q.setFromAxisAngle(up, rot), sc.set(s, s * sy, s)));

@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { createCars } from './cars';
 import type { Cars } from './cars';
-import { box, byCell, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
+import { box, cellGeos, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
 import type { Geo, Placement, V3 } from './world/geometry';
 import { benchGeometry, carGeometry, lampGeometry, signalGeometry, treeGeometry } from './world/props';
-import { createRng } from './world/rng';
+import { blockRng, createRng } from './world/rng';
 import type { Rng } from './world/rng';
 import { createSky } from './world/sky';
 import { BAY_W, FLOOR_H, GROUND_W, TILE_BAYS, TILE_FLOORS, facadeTextures, gableTextures, groundFloorTextures, leafTextures, noiseTextures } from './world/textures';
@@ -16,6 +16,11 @@ import type { World } from '../types';
 const STEP = 75, HALF = 300, OUTER = 600, ROAD_W = 10, WALK_W = 4;
 const WALK_MID = ROAD_W / 2 + WALK_W / 2; // sidewalk centre line offset from the road centre
 const PARK = 3.95; // parked car offset from the road centre
+
+// Draw distances. Shells (buildings, roads) end in full fog; balconies, props and trees fade out much earlier.
+const SHELL_FAR = { high: 900, low: 450 }, DETAIL_FAR = { high: 300, low: 180 };
+// What has few triangles gets larger cells, to keep the draw calls down.
+const SHELL_CELL = 400, LIGHT_CELL = 200;
 
 const TINTS = ['#ffffff', '#ffffff', '#ffffff', '#f7f1e6', '#ffe7a8', '#ffdcbc', '#dff0c4', '#d5e4f2', '#f8d3c4', '#f1db92'];
 const BALCONIES = ['#6d8fb0', '#c98a4a', '#8aa36f', '#e7e3da', '#b9b1a2', '#b5655a', '#d9b25a'];
@@ -50,7 +55,7 @@ function layoutBlock({ rand, rr, pick }: Rng, x0: number, z0: number, x1: number
   return out;
 }
 
-function createMaterials(rng: Rng, time: THREE.IUniform<number>) {
+function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THREE.IUniform<number>) {
   const std = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const off = (f: number): THREE.MeshStandardMaterialParameters => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
   // Buildings cast with their sunny side; by default three.js uses the far side, and the sun then catches the
@@ -71,18 +76,30 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>) {
     rock: std({ ...noiseTextures(rng, 'rock'), roughness: 0.95 }),
     prop: std({ vertexColors: true, roughness: 0.65 }),
     car: std({ vertexColors: true, roughness: 0.28, metalness: 0.25 }),
-    leaf: std({ ...leafTextures(rng), vertexColors: true, roughness: 0.8, alphaTest: 0.4 }),
+    leaf: std({ ...leafTextures(rng), vertexColors: true, roughness: 0.8, alphaTest: 0.4, side: THREE.DoubleSide }),
   };
   // the same map sampled at a much larger scale hides the 5 m grass tiling
   mats.grass.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.35 + 4.0 * texture2D(map, vMapUv * 0.037).g;');
   };
+  const tower3d = { shaft: mats.detail.clone(), deck: mats.prop.clone() }; // a landmark: never fades
+  // Dithered over the last fifth of the distance, so hiding a cell beyond it is never seen. Measured along the ground:
+  // height must not count, or the trees and cars below would vanish while flying up.
+  const fade = (sh: THREE.WebGLProgramParametersWithUniforms): void => {
+    sh.uniforms.detailFar = detailFar;
+    sh.fragmentShader = 'uniform float detailFar;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\nif (length(vViewPosition - dot(vViewPosition, viewMatrix[1].xyz) * viewMatrix[1].xyz) > detailFar * (0.8 + 0.2 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))))) discard;');
+  };
+  mats.detail.onBeforeCompile = mats.prop.onBeforeCompile = mats.car.onBeforeCompile = fade;
   mats.leaf.onBeforeCompile = (sh) => {
+    fade(sh);
+    // leaves keep the crown normal on both sides: three.js would flip it on the back and blacken half of them
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     sh.uniforms.time = time;
     sh.vertexShader = 'uniform float time;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\ntransformed.xz += vec2(sin(time * 1.7 + instanceMatrix[3].x + position.y), cos(time * 1.3 + instanceMatrix[3].z + position.x)) * 0.012 * position.y;');
   };
-  return mats;
+  return { ...mats, ...tower3d };
 }
 
 /** Balconies, air conditioners, awnings, canopies and roof clutter: real relief on the playable buildings. */
@@ -140,14 +157,17 @@ function addDetails(g: Geo, { rand, rr, pick }: Rng, d: BuildingDef, faces: read
   }
 }
 
-/** `camPos` follows the rendering camera; peds.ts keeps the crowd around it. `scenery` is solid only to projectiles. */
-export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3; cars: Cars; scenery: World['buildings'] } {
-  const rng = createRng(1984), { rand, rr, pick } = rng;
+/**
+ * `camPos` follows the rendering camera; peds.ts keeps the crowd around it. `scenery` is solid only to projectiles.
+ * `setDetail` sets the draw distances for the quality and returns the far plane the camera needs.
+ */
+export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3; cars: Cars; scenery: World['buildings']; setDetail(high: boolean): number } {
+  const rng = createRng(1984); // textures and plant shapes; the layout uses blockRng
   const root = new THREE.Group();
   root.name = 'rider-world';
   scene.add(root);
   const spawn = new THREE.Vector3(0, 0, STEP / 2), buildings: World['buildings'] = [], scenery: World['buildings'] = [], sidewalks: World['sidewalks'] = [];
-  const sky = createSky(scene, root, spawn, rng), time = { value: 0 }, mats = createMaterials(rng, time);
+  const sky = createSky(scene, root, spawn, rng), time = { value: 0 }, detailFar = { value: DETAIL_FAR.high }, mats = createMaterials(rng, time, detailFar);
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = true): THREE.Mesh => {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = cast; m.receiveShadow = true;
@@ -167,23 +187,26 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) * 640, guv.getY(i) * 640);
   mesh(groundGeo, mats.grass, false);
 
-  const roads: number[] = [], roadG = newGeo(), markG = newGeo(), walkG = newGeo(), curbG = newGeo(), hw = ROAD_W / 2;
+  const roads: number[] = [], hw = ROAD_W / 2;
+  const shells = cellGeos<'slab' | 'tower' | 'renovated' | 'ground' | 'gable' | 'roof' | 'asphalt' | 'mark' | 'walk' | 'curb'>(SHELL_CELL), details = cellGeos<'detail'>();
   const paint = new THREE.Color('#e4e4de'), patch = new THREE.Color('#3a3937'), iron = new THREE.Color('#2b2826');
   const lamps: Placement[] = [], cars: Placement[] = [], estates: Placement[] = [], benches: Placement[] = [], signals: Placement[] = [];
   for (let c = -OUTER; c <= OUTER; c += STEP) roads.push(c);
   for (const c of roads) {
-    for (const r of roads) flat(roadG, r - hw, c - hw, r + hw, c + hw, 0.02, 6); // junctions, drawn once
+    for (const r of roads) flat(shells.at('asphalt', r, c), r - hw, c - hw, r + hw, c + hw, 0.02, 6); // junctions, drawn once
     for (const r of roads.slice(0, -1)) {
-      flat(roadG, r + hw, c - hw, r + STEP - hw, c + hw, 0.02, 6);
-      flat(roadG, c - hw, r + hw, c + hw, r + STEP - hw, 0.02, 6);
+      const mid = r + STEP / 2, markX = shells.at('mark', mid, c), markZ = shells.at('mark', c, mid);
+      flat(shells.at('asphalt', mid, c), r + hw, c - hw, r + STEP - hw, c + hw, 0.02, 6);
+      flat(shells.at('asphalt', c, mid), c - hw, r + hw, c + hw, r + STEP - hw, 0.02, 6);
       for (let s = r + hw + 4; s + 3 < r + STEP - hw - 4; s += 9) { // dashed centre lines between intersections
-        flat(markG, s, c - 0.07, s + 3, c + 0.07, 0.03, 100, paint);
-        flat(markG, c - 0.07, s, c + 0.07, s + 3, 0.03, 100, paint);
+        flat(markX, s, c - 0.07, s + 3, c + 0.07, 0.03, 100, paint);
+        flat(markZ, c - 0.07, s, c + 0.07, s + 3, 0.03, 100, paint);
       }
       if (Math.abs(c) > HALF || r < -HALF || r >= HALF) continue;
       for (const alongX of [true, false]) {
+        const { rand, rr, pick } = blockRng(r / STEP, c / STEP, alongX ? 1 : 2);
         const strip = (s0: number, s1: number, o0: number, o1: number, y: number, col: THREE.Color): void => {
-          if (alongX) flat(markG, s0, c + o0, s1, c + o1, y, 100, col); else flat(markG, c + o0, s0, c + o1, s1, y, 100, col);
+          if (alongX) flat(markX, s0, c + o0, s1, c + o1, y, 100, col); else flat(markZ, c + o0, s0, c + o1, s1, y, 100, col);
         };
         for (const side of [-1, 1]) {
           strip(r + 12, r + STEP - 12, side * 2.85 - 0.05, side * 2.85 + 0.05, 0.03, paint); // parking lane
@@ -207,6 +230,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   const inPlay = (v: number): boolean => Math.abs(v) < HALF;
   for (const cx of roads) for (const cz of roads) {
     if (Math.abs(cx) > HALF || Math.abs(cz) > HALF) continue;
+    const markG = shells.at('mark', cx, cz);
     for (const s of [-1, 1]) { // zebra crossings on the four legs, aligned with the sidewalk corners
       const zc = cz + s * WALK_MID, xc = cx + s * WALK_MID;
       for (let o = -hw + 0.4; o < hw - 0.4; o += 1) {
@@ -220,10 +244,33 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   }
 
   // --- blocks: sidewalks, building plots, greenery
-  const defs: BuildingDef[] = [], trees: Placement[] = [], poplars: Placement[] = [], bushes: Placement[] = [];
-  const leafTint = (): THREE.Color => new THREE.Color().setHSL(rr(0.14, 0.33), rr(0.2, 0.5), rr(0.7, 0.9));
-  const plant = (x: number, y: number, z: number): void => {
-    (rand() < 0.22 ? poplars : trees).push({ x, y, z, rot: rand() * 6.3, s: rr(0.75, 1.35), sy: rr(0.9, 1.15), color: leafTint() });
+  const trees: Placement[] = [], poplars: Placement[] = [], bushes: Placement[] = [];
+  const leafTint = ({ rr }: Rng): THREE.Color => new THREE.Color().setHSL(rr(0.14, 0.33), rr(0.2, 0.5), rr(0.7, 0.9));
+  const plant = (r: Rng, x: number, y: number, z: number): void => {
+    (r.rand() < 0.22 ? poplars : trees).push({ x, y, z, rot: r.rand() * 6.3, s: r.rr(0.75, 1.35), sy: r.rr(0.9, 1.15), color: leafTint(r) });
+  };
+  const tileU = TILE_BAYS * BAY_W, tileV = TILE_FLOORS * FLOOR_H;
+  const build = (d: BuildingDef, r: Rng): void => {
+    const { x0, x1, z0, z1 } = d, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = d.floors * FLOOR_H, h = top + 0.9;
+    const isTower = d.kind === 'tower', tint = new THREE.Color(r.pick(TINTS)), shop = r.rand() < 0.4;
+    const facadeG = shells.at(isTower ? 'tower' : r.rand() < 0.4 ? 'renovated' : 'slab', cx, cz), groundG = shells.at('ground', cx, cz), gabG = shells.at('gable', cx, cz);
+    const faces = [[x0, z1, x1, z1, isTower || d.alongX], [x1, z0, x0, z0, isTower || d.alongX], [x1, z1, x1, z0, isTower || !d.alongX], [x0, z0, x0, z1, isTower || !d.alongX]] as const;
+    for (const [ax, az, bx, bz, windows] of faces) {
+      if (windows) {
+        wall(groundG, ax, az, bx, bz, 0, FLOOR_H, GROUND_W, 2 * FLOOR_H, tint, shop ? 0.5 : 0);
+        wall(facadeG, ax, az, bx, bz, FLOOR_H, top, tileU, tileV, tint);
+      }
+      wall(gabG, ax, az, bx, bz, windows ? top : 0, h, 6, FLOOR_H, tint);
+    }
+    flat(shells.at('roof', cx, cz), x0, z0, x1, z1, h, 8);
+    solid(x0, 0, z0, x1, h, z1, d.playable ? buildings : scenery);
+    if (!d.playable) return;
+    const detailG = details.at('detail', cx, cz);
+    addDetails(detailG, r, d, faces, shop);
+    if (isTower) { // lift housing: big enough to be a solid, rideable box
+      box(detailG, cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5, tint);
+      solid(cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5);
+    }
   };
   const tx = STEP * 1.5, tz = -STEP * 1.5, MH = 12, MS = 22; // hill block
   const ring = (x0: number, z0: number, x1: number, z1: number, y: number, w: number, g: Geo, s: number): void => {
@@ -232,6 +279,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   };
   for (const rx of roads.slice(0, -1)) for (const rz of roads.slice(0, -1)) {
     const bx0 = rx + hw, bx1 = rx + STEP - hw, bz0 = rz + hw, bz1 = rz + STEP - hw;
+    const r = blockRng(rx / STEP, rz / STEP), { rand, rr } = r, walkG = shells.at('walk', rx + STEP / 2, rz + STEP / 2), curbG = shells.at('curb', rx + STEP / 2, rz + STEP / 2);
     const playable = Math.max(Math.abs(bx0), Math.abs(bx1), Math.abs(bz0), Math.abs(bz1)) <= HALF;
     ring(bx0, bz0, bx1, bz1, 0.03, WALK_W, walkG, 3);
     ring(bx0, bz0, bx1, bz1, 0.08, 0.25, curbG, 100);
@@ -252,53 +300,23 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     }
     const zx0 = bx0 + WALK_W + 2, zx1 = bx1 - WALK_W - 2, zz0 = bz0 + WALK_W + 2, zz1 = bz1 - WALK_W - 2;
     const isHill = rx < tx && tx < rx + STEP && rz < tz && tz < rz + STEP;
-    const own = isHill ? [] : layoutBlock(rng, zx0, zz0, zx1, zz1, playable);
-    defs.push(...own);
+    const own = isHill ? [] : layoutBlock(r, zx0, zz0, zx1, zz1, playable);
+    for (const d of own) build(d, r);
     const blocked = (x: number, z: number, m: number): boolean => own.some((d) => x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m)
       || (isHill && Math.abs(x - tx) < MS + 2 && Math.abs(z - tz) < MS + 2);
     const nTrees = (own.length || isHill ? 10 : 26) * (playable ? 1 : 0.3);
     for (let k = 0; k < nTrees; k++) {
       const x = rr(zx0 - 1, zx1 + 1), z = rr(zz0 - 1, zz1 + 1);
-      if (!blocked(x, z, 4)) plant(x, 0, z);
+      if (!blocked(x, z, 4)) plant(r, x, 0, z);
     }
     if (playable) for (let k = 0; k < 14; k++) {
       const x = rr(zx0, zx1), z = rr(zz0, zz1);
-      if (!blocked(x, z, 1.4)) bushes.push({ x, z, rot: rand() * 6.3, s: rr(0.7, 1.2), color: leafTint() });
+      if (!blocked(x, z, 1.4)) bushes.push({ x, z, rot: rand() * 6.3, s: rr(0.7, 1.2), color: leafTint(r) });
     }
   }
 
-  // --- buildings
-  const facadeG = { slab: newGeo(), tower: newGeo(), renovated: newGeo() }, groundG = newGeo(), gabG = newGeo(), roofG = newGeo();
-  const tileU = TILE_BAYS * BAY_W, tileV = TILE_FLOORS * FLOOR_H;
-  for (const cell of byCell(defs, (d) => ({ x: (d.x0 + d.x1) / 2, z: (d.z0 + d.z1) / 2 }))) {
-    const detailG = newGeo();
-    for (const d of cell) {
-      const { x0, x1, z0, z1 } = d, top = d.floors * FLOOR_H, h = top + 0.9, tint = new THREE.Color(pick(TINTS)), shop = rand() < 0.4;
-      const g = facadeG[d.kind === 'tower' ? 'tower' : rand() < 0.4 ? 'renovated' : 'slab'], isTower = d.kind === 'tower';
-      const faces = [[x0, z1, x1, z1, isTower || d.alongX], [x1, z0, x0, z0, isTower || d.alongX], [x1, z1, x1, z0, isTower || !d.alongX], [x0, z0, x0, z1, isTower || !d.alongX]] as const;
-      for (const [ax, az, bx, bz, windows] of faces) {
-        if (windows) {
-          wall(groundG, ax, az, bx, bz, 0, FLOOR_H, GROUND_W, 2 * FLOOR_H, tint, shop ? 0.5 : 0);
-          wall(g, ax, az, bx, bz, FLOOR_H, top, tileU, tileV, tint);
-        }
-        wall(gabG, ax, az, bx, bz, windows ? top : 0, h, 6, FLOOR_H, tint);
-      }
-      flat(roofG, x0, z0, x1, z1, h, 8);
-      solid(x0, 0, z0, x1, h, z1, d.playable ? buildings : scenery);
-      if (!d.playable) continue;
-      addDetails(detailG, rng, d, faces, shop);
-      if (isTower) { // lift housing: big enough to be a solid, rideable box
-        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-        box(detailG, cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5, tint);
-        solid(cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5);
-      }
-    }
-    if (detailG.i.length) mesh(toGeometry(detailG), mats.detail);
-  }
-  for (const k of ['slab', 'tower', 'renovated'] as const) mesh(toGeometry(facadeG[k]), mats[k]);
-  mesh(toGeometry(groundG), mats.ground); mesh(toGeometry(gabG), mats.gable); mesh(toGeometry(roofG), mats.roof);
-  mesh(toGeometry(roadG), mats.asphalt, false); mesh(toGeometry(markG), mats.mark, false);
-  mesh(toGeometry(walkG), mats.walk, false); mesh(toGeometry(curbG), mats.curb, false);
+  for (const { kind, geo } of shells.all()) mesh(toGeometry(geo), mats[kind], !['asphalt', 'mark', 'walk', 'curb'].includes(kind));
+  for (const { geo } of details.all()) mesh(toGeometry(geo), mats.detail);
 
   // --- Avas-style hill with the TV / lookout tower
   const rockG = newGeo(), hillTopG = newGeo(), x0 = tx - MS, x1 = tx + MS, z0 = tz - MS, z1 = tz + MS;
@@ -309,7 +327,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   solid(x0, 0, z0, x1, MH, z1);
   const towerG = newGeo(), concrete = new THREE.Color('#dcd8cf'), SH = 2.6;
   box(towerG, tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH, concrete); // square shaft, exactly the rideable box
-  mesh(toGeometry(towerG), mats.detail);
+  mesh(toGeometry(towerG), mats.shaft);
   solid(tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH);
   solid(tx - 6, MH + 49, tz - 6, tx + 6, MH + 56, tz + 6, scenery);
   const deck = [[2.5, 47], [6.4, 49.5], [7, 51], [7, 55], [6.2, 56.5], [2.5, 57.5]] as const;
@@ -321,13 +339,14 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
       (prof === mast ? new THREE.Color('#c8352b') : y > 50 && y < 56 ? iron : concrete).toArray(col, i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    mesh(geo, mats.prop).position.set(tx, MH, tz);
+    mesh(geo, mats.deck).position.set(tx, MH, tz);
   }
+  const hill = blockRng(1, -2, 3);
   for (let k = 0; k < 14; k++) {
-    const a = rand() * Math.PI * 2, r = rr(8, MS - 2);
-    plant(tx + Math.cos(a) * r, MH, tz + Math.sin(a) * r);
+    const a = hill.rand() * Math.PI * 2, r = hill.rr(8, MS - 2);
+    plant(hill, tx + Math.cos(a) * r, MH, tz + Math.sin(a) * r);
   }
-  for (let k = 0; k < 12; k++) plant(rr(x0 - 3, x1 + 3), 0, pick([z0 - 3, z1 + 3]));
+  for (let k = 0; k < 12; k++) plant(hill, hill.rr(x0 - 3, x1 + 3), 0, hill.pick([z0 - 3, z1 + 3]));
 
   // --- instanced props
   const foliage = [mats.prop, mats.leaf];
@@ -336,15 +355,31 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     { x: 0.2, y: 6.8, z: -0.3, r: 1.7, cards: 18 }, { x: -0.4, y: 4.5, z: 1.4, r: 1.5, cards: 14 },
   ], 4.8), foliage, trees);
   scatter(root, treeGeometry(rng, [{ x: 0, y: 5.6, z: 0, r: 1.5, sy: 2.1, cards: 40 }, { x: 0.1, y: 9.4, z: 0, r: 1.15, sy: 2.3, cards: 28 }], 3.5), foliage, poplars);
-  scatter(root, treeGeometry(rng, [{ x: 0, y: 0.45, z: 0, r: 0.8, cards: 14 }, { x: 0.7, y: 0.35, z: 0.2, r: 0.6, cards: 10 }], 0), foliage, bushes);
+  scatter(root, treeGeometry(rng, [{ x: 0, y: 0.45, z: 0, r: 0.8, cards: 14 }, { x: 0.7, y: 0.35, z: 0.2, r: 0.6, cards: 10 }], 0), foliage, bushes, LIGHT_CELL);
   const parked = createCars(root, [[carGeometry(false), cars], [carGeometry(true), estates]], mats.car, buildings, HALF + ROAD_W / 2);
-  scatter(root, lampGeometry(), mats.prop, lamps);
-  scatter(root, benchGeometry(), mats.prop, benches);
-  scatter(root, signalGeometry(), mats.prop, signals);
+  scatter(root, lampGeometry(), mats.prop, lamps, LIGHT_CELL);
+  scatter(root, benchGeometry(), mats.prop, benches, LIGHT_CELL);
+  scatter(root, signalGeometry(), mats.prop, signals, LIGHT_CELL);
+
+  // Balconies, props and trees: hidden cell by cell beyond their distance. Shells are cut by the camera's far plane.
+  const near = root.children.filter((o): o is THREE.Mesh => o instanceof THREE.InstancedMesh || (o instanceof THREE.Mesh && o.material === mats.detail))
+    .map((m) => {
+      const b = new THREE.Box3().setFromObject(m);
+      b.min.y = -Infinity; b.max.y = Infinity; // distance along the ground, like the fade
+      return { m, box: b };
+    });
+  const cull = (): void => { for (const { m, box: b } of near) m.visible = b.distanceToPoint(sky.camPos) < detailFar.value; };
 
   return {
     buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos, cars: parked, scenery,
-    update(dt) { sky.update(dt); time.value += dt; },
+    setDetail(high) {
+      const level = high ? 'high' : 'low';
+      detailFar.value = DETAIL_FAR[level];
+      sky.setFog(SHELL_FAR[level], high);
+      cull();
+      return SHELL_FAR[level];
+    },
+    update(dt) { sky.update(dt); time.value += dt; cull(); },
     dispose() { sky.dispose(); disposeTree(root); },
   };
 }

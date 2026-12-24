@@ -32,8 +32,7 @@ export function treeGeometry({ rand, rr }: Rng, lobes: readonly Lobe[], trunkH: 
       nor.set(v.x - x, (v.y - y) / sy, v.z - z).normalize(); // crown normal, so the crown shades as one volume
       n.push(nor.x, nor.y, nor.z); u.push(cu, cv); c.push(shade, shade, shade);
     };
-    // both windings with the same normal: DoubleSide would flip it and blacken half the leaves
-    for (const [cu, cv] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1], [0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]] as const) corner(cu, cv);
+    for (const [cu, cv] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]] as const) corner(cu, cv);
   }
   const leaves = new THREE.BufferGeometry();
   leaves.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));

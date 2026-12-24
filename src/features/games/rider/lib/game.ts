@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { RIDER_QUALITY_KEY } from '../../../../config/storageKeys';
+import { RIDER_QUALITY_KEY, RIDER_STATS_KEY } from '../../../../config/storageKeys';
 import { createWorld } from './world';
 import { createPedestrians } from './peds';
 import { PLANE_HALF, createPlanes } from './planes';
@@ -38,9 +38,18 @@ export interface RiderState extends RiderSave {
   /** Short message to the rider, '' when none. */
   hint: string;
   quality: RiderQuality;
+  /** Frame rate readout, null when switched off. */
+  stats: RiderStats | null;
 }
 
-export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, combo: 0, hits: 0, hint: '', quality: 'high' });
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
+
+export interface RiderStats { fps: number; calls: number; triangles: number }
+
+const NO_STATS: RiderStats = { fps: 0, calls: 0, triangles: 0 };
+const loadStats = (): RiderStats | null => {
+  try { return localStorage.getItem(RIDER_STATS_KEY) === '1' ? NO_STATS : null; } catch { return null; }
+};
 
 const loadQuality = (): RiderQuality => {
   try { return localStorage.getItem(RIDER_QUALITY_KEY) === 'low' ? 'low' : 'high'; } catch { return 'high'; }
@@ -83,13 +92,15 @@ export class RiderGame {
   #carHintAt = -Infinity;
   #locked = false;
   #destroyed = false;
+  #statsAt = 0;
+  #statsFrames = 0;
   #state: RiderState;
 
   /** `host` receives the canvas and defines its size. Throws if WebGL is unavailable. */
   constructor(host: HTMLElement, floaterLayer: HTMLElement) {
     this.#host = host;
     this.#floaterLayer = floaterLayer;
-    this.#state = { ...initialState(), ...structuredClone(this.#save), quality: loadQuality() };
+    this.#state = { ...initialState(), ...structuredClone(this.#save), quality: loadQuality(), stats: loadStats() };
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
@@ -196,6 +207,12 @@ export class RiderGame {
     this.#applyQuality();
   }
 
+  toggleStats(): void {
+    const stats = this.#state.stats ? null : NO_STATS;
+    try { localStorage.setItem(RIDER_STATS_KEY, stats ? '1' : '0'); } catch { /* storage full or disabled */ }
+    this.#set({ stats });
+  }
+
   destroy(): void {
     this.#destroyed = true;
     if (this.#state.phase === 'playing') writeSave(this.#save); // the time left of the meal
@@ -256,7 +273,10 @@ export class RiderGame {
     const target = e.target as Node;
     if (target !== document.body && !this.#host.parentElement?.contains(target)) return;
     const { phase } = this.#state;
-    if (e.code === 'KeyE') {
+    if (e.code === 'F3') {
+      e.preventDefault(); // the browser's "find next"
+      this.toggleStats();
+    } else if (e.code === 'KeyE') {
       if (phase === 'shop') this.closeShop();
       else this.openShop();
     } else if (phase === 'playing' && /^Digit[1-3]$/.test(e.code)) {
@@ -306,6 +326,7 @@ export class RiderGame {
 
   #applyQuality(): void {
     const high = this.#state.quality === 'high';
+    if (this.#world) this.#camera.far = this.#world.setDetail(high);
     this.#weapons?.setDetail(high);
     this.#planes?.setDetail(high);
     const shadowSize = high ? 4096 : 1024;
@@ -376,6 +397,7 @@ export class RiderGame {
       if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina) this.#set({ kmh, combo, stamina });
     }
     this.#updateFloaters(dt);
+    if (this.#state.stats) this.#updateStats();
     if (this.#composer) this.#composer.render(dt);
     else this.#renderer.render(this.#scene, this.#camera);
   };
@@ -393,6 +415,20 @@ export class RiderGame {
     if (second === Math.ceil(this.#state.kitchen.meal?.left ?? 0)) return;
     if (second % MEAL_SAVE_EVERY) this.#set({ kitchen: structuredClone(kitchen) });
     else this.#saved({});
+  }
+
+  /** Runs before a frame is drawn, so the counters still hold the whole previous frame, all passes included. */
+  #updateStats(): void {
+    const { info } = this.#renderer, now = performance.now(), ms = now - this.#statsAt;
+    this.#statsFrames++;
+    if (ms >= 500) {
+      const { calls, triangles } = info.render;
+      this.#set({ stats: { fps: Math.round((this.#statsFrames * 1000) / ms), calls, triangles } });
+      this.#statsAt = now;
+      this.#statsFrames = 0;
+    }
+    info.autoReset = false;
+    info.reset();
   }
 
   /** Everything weapons can hit. A new kind of target only has to be added here. */

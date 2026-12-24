@@ -51,6 +51,35 @@ describe('rider world and pedestrians', () => {
     expect(session()).toBe(session());
   }, 20_000);
 
+  it('hides far props and balconies but never buildings, and brings them back on approach', () => {
+    const scene = new THREE.Scene(), world = createWorld(scene), box = new THREE.Box3();
+    const meshes: THREE.Mesh[] = [];
+    scene.traverse((o) => { if (o instanceof THREE.Mesh && o.frustumCulled) meshes.push(o); });
+    const far = (m: THREE.Mesh) => box.setFromObject(m).distanceToPoint(world.camPos);
+    const hidden = () => meshes.filter((m) => !m.visible);
+    for (const [high, limit, view] of [[true, 300, 900], [false, 180, 450]] as const) {
+      expect(world.setDetail(high)).toBe(view);
+      expect((scene.fog as THREE.Fog).far).toBe(view); // cut off only where the fog is solid
+      for (const x of [-290, 0, 290]) {
+        world.camPos.set(x, 3, x);
+        world.update(0.016);
+        expect(hidden().length).toBeGreaterThan(5);
+        for (const m of meshes) if (far(m) < limit) expect(m.visible).toBe(true);
+        for (const m of hidden()) expect(far(m)).toBeGreaterThanOrEqual(limit);
+      }
+    }
+    world.camPos.set(0, 3, 0);
+    world.update(0.016);
+    const onStreet = hidden();
+    world.camPos.y = 118; // flying straight up changes nothing below
+    world.update(0.016);
+    expect(hidden()).toEqual(onStreet);
+    // every kind of building shell and the TV tower stay: only the balcony material is ever hidden
+    const kinds = new Set(meshes.filter((m) => !(m instanceof THREE.InstancedMesh) && !m.visible).map((m) => m.material));
+    expect(kinds.size).toBe(1);
+    world.dispose();
+  }, 20_000);
+
   it('leaves a knocked pedestrian on the roof it lands on, then respawns it on the street', () => {
     const roof = new THREE.Box3(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 2, 50));
     const world: World = {

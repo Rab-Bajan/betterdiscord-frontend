@@ -29,7 +29,7 @@ export const fakePlayer = (own: Pick<Player, 'pos' | 'vel'> & Partial<Player>): 
   up: own.pos.clone().set(0, 1, 0), speed: () => 0, stamina: () => 1, setHorse() {}, setBoost() {}, hold() {}, attack: () => null, update() {}, dispose() {}, ...own,
 });
 export const fakeWorld = (own: Pick<GameWorld, 'cars'> & Partial<GameWorld>): GameWorld =>
-  ({ half: 0, buildings: [], scenery: [], update() {}, dispose() {}, ...own }) as GameWorld;
+  ({ half: 0, buildings: [], scenery: [], setDetail: () => 900, update() {}, dispose() {}, ...own }) as GameWorld;
 
 /** Stubs the globals the game touches; undo with vi.unstubAllGlobals(). */
 export function stubBrowser(Game: typeof RiderGame) {

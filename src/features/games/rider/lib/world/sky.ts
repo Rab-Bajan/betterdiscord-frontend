@@ -59,11 +59,11 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export interface Sky { camPos: THREE.Vector3; update(dt: number): void; dispose(): void }
+export interface Sky { camPos: THREE.Vector3; setFog(far: number, composed: boolean): void; update(dt: number): void; dispose(): void }
 
 export function createSky(scene: THREE.Scene, root: THREE.Object3D, spawn: THREE.Vector3, rng: Rng): Sky {
   const horizon = new THREE.Color('#cfe0ec');
-  scene.fog = new THREE.Fog(horizon.clone(), 140, 900);
+  const fog = scene.fog = new THREE.Fog(horizon.clone(), 140, 900);
   scene.background = horizon.clone();
   const env = new THREE.CanvasTexture(envCanvas(rng, SUN_DIR));
   env.colorSpace = THREE.SRGBColorSpace;
@@ -111,6 +111,11 @@ export function createSky(scene: THREE.Scene, root: THREE.Object3D, spawn: THREE
 
   return {
     camPos,
+    setFog(far, composed) {
+      fog.far = far;
+      // Drawn straight to the screen, three.js adds fog after tone mapping: then it needs the horizon as the sky shows it.
+      fog.color.set(composed ? horizon : '#cfd6da');
+    },
     update: (dt) => { mat.uniforms.time!.value += dt; },
     dispose() {
       scene.onBeforeRender = () => {};

@@ -11,7 +11,7 @@ const loadingSnapshot = () => LOADING;
 const CONTROLS: [string, string][] = [
   ['W / S', 'vágta / fékezés'], ['A / D', 'fordulás'], ['Egér', 'körbenézés'],
   ['Space', 'ugrás, nyomva tartva repülés (szárnyas ló)'], ['Shift', 'sprint (+40%)'], ['E', 'istálló (lovak, fegyverek)'],
-  ['1 / 2 / 3', 'fegyver elő / el'], ['Bal klikk', 'támadás'],
+  ['1 / 2 / 3', 'fegyver elő / el'], ['Bal klikk', 'támadás'], ['F3', 'FPS kijelzés'],
 ];
 
 export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
@@ -54,6 +54,13 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
       <div ref={floatersRef} className="pointer-events-none absolute inset-0 overflow-hidden" />
       {started && <RiderHud state={state} onShop={() => game?.openShop()} />}
 
+      {state.stats && (
+        <div className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-lg max-sm:top-36 bg-black/60 px-2 py-1 text-center font-mono text-[11px] leading-tight tabular-nums">
+          <b className="block text-sm">{state.stats.fps} FPS</b>
+          {state.stats.calls} hívás<br />{(state.stats.triangles / 1000).toFixed(0)}k háromszög
+        </div>
+      )}
+
       {phase !== 'playing' && phase !== 'shop' && (
         <div className="absolute inset-0 flex overflow-y-auto bg-black/45 p-3">
           <div className="rider-panel m-auto w-full max-w-lg p-7 text-center">
@@ -73,6 +80,9 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
               </button>
               <button type="button" className="rider-ghost px-4 py-3 text-sm" disabled={!game || phase === 'loading'} onClick={() => game?.setQuality(state.quality === 'high' ? 'low' : 'high')}>
                 Grafika: {state.quality === 'high' ? 'magas' : 'alacsony'}
+              </button>
+              <button type="button" className="rider-ghost px-4 py-3 text-sm" aria-pressed={!!state.stats} disabled={!game} onClick={() => game?.toggleStats()}>
+                FPS: {state.stats ? 'be' : 'ki'}
               </button>
               <button type="button" className="rider-ghost px-4 py-3 text-sm" onClick={onClose}>Kilépés</button>
             </div>
