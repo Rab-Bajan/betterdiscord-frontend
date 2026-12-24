@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { HorseDef, Player, WeaponDef, World } from '../types';
 import { createBody } from './body';
 import type { Boost } from './boost';
+import type { GearLevels } from './gear';
 import { createHeld, onTop } from './held';
 import { createHorse, grain, limb } from './horse';
 import { createWings } from './wings';
@@ -120,12 +121,12 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   rig.add(horse.root);
   scene.add(rig);
 
-  function setHorse(def: HorseDef) {
+  function setHorse(def: HorseDef, gear: GearLevels = {}) {
     body.stats = def;
     body.resize(def.scale);
     horse.root.scale.setScalar(0.01 * def.scale);
     horse.root.position.y = -def.scale;
-    horse.setColors(def);
+    horse.setLook(def, gear);
     wings.setHorse(def);
   }
   function setBoost(boost: Boost) {

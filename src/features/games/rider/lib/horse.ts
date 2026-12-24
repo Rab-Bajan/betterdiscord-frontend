@@ -3,7 +3,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import horseUrl from '../assets/Horse.glb?url';
 import type { HorseDef } from '../types';
-import { tackOf } from './shop';
+import { gearTack } from './gear';
+import type { GearLevels } from './gear';
+import { RINGS, buildArmour, buildBags, clearGear } from './gearMeshes';
+import type { RingPoint } from './gearMeshes';
 
 // Everything here is in model space: centimetres, hooves at y = 0, head towards +z, rider's left = +x.
 const { clamp, lerp } = THREE.MathUtils;
@@ -201,6 +204,14 @@ export async function createHorse() {
     return out;
   };
 
+  const atRest = ({ v, w }: SkinPoint) => v.reduce((out, i, k) => out.addScaledVector(_s.fromBufferAttribute(geo.getAttribute('position'), i), w.getComponent(k)), new THREE.Vector3());
+  /** Point and climb (radians) of the crest line at a fractional index. */
+  const crestAt = (line: THREE.Vector3[], at: number) => line[Math.floor(at)]!.clone().lerp(line[Math.floor(at) + 1]!, at % 1);
+  const slopeAt = (line: THREE.Vector3[], at: number) => {
+    const a = line[Math.floor(at)]!, b = line[Math.floor(at) + 2]!;
+    return Math.atan2(b.y - a.y, b.z - a.z);
+  };
+
   // --- bridle: noseband, browband, headpiece over the poll, cheek straps ----------
   const poll = new THREE.Vector3(-1, 172, 104), nose = new THREE.Vector3(-1, 128, 126);
   const axis = nose.clone().sub(poll).normalize();
@@ -228,6 +239,14 @@ export async function createHorse() {
     const p = skin(new THREE.Vector3(-0.8, 230, z), new THREE.Vector3(-0.8, 0, z));
     if (p) crest.push(p);
   }
+  // Rings around the neck for the armour, from the withers up; `at` is their place along the crest.
+  const crestRest = crest.map((s) => atRest(s));
+  const neck = Array.from({ length: RINGS }, (_, i) => {
+    const at = lerp(0.3, crest.length - 2.6, i / (RINGS - 1)), top = crestAt(crestRest, at), slope = slopeAt(crestRest, at);
+    const up = new THREE.Vector3(0, Math.cos(slope), -Math.sin(slope));
+    const ring = arc(top.clone().addScaledVector(up, -11), up, -1.9, 1.9).flatMap((s): RingPoint[] => (s ? [{ p: atRest(s), n: s.n }] : []));
+    return { at, top, slope, ring };
+  }).filter(({ ring }) => ring.length === Straps.N);
   probe.geometry.dispose();
   probe.material.dispose();
   const crestNow = crest.map(() => new THREE.Vector3());
@@ -282,17 +301,27 @@ export async function createHorse() {
     return m;
   });
 
-  const saddle = buildSaddle(leather);
+  const saddle = buildSaddle();
   root.add(saddle.group);
 
   // --- recolouring -------------------------------------------------------------------
   const coat = new THREE.Color(), hair = new THREE.Color(), tmp = new THREE.Color();
   const KEEP = new THREE.Color(0.045, 0.028, 0.02);
-  function setColors(def: HorseDef) {
-    const look = tackOf(def.id);
-    leather.color.set(look.leather);
+  let bags: THREE.Mesh | null = null, plates: THREE.Mesh[] = [];
+  function setLook(def: HorseDef, gear: GearLevels) {
+    const look = gearTack(def.id, gear);
+    leather.color.set(look.bridle);
+    saddle.leather.color.set(look.saddle);
     saddle.pad.color.set(look.cloth);
     steel.color.set(look.metal);
+    clearGear(bags ? [bags, ...plates] : plates);
+    bags = buildBags(gear);
+    if (bags) saddle.group.add(bags);
+    plates = buildArmour(gear, neck.map(({ ring }) => ring));
+    if (plates.length) root.add(...plates);
+    // The mane grows only where no plate covers the crest.
+    const covered = plates.length ? neck[plates.length]!.at : 0, free = hairs.findIndex((h) => h.at >= covered);
+    maneGeo.setDrawRange(free * (HAIR_PTS - 1) * 6, Infinity);
     coat.set(def.color);
     hair.set(def.mane);
     const table = [KEEP, coat, coat.clone().multiplyScalar(0.45), hair, hair.clone().lerp(coat, 0.35)];
@@ -341,6 +370,11 @@ export async function createHorse() {
   /** Mane, bridle and reins; call after `root` has its final world matrix. `hands` = world grip points, rider's left first. */
   function dress(v: number, hands: [THREE.Vector3, THREE.Vector3]) {
     crest.forEach((p, i) => follow(p, crestNow[i]!));
+    plates.forEach((plate, i) => {
+      const { at, top, slope, ring } = neck[i]!;
+      plate.position.copy(ring[(Straps.N - 1) / 2]!.p).sub(top).add(crestAt(crestNow, at));
+      plate.rotation.x = slope - slopeAt(crestNow, at);
+    });
     const wind = clamp(v / 22, 0, 1);
     hairs.forEach((h, i) => {
       const k = Math.floor(h.at);
@@ -390,11 +424,12 @@ export async function createHorse() {
     });
   }
 
-  return { root, setColors, animate, dress, dispose };
+  return { root, setLook, animate, dress, dispose };
 }
 
 /** English saddle on a quilted pad, plus the rider's thighs and boots. */
-function buildSaddle(leather: THREE.Material) {
+function buildSaddle() {
+  const leather = grain(new THREE.MeshStandardMaterial({ roughness: 0.5, side: THREE.DoubleSide }), new THREE.Vector3(3, 3, 3), 0.5);
   const group = new THREE.Group();
   const put = (geo: THREE.BufferGeometry, mat: THREE.Material) => {
     const m = new THREE.Mesh(geo, mat);
@@ -431,5 +466,5 @@ function buildSaddle(leather: THREE.Material) {
     put(mergeGeometries(parts), mat);
     parts.forEach((g) => g.dispose());
   }
-  return { group, pad };
+  return { group, pad, leather };
 }

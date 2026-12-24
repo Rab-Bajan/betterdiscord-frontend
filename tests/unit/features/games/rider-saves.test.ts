@@ -14,6 +14,11 @@ const LIVE: { version: string; stored: string; loaded: Partial<RiderSave> }[] = 
     stored: '{"money":4800,"owned":["szinva","diosgyor","garadna"],"current":"garadna","weapons":["kopja","tuzijatek"],"weapon":"tuzijatek"}',
     loaded: { money: 4800, owned: ['szinva', 'diosgyor', 'garadna'], current: 'garadna', weapons: ['kopja', 'tuzijatek'], weapon: 'tuzijatek' },
   },
+  {
+    version: 'with gear',
+    stored: '{"money":700,"owned":["szinva","tapolca"],"current":"tapolca","weapons":["kopja"],"weapon":null,"gear":{"tapolca":{"patko":3,"pancel":1},"szinva":{"taska":2}}}',
+    loaded: { money: 700, owned: ['szinva', 'tapolca'], current: 'tapolca', weapons: ['kopja'], gear: { tapolca: { patko: 3, pancel: 1 }, szinva: { taska: 2 } } },
+  },
 ];
 
 let stored: string | null;

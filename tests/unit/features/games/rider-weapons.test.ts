@@ -251,7 +251,7 @@ describe('rider weapons in the game', () => {
     expect(saved()).toEqual({ money: 7500 });
     game.buyWeapon(WEAPONS[0]!);
     game.buy(HORSES[1]!);
-    const bought = { money: 500, owned: ['szinva', 'avas'], current: 'avas', weapons: ['kopja'], weapon: 'kopja' };
+    const bought = { money: 500, owned: ['szinva', 'avas'], current: 'avas', weapons: ['kopja'], weapon: 'kopja', gear: {} };
     expect(saved()).toEqual(bought);
     expect(game.getSnapshot()).toMatchObject(bought);
     game.destroy();

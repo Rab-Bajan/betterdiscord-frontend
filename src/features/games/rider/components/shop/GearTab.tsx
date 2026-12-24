@@ -1,4 +1,6 @@
-import { WEAPONS, fmt } from '../../lib/shop';
+import { GEAR, GEAR_METAL, gearEffect, levelOf } from '../../lib/gear';
+import type { GearId, GearLevel } from '../../lib/gear';
+import { WEAPONS, fmt, horseById } from '../../lib/shop';
 import type { WeaponId } from '../../types';
 import type { TabProps } from '../RiderShop';
 
@@ -30,9 +32,67 @@ function WeaponIcon({ id }: { id: WeaponId }) {
   );
 }
 
+const GEAR_ICONS: Record<GearId, string> = {
+  patko: 'M20 54C6 32 16 10 32 10s26 22 12 44',
+  kantar: 'M18 10 46 8M20 10l4 40M46 8l2 40M24 32h24M24 50c8 6 18 5 24-2',
+  nyereg: 'M10 20c10 12 30 14 44-2-2 16-8 22-18 22v14M24 34l-4 8',
+  taska: 'M14 22h36v28H14ZM14 22c4 18 32 18 36 0M32 34v8M22 22c0-14 20-14 20 0',
+  pancel: 'M32 8 52 16c0 20-6 32-20 40C18 48 12 36 12 16ZM12 26h40M16 38h32',
+};
+
+function GearIcon({ id, level }: { id: GearId; level: GearLevel }) {
+  return (
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="h-16 w-16 shrink-0 rounded-xl bg-[#3c4a59]" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d={GEAR_ICONS[id]} stroke={level ? `#${GEAR_METAL[level].toString(16)}` : '#7d8b99'} strokeWidth="5" />
+    </svg>
+  );
+}
+
+function HorseGear({ state, game }: TabProps) {
+  const { id: horseId, name } = horseById(state.current);
+  return (
+    <>
+      <h3 className="text-xl font-extrabold">{name} felszerelése</h3>
+      <p className="mb-3 text-xs opacity-80">Minden lónak külön felszerelése van. Másikhoz előbb nyergeld fel a Lovak fülön.</p>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
+        {GEAR.map(({ id, name: item, text, prices }) => {
+          const level = levelOf(state.gear[horseId], id), price = prices[level];
+          return (
+            <div key={id} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-white/5 p-4">
+              <div className="flex items-center gap-3">
+                <GearIcon id={id} level={level} />
+                <div>
+                  <h4 className="text-lg font-bold">{item}</h4>
+                  <span className="text-sm font-bold text-[#ffd75e]">{level}. szint / {prices.length}</span>
+                </div>
+              </div>
+              <p className="text-xs opacity-80">{text}</p>
+              <ol className="flex-1 text-xs">
+                {([1, 2, 3] as const).map((n) => (
+                  <li key={n} className={n <= level ? 'font-bold text-[#7bd88f]' : 'opacity-80'}>{n}. szint: {gearEffect(id, n, horseId)}</li>
+                ))}
+              </ol>
+              <button
+                type="button"
+                className={`${price === undefined ? 'rider-ghost' : 'rider-btn'} py-2 text-sm disabled:cursor-default disabled:opacity-60`}
+                disabled={price === undefined || state.money < price}
+                aria-label={price === undefined ? undefined : `${item}, ${level + 1}. szint: ${fmt(price)}`}
+                onClick={() => game.buyGear(id)}
+              >
+                {price === undefined ? 'Legjobb szint' : fmt(price)}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export default function GearTab({ state, game }: TabProps) {
   return (
     <>
+      <HorseGear state={state} game={game} />
       <h3 className="mb-3 text-xl font-extrabold">Fegyverek</h3>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3">
         {WEAPONS.map((w, i) => {

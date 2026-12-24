@@ -13,7 +13,9 @@ import { createPlayer } from './player';
 import { CAR_HALF } from './cars';
 import type { Car } from './cars';
 import { NO_BOOST, mixBoosts } from './boost';
-import { HORSES, WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
+import { buyGear, canShoveCars, carPay, gearBoost } from './gear';
+import type { GearId } from './gear';
+import { WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
 import { createWeapons, inSplash } from './weapons';
 import type { HorseDef, Peds, Player, Target, WeaponDef } from '../types';
@@ -44,8 +46,6 @@ const loadQuality = (): RiderQuality => {
 
 const COMBO_SECONDS = 3;
 const FLOATER_SECONDS = 1.4;
-// This horse and every one after it in the list can shove parked cars.
-const CAR_TIER = HORSES.findIndex((h) => h.id === 'diosgyor');
 const HINT_SECONDS = 3;
 const HINT_EVERY = 10;
 const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
@@ -126,8 +126,7 @@ export class RiderGame {
       }));
       this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list));
       player.hold(this.#heldWeapon());
-      player.setHorse(horseById(this.#save.current));
-      this.#refreshBoost();
+      this.#horseChanged();
       player.update(0); // seats the camera, so the start screen shows the ride and not the inside of the saddle
       this.#applyQuality();
       this.#renderer.setAnimationLoop(this.#frame);
@@ -161,8 +160,14 @@ export class RiderGame {
 
   buy(horse: HorseDef): void {
     if (!this.#player || tryBuy(this.#save, horse) === 'poor') return;
-    this.#player.setHorse(horse);
-    this.#refreshBoost();
+    this.#horseChanged();
+    this.#saved({ hint: '' });
+  }
+
+  /** Buys the next level for the current horse. */
+  buyGear(id: GearId): void {
+    if (!this.#player || !buyGear(this.#save, this.#save.current, id)) return;
+    this.#horseChanged();
     this.#saved({ hint: '' });
   }
 
@@ -208,10 +213,17 @@ export class RiderGame {
     this.#set({ ...structuredClone(this.#save), ...patch });
   }
 
+  #horseChanged(): void {
+    const { current, gear } = this.#save;
+    this.#player?.setHorse(horseById(current), gear[current]);
+    this.#refreshBoost();
+  }
+
   /** Call when anything a bonus depends on changes. */
   #refreshBoost(): void {
     this.#boost = mixBoosts(
       // one source per line
+      gearBoost(this.#save.gear[this.#save.current]),
     );
     this.#player?.setBoost(this.#boost);
   }
@@ -367,17 +379,18 @@ export class RiderGame {
     ];
   }
 
-  /** Only horses from CAR_TIER up may shove cars, by riding or by weapon; the others get a hint. */
+  /** Only some horses may shove cars, by riding or by weapon; the others get a hint. */
   #knockCar(car: Car, vel: THREE.Vector3, pay: number): boolean {
-    if (HORSES.indexOf(horseById(this.#save.current)) < CAR_TIER) {
+    const { current, gear } = this.#save;
+    if (!canShoveCars(current, gear[current])) {
       if (this.#time - this.#carHintAt > HINT_EVERY) {
         this.#carHintAt = this.#time;
-        this.#hint(`Autót fellökni csak ${HORSES[CAR_TIER]!.name} vagy jobb ló tud!`);
+        this.#hint('Autót fellökni csak Diósgyőr vagy jobb ló tud, meg Tapolca páncélban!');
       }
       return false;
     }
     this.#world!.cars.knock(car, this.#player!.pos, vel);
-    this.#reward(pay, car.pos);
+    this.#reward(pay * carPay(gear[current]), car.pos);
     return true;
   }
 

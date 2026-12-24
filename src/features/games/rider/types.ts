@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Boost } from './lib/boost';
+import type { GearLevels } from './lib/gear';
 
 export interface Building { box: THREE.Box3 }
 export interface Segment { a: THREE.Vector3; b: THREE.Vector3 }
@@ -61,7 +62,7 @@ export interface Player {
   speed(): number;
   /** 0..1, what is left for flying. */
   stamina(): number;
-  setHorse(def: HorseDef): void;
+  setHorse(def: HorseDef, gear?: GearLevels): void;
   setBoost(boost: Boost): void;
   /** Takes a weapon in hand, or puts the current one away. */
   hold(weapon: WeaponDef | null): void;
