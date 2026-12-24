@@ -11,8 +11,8 @@ export const HORSES: readonly HorseDef[] = [
   { id: 'lillafured', name: 'Lillafüred', price: 35000, maxSpeed: 28, accel: 17, jump: 10, color: 0xe8e4dc, mane: 0xbdb6a8, scale: 1.05 },
   { id: 'bukk', name: 'Bükk', price: 80000, maxSpeed: 34, accel: 20, jump: 12, color: 0x7a3b1a, mane: 0x3a1a08, scale: 1.2 },
   { id: 'hamor', name: 'Hámor', price: 150000, maxSpeed: 38, accel: 23, jump: 13, color: 0x4a5a6b, mane: 0xd3dbe2, scale: 1.15 },
-  { id: 'szentlelek', name: 'Szentlélek', price: 300000, maxSpeed: 42, accel: 26, jump: 14, color: 0xc8811f, mane: 0xfff4d8, scale: 1.2 },
-  { id: 'garadna', name: 'Garadna', price: 600000, maxSpeed: 46, accel: 30, jump: 15, color: 0x0f3f44, mane: 0x2fd6bd, scale: 1.25 },
+  { id: 'szentlelek', name: 'Szentlélek', price: 300000, maxSpeed: 42, accel: 26, jump: 14, color: 0xc8811f, mane: 0xfff4d8, scale: 1.2, wings: { climb: 10, seconds: 5 } },
+  { id: 'garadna', name: 'Garadna', price: 600000, maxSpeed: 46, accel: 30, jump: 15, color: 0x0f3f44, mane: 0x2fd6bd, scale: 1.25, wings: { climb: 12, seconds: 8 } },
 ];
 export const horseById = (id: string): HorseDef => HORSES.find((h) => h.id === id) ?? DEFAULT_HORSE;
 

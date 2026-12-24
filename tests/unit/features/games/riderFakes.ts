@@ -26,7 +26,7 @@ export const pedsMock = { createPedestrians: () => ({ list: mocks.peds, update()
 export const playerMock = { createPlayer: async (_: unknown, camera: THREE.Camera) => { mocks.camera = camera; return mocks.player; } };
 
 export const fakePlayer = (own: Pick<Player, 'pos' | 'vel'> & Partial<Player>): Player => ({
-  up: own.pos.clone().set(0, 1, 0), speed: () => 0, setHorse() {}, setBoost() {}, hold() {}, attack: () => null, update() {}, dispose() {}, ...own,
+  up: own.pos.clone().set(0, 1, 0), speed: () => 0, stamina: () => 1, setHorse() {}, setBoost() {}, hold() {}, attack: () => null, update() {}, dispose() {}, ...own,
 });
 export const fakeWorld = (own: Pick<GameWorld, 'cars'> & Partial<GameWorld>): GameWorld =>
   ({ half: 0, buildings: [], scenery: [], update() {}, dispose() {}, ...own }) as GameWorld;

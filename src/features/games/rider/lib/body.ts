@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { World } from '../types';
+import type { HorseDef, World } from '../types';
 import { NO_BOOST, TOP_SPEED, type Boost } from './boost';
 
 const G = 22; // m/s², gravity while airborne
@@ -10,6 +10,10 @@ const GRAZE = 0.35; // cos of the approach angle below which the horse runs alon
 const REACH = 1.6; // × H: the nose, not the body centre, meets the wall
 const RISE = 0.6; // × H: steps up to this high are simply walked over
 const CLEAR = 0.8; // × H: closest the body centre gets to a wall it is not riding on
+const FLY_AFTER = 0.2; // s in the air before the wings take over, so a tap stays a jump
+const FLY_EASE = 4; // 1/s, how fast the flying velocity follows the rider
+const CEILING = 120; // m
+const REFILL_SECONDS = 4; // from no stamina to full, on any surface
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 
@@ -26,9 +30,11 @@ export interface BodyInput {
   turn: number;
   sprint: boolean;
   jump: boolean;
+  /** Beat the wings, if the horse has any. */
+  fly: boolean;
 }
 
-export interface BodyStats { maxSpeed: number; accel: number; jump: number }
+export type BodyStats = Pick<HorseDef, 'maxSpeed' | 'accel' | 'jump' | 'wings'>;
 
 export interface Body {
   /** Body centre, kept H above the face it rides on. */
@@ -36,11 +42,15 @@ export interface Body {
   vel: THREE.Vector3;
   up: THREE.Vector3;
   fwd: THREE.Vector3;
-  /** Signed speed along `fwd` while on a face. */
+  /** Signed speed along `fwd` while on a face, or the one flying aims for. */
   s: number;
   /** null while airborne. */
   surf: Face | null;
   H: number;
+  /** The wings are carrying it. */
+  flying: boolean;
+  /** 0..1, used up by flying. */
+  stamina: number;
   /** Position pops from face changes; the renderer eases them out. */
   jolt: THREE.Vector3;
   stats: BodyStats;
@@ -86,11 +96,12 @@ function insideGrown(box: THREE.Box3, p: THREE.Vector3, g: number) {
 export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
   const boxes = world.buildings.map((b) => b.box);
   let airHold = 0; // seconds of wall gravity left after a hop off a wall
+  let airTime = 0; // seconds since it left a surface
   const holdUp = new THREE.Vector3(0, 1, 0);
   const b: Body = {
     pos: new THREE.Vector3(), vel: new THREE.Vector3(),
     up: new THREE.Vector3(0, 1, 0), fwd: new THREE.Vector3(0, 0, 1),
-    s: 0, surf: GROUND, H: 1,
+    s: 0, surf: GROUND, H: 1, flying: false, stamina: 1,
     jolt: new THREE.Vector3(),
     stats: { maxSpeed: 14, accel: 8, jump: 6 },
     boost: NO_BOOST,
@@ -146,6 +157,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
     b.vel.copy(b.fwd).multiplyScalar(b.s).addScaledVector(b.up, upSpeed);
     holdUp.copy(b.up);
     airHold = hold;
+    airTime = 0;
     b.surf = null;
   }
 
@@ -311,14 +323,30 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
     }
   }
 
+  /** Speed `s` after `dt` of the rider's throttle. */
+  function pace(s: number, dt: number, inp: BodyInput) {
+    const accel = b.stats.accel * b.boost.accel;
+    const top = Math.min(TOP_SPEED, b.stats.maxSpeed * b.boost.speed * (inp.sprint ? 1.4 : 1));
+    if (inp.throttle > 0) return s > top ? Math.max(top, s - accel * dt) : Math.min(top, s + accel * dt * (s < 0 ? 3 : 1));
+    if (inp.throttle < 0) return s > 0 ? Math.max(0, s - 2.5 * accel * dt) : Math.max(-2.5, s - 0.5 * accel * dt);
+    return s - Math.sign(s) * Math.min(Math.abs(s), 0.4 * accel * dt);
+  }
+
+  /** Steers the velocity instead of gravity: up at `climb` m/s, forwards at the throttle's speed. */
+  function beat(dt: number, inp: BodyInput, { climb, seconds }: NonNullable<BodyStats['wings']>) {
+    b.stamina = Math.max(0, b.stamina - dt / seconds);
+    airHold = 0;
+    b.s = Math.max(0, pace(b.s, dt, inp));
+    _d.copy(b.fwd).multiplyScalar(b.s).setY(Math.min(climb, CEILING - b.pos.y));
+    b.vel.lerp(_d, 1 - Math.exp(-FLY_EASE * dt)).clampLength(0, TOP_SPEED);
+  }
+
   function step(dt: number, inp: BodyInput) {
-    const { boost } = b, accel = b.stats.accel * boost.accel, jump = b.stats.jump * boost.jump;
+    const { boost } = b, jump = b.stats.jump * boost.jump;
     if (inp.turn) b.fwd.applyAxisAngle(b.up, inp.turn);
     if (b.surf) {
-      const top = Math.min(TOP_SPEED, b.stats.maxSpeed * boost.speed * (inp.sprint ? 1.4 : 1));
-      if (inp.throttle > 0) b.s = b.s > top ? Math.max(top, b.s - accel * dt) : Math.min(top, b.s + accel * dt * (b.s < 0 ? 3 : 1));
-      else if (inp.throttle < 0) b.s = b.s > 0 ? Math.max(0, b.s - 2.5 * accel * dt) : Math.max(-2.5, b.s - 0.5 * accel * dt);
-      else b.s -= Math.sign(b.s) * Math.min(Math.abs(b.s), 0.4 * accel * dt);
+      b.stamina = Math.min(1, b.stamina + dt / REFILL_SECONDS);
+      b.s = pace(b.s, dt, inp);
       if (inp.jump) leave(jump, b.up.y > 0.9 ? 0 : (2 * jump) / G + 0.1); // a hop off a wall lands back on it
       else if (b.up.y < 0.5 && Math.abs(b.s) < GRIP_MIN / boost.grip) leave(1, 0);
       else {
@@ -327,18 +355,23 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
         if (b.surf) b.vel.copy(b.fwd).multiplyScalar(b.s);
       }
     }
+    const { wings } = b.stats;
+    b.flying = !b.surf && !!wings && inp.fly && b.stamina > 0 && airTime >= FLY_AFTER;
     if (!b.surf) {
+      airTime += dt;
       airHold -= dt;
+      if (b.flying && wings) beat(dt, inp, wings);
       const wallGravity = airHold > 0;
-      b.vel.addScaledVector(wallGravity ? holdUp : Y, -G * dt);
+      if (!b.flying) b.vel.addScaledVector(wallGravity ? holdUp : Y, -G * dt);
       const n = Math.min(60, Math.max(1, Math.ceil((b.vel.length() * dt) / STEP)));
       for (let i = 0; i < n && !b.surf; i++) air(dt / n);
       if (!b.surf && !wallGravity) tilt(_n.copy(b.up).lerp(Y, 1 - Math.exp(-6 * dt)).normalize());
     }
+    if (b.surf) b.flying = false; // landed in this step
     border(dt);
   }
 
-  /** Keeps the horse inside the map; on the ground it veers off along the border instead of running on the spot. */
+  /** Keeps the horse inside the map; on the ground and in flight it veers off along the border instead of running on the spot. */
   function border(dt: number) {
     const lim = world.half - 1;
     let turned = false;
@@ -347,12 +380,12 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
       if (Math.abs(b.pos[k]) <= lim) continue;
       b.pos[k] = side * lim;
       if (b.vel[k] * side > 0) b.vel[k] = 0;
-      if (turned || !b.surf || b.surf.box || b.fwd[k] * side * b.s <= 0) continue;
+      if (turned || (!b.flying && (!b.surf || b.surf.box)) || b.fwd[k] * side * b.s <= 0) continue;
       const travel = _d.copy(b.fwd).multiplyScalar(Math.sign(b.s));
       const cornered = Math.abs(b.pos[o]) > lim - 3 || Math.abs(travel[o]) < 0.05;
       const goal = _c.set(0, 0, 0);
       goal[o] = cornered ? -Math.sign(b.pos[o]) || 1 : Math.sign(travel[o]);
-      b.fwd.applyAxisAngle(Y, (Math.sign(travel.cross(goal).y) || 1) * 4 * dt);
+      b.fwd.applyAxisAngle(b.up, (Math.sign(travel.cross(goal).y) || 1) * 4 * dt);
       turned = true;
     }
   }

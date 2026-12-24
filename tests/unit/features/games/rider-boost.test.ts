@@ -12,7 +12,7 @@ const body = (boost: Partial<Boost> = {}, stats = HORSES[0]!) => {
   return b;
 };
 const step = (b: Body, secs: number, inp = {}) => {
-  for (let t = 0; t < secs; t += DT) b.step(DT, { throttle: 1, turn: 0, sprint: false, jump: false, ...inp });
+  for (let t = 0; t < secs; t += DT) b.step(DT, { throttle: 1, turn: 0, sprint: false, jump: false, fly: false, ...inp });
   return b;
 };
 
@@ -49,7 +49,7 @@ describe('rider boosts', () => {
       b.pos.set(5, 10, 0);
       b.surf = { box: null, a: 0, s: 1 };
       b.s = 1.5;
-      b.step(1e-3, { throttle: 0, turn: 0, sprint: false, jump: false });
+      b.step(1e-3, { throttle: 0, turn: 0, sprint: false, jump: false, fly: false });
       return b.surf !== null;
     };
     expect(onWall(1)).toBe(false);

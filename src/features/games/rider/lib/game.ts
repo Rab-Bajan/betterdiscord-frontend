@@ -15,7 +15,7 @@ import type { Car } from './cars';
 import { NO_BOOST, mixBoosts } from './boost';
 import { HORSES, WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
-import { createWeapons } from './weapons';
+import { createWeapons, inSplash } from './weapons';
 import type { HorseDef, Peds, Player, Target, WeaponDef } from '../types';
 
 export type RiderQuality = 'low' | 'high';
@@ -25,6 +25,8 @@ export interface RiderState extends RiderSave {
   phase: RiderPhase;
   error: string;
   kmh: number;
+  /** 0..1 in steps of 0.02, for flying. */
+  stamina: number;
   /** Multiplier of the running combo, 0 when none. */
   combo: number;
   /** Grows with every hit, to restart HUD animations. */
@@ -34,7 +36,7 @@ export interface RiderState extends RiderSave {
   quality: RiderQuality;
 }
 
-export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, combo: 0, hits: 0, hint: '', quality: 'high' });
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, combo: 0, hits: 0, hint: '', quality: 'high' });
 
 const loadQuality = (): RiderQuality => {
   try { return localStorage.getItem(RIDER_QUALITY_KEY) === 'low' ? 'low' : 'high'; } catch { return 'high'; }
@@ -64,6 +66,7 @@ export class RiderGame {
   #world: ReturnType<typeof createWorld> | null = null;
   #peds: Peds | null = null;
   #planes: Planes | null = null;
+  #planeTargets: Target[] = [];
   #player: Player | null = null;
   #weapons: ReturnType<typeof createWeapons> | null = null;
   #save = loadSave();
@@ -115,7 +118,13 @@ export class RiderGame {
       this.#player = player;
       const solids = [...this.#world.buildings, ...this.#world.scenery];
       this.#planes = createPlanes(this.#scene, solids, this.#world.half);
-      this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list, this.#planes));
+      this.#planeTargets = this.#planes.list.map((plane): Target => ({
+        pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
+        get rot() { return plane.rot; },
+        get live() { return plane.state === 'flying'; },
+        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos); },
+      }));
+      this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list));
       player.hold(this.#heldWeapon());
       player.setHorse(horseById(this.#save.current));
       this.#refreshBoost();
@@ -332,7 +341,8 @@ export class RiderGame {
       if (this.#state.hint && this.#time - this.#hintAt > HINT_SECONDS) this.#set({ hint: '' });
       const kmh = Math.round(player.speed() * 3.6);
       const combo = this.#time - this.#lastHit > COMBO_SECONDS * this.#boost.combo ? 0 : this.#state.combo;
-      if (kmh !== this.#state.kmh || combo !== this.#state.combo) this.#set({ kmh, combo });
+      const stamina = Math.round(player.stamina() * 50) / 50;
+      if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina) this.#set({ kmh, combo, stamina });
     }
     this.#updateFloaters(dt);
     if (this.#composer) this.#composer.render(dt);
@@ -340,7 +350,7 @@ export class RiderGame {
   };
 
   /** Everything weapons can hit. A new kind of target only has to be added here. */
-  #targets(peds: Peds, cars: readonly Car[], planes: Planes): Target[] {
+  #targets(peds: Peds, cars: readonly Car[]): Target[] {
     return [
       ...peds.list.map((ped): Target => ({
         pos: ped.pos, half: PED_HALF, rot: 0,
@@ -353,12 +363,7 @@ export class RiderGame {
         get live() { return car.parked; },
         hit: (push, pay) => { this.#knockCar(car, push, pay + CAR_BONUS); },
       })),
-      ...planes.list.map((plane): Target => ({
-        pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
-        get rot() { return plane.rot; },
-        get live() { return plane.state === 'flying'; },
-        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos); },
-      })),
+      ...this.#planeTargets,
     ];
   }
 
@@ -390,6 +395,7 @@ export class RiderGame {
       ped.knock(player.vel.clone());
       this.#reward(50 + speed * 12, ped.pos);
     }
+    for (const plane of inSplash(this.#planeTargets, [], player.pos, reach)) plane.hit(player.vel, 50 + speed * 12); // rammed
     const cars = this.#world?.cars;
     if (!cars) return;
     // the nose, not the body centre, meets the car

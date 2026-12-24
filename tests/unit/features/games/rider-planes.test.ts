@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RiderGame } from '../../../../src/features/games/rider/lib/game';
 import { PLANE_HALF, createPlanes, planeRoutes } from '../../../../src/features/games/rider/lib/planes';
+import { fakePlayer, fakeWorld, mocks, stubBrowser } from './riderFakes';
+
+vi.mock('three', async (importOriginal) => (await import('./riderFakes')).threeMock(await importOriginal()));
+vi.mock('../../../../src/features/games/rider/lib/world', async () => (await import('./riderFakes')).worldMock);
+vi.mock('../../../../src/features/games/rider/lib/peds', async () => (await import('./riderFakes')).pedsMock);
+vi.mock('../../../../src/features/games/rider/lib/player', async () => (await import('./riderFakes')).playerMock);
 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const block = (x0: number, z0: number, x1: number, z1: number, h: number) => ({ box: new THREE.Box3(at(x0, 0, z0), at(x1, h, z1)) });
@@ -10,7 +17,7 @@ const run = (planes: ReturnType<typeof createPlanes>, seconds: number, each = ()
 };
 
 describe('rider planes', () => {
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
   it('plans circles inside the map at different heights, more of them on a bigger map', () => {
     const routes = planeRoutes(300, []);
@@ -86,6 +93,23 @@ describe('rider planes', () => {
     };
     expect(smoke(false)).toBeGreaterThan(0);
     expect(smoke(true)).toBeGreaterThan(1.5 * smoke(false));
+  });
+
+  it('pays once for a rammed plane, and nothing for one already falling', async () => {
+    const browser = stubBrowser(RiderGame), { r, y } = planeRoutes(300, [])[0]!;
+    const pos = at(r, y + 9, 0), vel = at(0, 0, 20);
+    mocks.world = fakeWorld({ half: 300, cars: { list: [], touching: () => [], update() {} } as never });
+    mocks.player = fakePlayer({ pos, vel, speed: () => 20 });
+    const game = await browser.load({});
+    game.play();
+    mocks.frame();
+    expect(game.getSnapshot().money).toBe(0); // passes above it
+    pos.y = y + 5;
+    mocks.frame();
+    expect(game.getSnapshot()).toMatchObject({ money: 4700 + 50 + 20 * 12, combo: 1 });
+    for (let i = 0; i < 5; i++) mocks.frame();
+    expect(game.getSnapshot()).toMatchObject({ money: 4990, combo: 1 });
+    game.destroy();
   });
 
   it('frees everything it added', () => {

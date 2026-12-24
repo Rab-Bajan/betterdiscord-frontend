@@ -26,6 +26,8 @@ export interface Peds { list: Ped[]; update(dt: number): void; dispose(): void }
 export interface HorseDef {
   id: string; name: string; price: number; maxSpeed: number; accel: number;
   jump: number; color: number; mane: number; scale: number;
+  /** Can fly: metres climbed per second, and how many seconds on full stamina. */
+  wings?: { climb: number; seconds: number };
 }
 
 export type WeaponId = 'kopja' | 'ij' | 'tuzijatek';
@@ -57,6 +59,8 @@ export interface Player {
   vel: THREE.Vector3;
   up: THREE.Vector3;
   speed(): number;
+  /** 0..1, what is left for flying. */
+  stamina(): number;
   setHorse(def: HorseDef): void;
   setBoost(boost: Boost): void;
   /** Takes a weapon in hand, or puts the current one away. */

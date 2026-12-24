@@ -14,9 +14,9 @@ const ride = (buildings: ReturnType<typeof box>[], half = 200) => {
   return b;
 };
 /** Steps until `until` holds (true) or `secs` run out (false). */
-const run = (b: Body, secs: number, inp: { throttle?: number; turn?: number; sprint?: boolean; jump?: boolean } = {}, until?: () => boolean) => {
+const run = (b: Body, secs: number, inp: { throttle?: number; turn?: number; sprint?: boolean; jump?: boolean; fly?: boolean } = {}, until?: () => boolean) => {
   for (let t = 0; t < secs; t += DT) {
-    b.step(DT, { throttle: inp.throttle ?? 1, turn: (inp.turn ?? 0) * DT, sprint: inp.sprint ?? false, jump: inp.jump ?? false });
+    b.step(DT, { throttle: inp.throttle ?? 1, turn: (inp.turn ?? 0) * DT, sprint: inp.sprint ?? false, jump: inp.jump ?? false, fly: inp.fly ?? false });
     if (until?.()) return true;
   }
   return false;
@@ -101,7 +101,7 @@ describe('rider body', () => {
     expect(b.pos.y).toBeCloseTo(1.2);
   });
 
-  it('never gets inside a building, underground or off the map on random rides', () => {
+  it.each([false, true])('never gets inside a building, underground or off the map on random rides (flying: %s)', (flies) => {
     let seed = 11;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let n = 0; n < 40; n++) {
@@ -114,16 +114,133 @@ describe('rider body', () => {
       b.stats = HORSES.at(-1)!; // the fastest horse
       b.resize(HORSES.at(-1)!.scale);
       b.pos.set(0, b.H, 40);
-      let turn = 0;
+      let turn = 0, fly = false, flown = 0;
       for (let i = 0; i < 1500; i++) {
+        if (flies && i % 25 === 0) fly = rnd() < 0.6;
         if (i % 40 === 0) turn = rnd() < 0.5 ? 0 : (rnd() - 0.5) * 4;
-        b.step(rnd() < 0.1 ? 0.05 : DT, { throttle: 1, turn: turn * DT, sprint: rnd() < 0.4, jump: rnd() < 0.01 });
+        b.step(rnd() < 0.1 ? 0.05 : DT, { throttle: 1, turn: turn * DT, sprint: rnd() < 0.4, jump: rnd() < (flies ? 0.05 : 0.01), fly });
+        flown += Number(b.flying);
         const gap = Math.min(...city.map((c) => c.box.distanceToPoint(b.pos)));
         const ok = gap > 0.3 && b.pos.y > 0.7 && Math.max(Math.abs(b.pos.x), Math.abs(b.pos.z)) <= 60
           && Math.abs(b.fwd.length() - 1) < 1e-3 && Math.abs(b.fwd.dot(b.up)) < 1e-3;
         if (!ok) expect.fail(`ride ${n}, step ${i}: gap ${gap}, pos ${b.pos.toArray().join()}`);
       }
+      if (flies) expect(flown).toBeGreaterThan(100);
     }
+  });
+});
+
+describe('rider flying', () => {
+  const garadna = HORSES.at(-1)!, { climb, seconds } = garadna.wings!;
+  const winged = (buildings: ReturnType<typeof box>[] = [], half = 5000) => {
+    const b = ride(buildings, half);
+    b.stats = garadna;
+    return b;
+  };
+  const takeOff = (b: Body, throttle = 0) => run(b, DT, { throttle, jump: true, fly: true });
+
+  it('climbs at its own rate up to the ceiling and no higher', () => {
+    const b = winged();
+    takeOff(b);
+    run(b, 2, { throttle: 0, fly: true });
+    expect(b.vel.y).toBeCloseTo(climb, 1);
+    b.pos.y = 110;
+    b.stamina = 1;
+    run(b, 5, { throttle: 0, fly: true }, () => { expect(b.pos.y).toBeLessThanOrEqual(120); return false; });
+    expect(b.pos.y).toBeGreaterThan(119);
+  });
+
+  it('uses up the stamina, then falls, and refills it on the ground in 4 s', () => {
+    const b = winged();
+    takeOff(b);
+    expect(run(b, seconds + 1, { throttle: 0, fly: true }, () => b.stamina === 0)).toBe(true);
+    const top = b.pos.y;
+    expect(top).toBeGreaterThan(80);
+    run(b, 2, { throttle: 0, fly: true });
+    expect(b.flying).toBe(false);
+    expect(b.pos.y).toBeLessThan(top);
+    expect(b.stamina).toBe(0);
+    expect(run(b, 10, { throttle: 0, fly: true }, () => b.surf !== null)).toBe(true);
+    run(b, 2, { throttle: 0 });
+    expect(b.stamina).toBeCloseTo(0.5, 1);
+    run(b, 2.1, { throttle: 0 });
+    expect(b.stamina).toBe(1);
+  });
+
+  it('refills on a wall too', () => {
+    const b = winged([box(-20, 20, 40, 15, 200)]);
+    run(b, 3, {}, () => up(b) === '0,0,-1');
+    b.stamina = 0;
+    run(b, 1);
+    expect(up(b)).toBe('0,0,-1');
+    expect(b.stamina).toBeCloseTo(0.25, 1);
+  });
+
+  it('still only jumps on a tap, and a horse without wings on any press', () => {
+    const jumped = (stats: Body['stats'], held: number) => {
+      const b = winged();
+      b.stats = stats;
+      run(b, DT, { jump: true, fly: true });
+      const path = [];
+      for (let t = 0; t < 1.5; t += DT) { run(b, DT, { fly: t < held }); path.push(...b.pos.toArray()); }
+      return path;
+    };
+    const plain = { ...garadna, wings: undefined };
+    expect(jumped(garadna, 0.15)).toEqual(jumped(plain, 0));
+    expect(jumped(plain, 9)).toEqual(jumped(plain, 0));
+    expect(jumped(garadna, 9)).not.toEqual(jumped(plain, 0));
+  });
+
+  it('hops off a wall and back on a tap, like before', () => {
+    const b = winged([box(-20, 20, 40, 15, 200)]);
+    run(b, 3, {}, () => up(b) === '0,0,-1');
+    run(b, DT, { jump: true, fly: true });
+    run(b, 0.1, { fly: true });
+    expect(b.surf).toBeNull();
+    expect(run(b, 2, {}, () => up(b) === '0,0,-1' && b.surf !== null)).toBe(true);
+  });
+
+  it('flies where it is steered, at the speed of the throttle and never above the cap', () => {
+    const b = winged();
+    b.boost = { ...b.boost, speed: 2 };
+    run(b, 5, { sprint: true });
+    takeOff(b, 1);
+    run(b, 2, { sprint: true, fly: true, turn: 0.8 }, () => { if (b.flying) expect(b.vel.length()).toBeLessThanOrEqual(75.001); return false; });
+    run(b, 1, { sprint: true, fly: true });
+    expect(b.vel.length()).toBeGreaterThan(74);
+    expect(b.vel.clone().setY(0).normalize().dot(b.fwd)).toBeGreaterThan(0.99);
+    b.s = 0;
+    b.stamina = 1;
+    b.boost = { ...b.boost, speed: 1 };
+    run(b, 4, { fly: true }); // picks up speed in the air as well
+    expect(Math.hypot(b.vel.x, b.vel.z)).toBeCloseTo(garadna.maxSpeed, 0);
+  });
+
+  it('ends a flight into a wall in a climb, and over the edge on the roof', () => {
+    const b = winged([box(-60, 60, 120, 60, 60)]);
+    takeOff(b, 1);
+    expect(run(b, 5, { fly: true }, () => up(b) === '0,0,-1')).toBe(true);
+    expect(b.flying).toBe(false);
+    expect(run(b, 5, { fly: true }, () => up(b) === '0,1,0' && b.surf?.box !== null)).toBe(true);
+    expect(b.pos.y).toBeCloseTo(61);
+  });
+
+  it('lands on a roof from above', () => {
+    const b = winged([box(-60, 40, 120, 300, 30)]);
+    takeOff(b);
+    run(b, 4, { throttle: 0, fly: true });
+    run(b, 2, { fly: true }, () => b.pos.z > 60);
+    expect(run(b, 5, { throttle: 0 }, () => b.surf !== null)).toBe(true);
+    expect(b.pos.y).toBeCloseTo(31);
+  });
+
+  it('turns away from the border', () => {
+    const b = winged([], 60);
+    takeOff(b, 1);
+    run(b, 4, { fly: true });
+    const from = b.pos.clone();
+    run(b, 0.5, { fly: true });
+    expect(Math.hypot(b.pos.x - from.x, b.pos.z - from.z)).toBeGreaterThan(5);
   });
 });
 

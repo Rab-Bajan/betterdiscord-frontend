@@ -5,6 +5,7 @@ import { createBody } from './body';
 import type { Boost } from './boost';
 import { createHeld, onTop } from './held';
 import { createHorse, grain, limb } from './horse';
+import { createWings } from './wings';
 
 const { clamp } = THREE.MathUtils;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -113,6 +114,7 @@ function buildArms() {
 
 export async function createPlayer(scene: THREE.Scene, camera: THREE.PerspectiveCamera, world: World, dom: HTMLElement): Promise<Player> {
   const horse = await createHorse();
+  const wings = createWings(horse.root);
   const body = createBody(world);
   const rig = new THREE.Group();
   rig.add(horse.root);
@@ -124,6 +126,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     horse.root.scale.setScalar(0.01 * def.scale);
     horse.root.position.y = -def.scale;
     horse.setColors(def);
+    wings.setHorse(def);
   }
   function setBoost(boost: Boost) {
     body.boost = boost;
@@ -163,7 +166,8 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (jump) state.jumpAt = -Infinity;
     state.yaw = 0;
     if (state.pitch > state.maxPitch) state.pitch = Math.max(state.maxPitch, state.pitch - 3 * dt);
-    body.step(dt, { throttle, turn, sprint, jump });
+    body.step(dt, { throttle, turn, sprint, jump, fly: down('Space') });
+    wings.update(dt, body.surf === null, body.flying);
     const v = speed(), sc = body.H;
     const ph = horse.animate(dt, Math.min(v, EASE_SPEED), body.surf !== null), k = clamp(v / 8, 0, 1);
 
@@ -232,5 +236,5 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (ownsCamera) camera.removeFromParent();
   }
 
-  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, setBoost, hold, attack, update, dispose };
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, stamina: () => body.stamina, setHorse, setBoost, hold, attack, update, dispose };
 }
