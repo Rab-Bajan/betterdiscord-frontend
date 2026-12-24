@@ -1,5 +1,5 @@
 import type { RiderState } from '../lib/game';
-import { fmt, horseById } from '../lib/shop';
+import { WEAPONS, fmt, horseById } from '../lib/shop';
 
 export default function RiderHud({ state, onShop }: { state: RiderState; onShop: () => void }) {
   return (
@@ -18,6 +18,22 @@ export default function RiderHud({ state, onShop }: { state: RiderState; onShop:
         <span className="mb-2 block text-xl font-semibold">{horseById(state.current).name}</span>
         <button type="button" className="rider-btn px-3 py-1.5 text-xs" onClick={onShop}>Istálló (E)</button>
       </div>
+      {state.weapon && state.phase === 'playing' && (
+        <svg viewBox="0 0 32 32" aria-hidden="true" className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2">
+          {[['#000', 4], ['#fff', 2]].map(([stroke, width]) => (
+            <path key={stroke} d="M16 3v7M16 22v7M3 16h7M22 16h7M16 16h.01" stroke={stroke as string} strokeOpacity={stroke === '#000' ? 0.45 : 1} strokeWidth={width} strokeLinecap="round" />
+          ))}
+        </svg>
+      )}
+      {state.weapons.length > 0 && (
+        <div className="rider-panel absolute bottom-4 left-4 flex max-w-[calc(100%-12.5rem)] flex-wrap gap-1.5 p-2 text-sm font-semibold">
+          {WEAPONS.map((w, i) => state.weapons.includes(w.id) && (
+            <span key={w.id} className={`whitespace-nowrap rounded-lg px-2.5 py-1 ${state.weapon === w.id ? 'bg-[#ffd75e] text-[#1b1405]' : 'bg-white/10'}`}>
+              <span className="mr-1 opacity-70">{i + 1}</span>{w.name}
+            </span>
+          ))}
+        </div>
+      )}
       <div role="status" className="absolute inset-x-4 bottom-24 flex justify-center">
         {state.hint && <span className="rider-panel px-4 py-2 text-center text-sm font-semibold">{state.hint}</span>}
       </div>

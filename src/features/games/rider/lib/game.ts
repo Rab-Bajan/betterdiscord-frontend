@@ -8,8 +8,11 @@ import { RIDER_QUALITY_KEY } from '../../../../config/storageKeys';
 import { createWorld } from './world';
 import { createPedestrians } from './peds';
 import { createPlayer } from './player';
-import { HORSES, fmt, horseById, loadSave, tryBuy, writeSave } from './shop';
-import type { HorseDef, Peds, Player } from '../types';
+import { CAR_HALF } from './cars';
+import type { Car } from './cars';
+import { HORSES, WEAPONS, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
+import { createWeapons } from './weapons';
+import type { HorseDef, Peds, Player, Target, WeaponDef, WeaponId } from '../types';
 
 export type RiderQuality = 'low' | 'high';
 export type RiderPhase = 'loading' | 'error' | 'ready' | 'playing' | 'paused' | 'shop';
@@ -20,6 +23,9 @@ export interface RiderState {
   money: number;
   owned: readonly string[];
   current: string;
+  weapons: readonly WeaponId[];
+  /** The one in hand. */
+  weapon: WeaponId | null;
   kmh: number;
   /** Multiplier of the running combo, 0 when none. */
   combo: number;
@@ -40,6 +46,8 @@ const FLOATER_SECONDS = 1.4;
 const CAR_TIER = HORSES.findIndex((h) => h.id === 'diosgyor');
 const HINT_SECONDS = 3;
 const HINT_EVERY = 10;
+const PED_HALF = new THREE.Vector3(0.35, 0.92, 0.35);
+const CAR_BONUS = 450; // what a car pays over a pedestrian
 
 export class RiderGame {
   #host: HTMLElement;
@@ -54,6 +62,7 @@ export class RiderGame {
   #world: ReturnType<typeof createWorld> | null = null;
   #peds: Peds | null = null;
   #player: Player | null = null;
+  #weapons: ReturnType<typeof createWeapons> | null = null;
   #save = loadSave();
   #listeners = new Set<() => void>();
   #floaters: { el: HTMLElement; at: THREE.Vector3; lift: number; t: number }[] = [];
@@ -61,6 +70,7 @@ export class RiderGame {
   #time = 0;
   #lastHit = -Infinity;
   #hintAt = -Infinity;
+  #carHintAt = -Infinity;
   #locked = false;
   #destroyed = false;
   #state: RiderState;
@@ -71,7 +81,7 @@ export class RiderGame {
     this.#floaterLayer = floaterLayer;
     this.#state = {
       phase: 'loading', error: '', money: this.#save.money, owned: [...this.#save.owned],
-      current: this.#save.current, kmh: 0, combo: 0, hits: 0, hint: '', quality: loadQuality(),
+      current: this.#save.current, weapons: [...this.#save.weapons], weapon: this.#save.weapon, kmh: 0, combo: 0, hits: 0, hint: '', quality: loadQuality(),
     };
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -102,6 +112,8 @@ export class RiderGame {
       const player = await createPlayer(this.#scene, this.#camera, this.#world, this.#renderer.domElement);
       if (this.#destroyed) { player.dispose(); return; }
       this.#player = player;
+      this.#weapons = createWeapons(this.#scene, [...this.#world.buildings, ...this.#world.scenery], this.#targets(this.#peds, this.#world.cars.list));
+      player.hold(this.#heldWeapon());
       player.setHorse(horseById(this.#save.current));
       player.update(0); // seats the camera, so the start screen shows the ride and not the inside of the saddle
       this.#applyQuality();
@@ -140,6 +152,10 @@ export class RiderGame {
     this.#set({ money: this.#save.money, owned: [...this.#save.owned], current: this.#save.current, hint: '' });
   }
 
+  buyWeapon(weapon: WeaponDef): void {
+    if (tryBuyWeapon(this.#save, weapon) !== 'poor') this.#weaponChanged();
+  }
+
   setQuality(quality: RiderQuality): void {
     try { localStorage.setItem(RIDER_QUALITY_KEY, quality); } catch { /* storage full or disabled */ }
     this.#set({ quality });
@@ -154,6 +170,7 @@ export class RiderGame {
     document.removeEventListener('pointerlockchange', this.#onLockChange);
     document.removeEventListener('visibilitychange', this.#onVisibility);
     this.#unlock();
+    this.#weapons?.dispose();
     this.#player?.dispose();
     this.#peds?.dispose();
     this.#world?.dispose();
@@ -183,6 +200,8 @@ export class RiderGame {
     if (e.code === 'KeyE') {
       if (phase === 'shop') this.closeShop();
       else this.openShop();
+    } else if (phase === 'playing' && /^Digit[1-3]$/.test(e.code)) {
+      this.#switchWeapon(WEAPONS[Number(e.code.slice(5)) - 1]!);
     } else if (e.code === 'Escape' && phase === 'shop') {
       this.#set({ phase: 'paused' });
     } else if (e.code === 'Escape' && phase === 'playing') {
@@ -202,8 +221,34 @@ export class RiderGame {
     this.#unlock();
   };
 
+  #heldWeapon(): WeaponDef | null {
+    return WEAPONS.find((w) => w.id === this.#save.weapon) ?? null;
+  }
+
+  #weaponChanged(): void {
+    this.#player?.hold(this.#heldWeapon());
+    this.#set({ money: this.#save.money, weapons: [...this.#save.weapons], weapon: this.#save.weapon, hint: '' });
+  }
+
+  /** Takes an owned weapon in hand; the one already in hand is put away. */
+  #switchWeapon({ id, name }: WeaponDef): void {
+    if (!this.#save.weapons.includes(id)) {
+      this.#hint(`${name}: előbb vedd meg az istállóban (E)!`);
+      return;
+    }
+    this.#save.weapon = this.#save.weapon === id ? null : id;
+    writeSave(this.#save);
+    this.#weaponChanged();
+  }
+
+  #hint(hint: string): void {
+    this.#hintAt = this.#time;
+    this.#set({ hint });
+  }
+
   #applyQuality(): void {
     const high = this.#state.quality === 'high';
+    this.#weapons?.setDetail(high);
     const shadowSize = high ? 4096 : 1024;
     this.#scene.traverse((o) => {
       // Trees, cars, street furniture and people are half of all triangles and draw calls again in the shadow pass.
@@ -260,6 +305,9 @@ export class RiderGame {
       player.update(dt);
       this.#world?.cars.update(dt, player.pos);
       this.#hitTest(player, peds);
+      const muzzle = player.attack();
+      if (muzzle && this.#save.weapon) this.#weapons?.fire(this.#save.weapon, this.#camera, muzzle, player.vel);
+      this.#weapons?.update(dt, this.#camera, player.vel);
       if (this.#state.hint && this.#time - this.#hintAt > HINT_SECONDS) this.#set({ hint: '' });
       const kmh = Math.round(player.speed() * 3.6);
       const combo = this.#time - this.#lastHit > COMBO_SECONDS ? 0 : this.#state.combo;
@@ -269,6 +317,37 @@ export class RiderGame {
     if (this.#composer) this.#composer.render(dt);
     else this.#renderer.render(this.#scene, this.#camera);
   };
+
+  /** Everything weapons can hit. A new kind of target only has to be added here. */
+  #targets(peds: Peds, cars: readonly Car[]): Target[] {
+    return [
+      ...peds.list.map((ped): Target => ({
+        pos: ped.pos, half: PED_HALF, rot: 0,
+        get live() { return ped.alive; },
+        hit: (push, pay) => { ped.knock(push); this.#reward(pay, ped.pos); },
+      })),
+      ...cars.map((car): Target => ({
+        pos: car.pos, half: CAR_HALF,
+        get rot() { return car.rot; },
+        get live() { return car.parked; },
+        hit: (push, pay) => { this.#knockCar(car, push, pay + CAR_BONUS); },
+      })),
+    ];
+  }
+
+  /** Only horses from CAR_TIER up may shove cars, by riding or by weapon; the others get a hint. */
+  #knockCar(car: Car, vel: THREE.Vector3, pay: number): boolean {
+    if (HORSES.indexOf(horseById(this.#save.current)) < CAR_TIER) {
+      if (this.#time - this.#carHintAt > HINT_EVERY) {
+        this.#carHintAt = this.#time;
+        this.#hint(`Autót fellökni csak ${HORSES[CAR_TIER]!.name} vagy jobb ló tud!`);
+      }
+      return false;
+    }
+    this.#world!.cars.knock(car, this.#player!.pos, vel);
+    this.#reward(pay, car.pos);
+    return true;
+  }
 
   #hitTest(player: Player, peds: Peds): void {
     const speed = player.speed();
@@ -288,15 +367,7 @@ export class RiderGame {
     if (!cars) return;
     // the nose, not the body centre, meets the car
     for (const car of cars.touching(player.pos, horse.scale, 1.6 * horse.scale)) {
-      if (HORSES.indexOf(horse) < CAR_TIER) {
-        if (this.#time - this.#hintAt > HINT_EVERY) {
-          this.#hintAt = this.#time;
-          this.#set({ hint: `Autót fellökni csak ${HORSES[CAR_TIER]!.name} vagy jobb ló tud!` });
-        }
-        return;
-      }
-      cars.knock(car, player.pos, player.vel);
-      this.#reward(500 + speed * 12, car.pos);
+      if (!this.#knockCar(car, player.vel, 50 + CAR_BONUS + speed * 12)) return;
     }
   }
 

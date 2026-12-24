@@ -79,8 +79,8 @@ describe('rider parked cars', () => {
 
     const cars = fleet([{ x: 0, z: 0, rot: 0 }, { x: 0, z: 20, rot: 0 }]);
     const pos = at(0, 1.1, 0), vel = at(10, 0, 0);
-    mocks.world = { cars, update() {}, dispose() {} };
-    mocks.player = { pos, vel, speed: () => 10, setHorse() {}, update() {}, dispose() {} };
+    mocks.world = { cars, buildings: [], scenery: [], update() {}, dispose() {} };
+    mocks.player = { pos, vel, speed: () => 10, setHorse() {}, hold() {}, attack: () => null, update() {}, dispose() {} };
     const ride = async () => {
       const game = new RiderGame({ appendChild() {}, clientWidth: 0, clientHeight: 0 } as unknown as HTMLElement,
         { appendChild() {}, replaceChildren() {} } as unknown as HTMLElement);

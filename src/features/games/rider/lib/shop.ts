@@ -1,6 +1,6 @@
 // Horse catalogue and save game.
 import { RIDER_SAVE_KEY } from '../../../../config/storageKeys';
-import type { HorseDef } from '../types';
+import type { HorseDef, WeaponDef, WeaponId } from '../types';
 
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 export const HORSES: readonly HorseDef[] = [
@@ -16,6 +16,13 @@ export const HORSES: readonly HorseDef[] = [
 ];
 export const horseById = (id: string): HorseDef => HORSES.find((h) => h.id === id) ?? DEFAULT_HORSE;
 
+/** In the order of the keys 1-3. */
+export const WEAPONS: readonly WeaponDef[] = [
+  { id: 'kopja', name: 'Kopja', price: 5000, text: 'Közelre, vágta közben döfj vele.', cooldown: 0.7, ranged: false },
+  { id: 'ij', name: 'Íj', price: 40000, text: 'Messzire lő, a nyíl kicsit esik. Távolabbi találat többet ér.', cooldown: 0.9, ranged: true },
+  { id: 'tuzijatek', name: 'Tűzijáték-vető', price: 200000, text: 'Nagyon messzire lő, és mindenkit eltalál a robbanás körül.', cooldown: 2, ranged: true },
+];
+
 /** Colours of the bridle, reins and saddle, the saddle cloth and the bit. */
 export interface Tack { leather: number; cloth: number; metal: number }
 const PLAIN_TACK: Tack = { leather: 0x4a2a16, cloth: 0x8c1d24, metal: 0xd8dade };
@@ -28,7 +35,12 @@ export const tackOf = (id: string): Tack => TACK[id] ?? PLAIN_TACK;
 
 export const fmt = (n: number): string => Math.round(n).toLocaleString('hu-HU') + ' Ft';
 
-export interface RiderSave { money: number; owned: string[]; current: string }
+export interface RiderSave {
+  money: number; owned: string[]; current: string;
+  weapons: WeaponId[];
+  /** The one in hand. */
+  weapon: WeaponId | null;
+}
 
 // localStorage is user-editable: keep only well-formed values.
 export function loadSave(): RiderSave {
@@ -39,7 +51,9 @@ export function loadSave(): RiderSave {
   const owned = HORSES.map((h) => h.id).filter((id) => id === DEFAULT_HORSE.id || stored.includes(id));
   const money = typeof s.money === 'number' && Number.isFinite(s.money) && s.money >= 0 ? Math.floor(s.money) : 0;
   const current = typeof s.current === 'string' && owned.includes(s.current) ? s.current : DEFAULT_HORSE.id;
-  return { money, owned, current };
+  const armoury: unknown[] = Array.isArray(s.weapons) ? s.weapons : [];
+  const weapons = WEAPONS.map((w) => w.id).filter((id) => armoury.includes(id));
+  return { money, owned, current, weapons, weapon: weapons.find((id) => id === s.weapon) ?? null };
 }
 
 export function writeSave(save: RiderSave): void {
@@ -58,4 +72,17 @@ export function tryBuy(save: RiderSave, horse: HorseDef): 'select' | 'buy' | 'po
   save.current = horse.id;
   writeSave(save);
   return result;
+}
+
+/** Buy and take in hand; an owned one is only taken in hand. Mutates and persists `save` unless it is unaffordable. */
+export function tryBuyWeapon(save: RiderSave, { id, price }: WeaponDef): 'select' | 'buy' | 'poor' {
+  const owned = save.weapons.includes(id);
+  if (!owned) {
+    if (save.money < price) return 'poor';
+    save.money -= price;
+    save.weapons.push(id);
+  }
+  save.weapon = id;
+  writeSave(save);
+  return owned ? 'select' : 'buy';
 }

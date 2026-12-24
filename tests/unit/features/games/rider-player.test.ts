@@ -170,6 +170,27 @@ describe('rider input', () => {
     }
   });
 
+  it('attacks on left clicks, except the one that grabs the pointer', () => {
+    const { win, doc, dom, input, fire } = setup();
+    fire(dom, 'mousedown', { button: 0 });
+    fire(dom, 'click');
+    expect(dom.requestPointerLock).toHaveBeenCalledOnce();
+    expect(input.state).toMatchObject({ attack: false, attackAt: -Infinity });
+    doc.pointerLockElement = dom;
+    fire(doc, 'pointerlockchange');
+    fire(win, 'mouseup', { button: 0 });
+    fire(dom, 'mousedown', { button: 2 });
+    expect(input.state.attack).toBe(false);
+    fire(dom, 'mousedown', { button: 0 });
+    expect(input.state.attack).toBe(true);
+    fire(win, 'mouseup', { button: 0 });
+    expect(input.state.attack).toBe(false);
+    expect(input.state.attackAt).toBeGreaterThan(0); // a click shorter than a frame still counts
+    doc.pointerLockElement = null;
+    fire(doc, 'pointerlockchange');
+    expect(input.state.attackAt).toBe(-Infinity);
+  });
+
   it('stops listening once aborted', () => {
     const { win, doc, dom, stop, input, fire } = setup();
     doc.pointerLockElement = dom;

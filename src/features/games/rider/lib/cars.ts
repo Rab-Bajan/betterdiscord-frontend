@@ -5,6 +5,7 @@ import type { Placement } from './world/geometry';
 import type { Building } from '../types';
 
 const HALF_L = 2.2, HALF_W = 0.9, HEIGHT = 1.5; // footprint and roof of carGeometry
+export const CAR_HALF: Readonly<THREE.Vector3> = new THREE.Vector3(HALF_L, HEIGHT / 2, HALF_W);
 const RADIUS = 2.4; // circle around the footprint, for wall collisions
 const G = 22, DRAG = 2.5, MIN_PUSH = 10, MAX_PUSH = 30, HOP = 6;
 const BACK_SECONDS = 12, BACK_DIST = 30;

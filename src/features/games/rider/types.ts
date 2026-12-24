@@ -27,12 +27,38 @@ export interface HorseDef {
   jump: number; color: number; mane: number; scale: number;
 }
 
+export type WeaponId = 'kopja' | 'ij' | 'tuzijatek';
+
+export interface WeaponDef {
+  id: WeaponId; name: string; price: number; text: string;
+  /** Seconds between two attacks. */
+  cooldown: number;
+  /** Shoots, so the rider may also aim steeply up. */
+  ranged: boolean;
+}
+
+/** Something weapons can hit: a box `half` in size, standing on `pos` and yawed by `rot`. */
+export interface Target {
+  /** Live centre of the bottom face. */
+  pos: THREE.Vector3;
+  half: THREE.Vector3;
+  readonly rot: number;
+  /** False while it cannot be hit; weapons then pass through it. */
+  readonly live: boolean;
+  /** `push` is the velocity the hit gives it, `pay` what the weapon earns on a pedestrian. */
+  hit(push: THREE.Vector3, pay: number): void;
+}
+
 export interface Player {
   pos: THREE.Vector3;
   vel: THREE.Vector3;
   up: THREE.Vector3;
   speed(): number;
   setHorse(def: HorseDef): void;
+  /** Takes a weapon in hand, or puts the current one away. */
+  hold(weapon: WeaponDef | null): void;
+  /** Starts an attack if the rider wants one and the weapon is ready; returns its muzzle or tip in the world. */
+  attack(): THREE.Vector3 | null;
   update(dt: number): void;
   /** Removes every window/document/dom listener, leaves pointer lock, frees GPU resources. */
   dispose(): void;

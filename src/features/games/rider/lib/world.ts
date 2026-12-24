@@ -140,13 +140,13 @@ function addDetails(g: Geo, { rand, rr, pick }: Rng, d: BuildingDef, faces: read
   }
 }
 
-/** `camPos` follows the rendering camera; peds.ts keeps the crowd around it. */
-export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3; cars: Cars } {
+/** `camPos` follows the rendering camera; peds.ts keeps the crowd around it. `scenery` is solid only to projectiles. */
+export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3; cars: Cars; scenery: World['buildings'] } {
   const rng = createRng(1984), { rand, rr, pick } = rng;
   const root = new THREE.Group();
   root.name = 'rider-world';
   scene.add(root);
-  const spawn = new THREE.Vector3(0, 0, STEP / 2), buildings: World['buildings'] = [], sidewalks: World['sidewalks'] = [];
+  const spawn = new THREE.Vector3(0, 0, STEP / 2), buildings: World['buildings'] = [], scenery: World['buildings'] = [], sidewalks: World['sidewalks'] = [];
   const sky = createSky(scene, root, spawn, rng), time = { value: 0 }, mats = createMaterials(rng, time);
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = true): THREE.Mesh => {
     const m = new THREE.Mesh(geo, mat);
@@ -154,8 +154,8 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     root.add(m);
     return m;
   };
-  const solid = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number): void => {
-    buildings.push({ box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
+  const solid = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, into = buildings): void => {
+    into.push({ box: new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)) });
   };
   const walkway = (ax: number, az: number, bx: number, bz: number): void => {
     sidewalks.push({ a: new THREE.Vector3(ax, 0, az), b: new THREE.Vector3(bx, 0, bz) });
@@ -284,8 +284,8 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
         wall(gabG, ax, az, bx, bz, windows ? top : 0, h, 6, FLOOR_H, tint);
       }
       flat(roofG, x0, z0, x1, z1, h, 8);
+      solid(x0, 0, z0, x1, h, z1, d.playable ? buildings : scenery);
       if (!d.playable) continue;
-      solid(x0, 0, z0, x1, h, z1);
       addDetails(detailG, rng, d, faces, shop);
       if (isTower) { // lift housing: big enough to be a solid, rideable box
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -311,6 +311,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   box(towerG, tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH, concrete); // square shaft, exactly the rideable box
   mesh(toGeometry(towerG), mats.detail);
   solid(tx - SH, MH, tz - SH, tx + SH, MH + 61.6, tz + SH);
+  solid(tx - 6, MH + 49, tz - 6, tx + 6, MH + 56, tz + 6, scenery);
   const deck = [[2.5, 47], [6.4, 49.5], [7, 51], [7, 55], [6.2, 56.5], [2.5, 57.5]] as const;
   const mast = [[0.7, 61.6], [0.4, 76], [0.15, 90], [0, 90.2]] as const;
   for (const prof of [deck, mast]) {
@@ -342,7 +343,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   scatter(root, signalGeometry(), mats.prop, signals);
 
   return {
-    buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos, cars: parked,
+    buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos, cars: parked, scenery,
     update(dt) { sky.update(dt); time.value += dt; },
     dispose() { sky.dispose(); disposeTree(root); },
   };

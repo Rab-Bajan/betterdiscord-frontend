@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { HorseDef, Player, World } from '../types';
+import type { HorseDef, Player, WeaponDef, World } from '../types';
 import { createBody } from './body';
+import { createHeld, onTop } from './held';
 import { createHorse, grain, limb } from './horse';
 
 const { clamp } = THREE.MathUtils;
@@ -9,6 +10,8 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const LOOK = 0.0022; // rad per mouse count
 const EASE_SPEED = 48; // m/s above which the view turns faster, or it swings through the walls of thin towers
 const JUMP_BUFFER = 150; // ms a jump pressed just before landing still counts
+const CLICK_BUFFER = 150; // ms a click just before the weapon is ready still counts
+const LOOK_UP = 0.9, AIM_UP = 1.45; // highest pitch, without and with a ranged weapon
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space']);
@@ -19,11 +22,12 @@ const isTyping = (t: EventTarget | null) =>
 /** Keyboard and mouse state; everything it listens to is removed when `signal` aborts. */
 export function createInput(dom: HTMLElement, signal: AbortSignal) {
   const keys = new Set<string>();
-  const state = { yaw: 0, pitch: -0.15, jumpAt: -Infinity };
+  const state = { yaw: 0, pitch: -0.15, maxPitch: LOOK_UP, jumpAt: -Infinity, attack: false, attackAt: -Infinity };
   const locked = () => document.pointerLockElement === dom;
   const release = () => {
     keys.clear();
-    state.jumpAt = -Infinity;
+    state.jumpAt = state.attackAt = -Infinity;
+    state.attack = false;
   };
   window.addEventListener('keydown', (e) => {
     if (!GAME_KEYS.has(e.code) || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -36,6 +40,12 @@ export function createInput(dom: HTMLElement, signal: AbortSignal) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); }, { signal });
   document.addEventListener('focusin', (e) => { if (isTyping(e.target)) release(); }, { signal });
   document.addEventListener('pointerlockchange', () => { if (!locked()) release(); }, { signal });
+  dom.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || !locked()) return; // the click that grabs the pointer is not an attack
+    state.attack = true;
+    state.attackAt = performance.now();
+  }, { signal });
+  window.addEventListener('mouseup', (e) => { if (e.button === 0) state.attack = false; }, { signal });
   dom.addEventListener('click', () => {
     if (locked()) return;
     // Older browsers return undefined; newer ones reject right after Esc, and the next click works.
@@ -45,7 +55,7 @@ export function createInput(dom: HTMLElement, signal: AbortSignal) {
     if (!locked()) return;
     // Chrome sometimes reports a huge bogus jump around lock changes.
     state.yaw -= clamp(e.movementX, -250, 250) * LOOK;
-    state.pitch = clamp(state.pitch - clamp(e.movementY, -250, 250) * LOOK, -1.2, 0.9);
+    state.pitch = clamp(state.pitch - clamp(e.movementY, -250, 250) * LOOK, -1.2, Math.max(state.maxPitch, state.pitch));
   }, { signal });
   return { state, locked, down: (...codes: string[]) => codes.some((c) => keys.has(c)) };
 }
@@ -53,8 +63,8 @@ export function createInput(dom: HTMLElement, signal: AbortSignal) {
 /** Jacket sleeves and leather gloves holding the reins, in camera space (metres). Rider's left first. */
 function buildArms() {
   const group = new THREE.Group();
-  const cloth = grain(new THREE.MeshStandardMaterial({ color: 0x22324f, roughness: 0.95 }), new THREE.Vector3(420, 420, 420), 0.5);
-  const glove = grain(new THREE.MeshStandardMaterial({ color: 0x26211f, roughness: 0.6 }), new THREE.Vector3(260, 260, 260), 0.45);
+  const cloth = onTop(grain(new THREE.MeshStandardMaterial({ color: 0x22324f, roughness: 0.95 }), new THREE.Vector3(420, 420, 420), 0.5));
+  const glove = onTop(grain(new THREE.MeshStandardMaterial({ color: 0x26211f, roughness: 0.6 }), new THREE.Vector3(260, 260, 260), 0.45));
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const mesh = (parts: THREE.BufferGeometry[], mat: THREE.Material, parent: THREE.Object3D) => {
     const m = new THREE.Mesh(mergeGeometries(parts), mat);
@@ -70,7 +80,7 @@ function buildArms() {
     arm.position.copy(wrist);
     group.add(arm);
 
-    const sleeve: THREE.Vector2[] = [];
+    const sleeve = [new THREE.Vector2(0.07, -len - 0.5)]; // reaches on past the elbow, for arms stretched out with a weapon
     for (let i = 0; i <= 48; i++) {
       const u = i / 48, folds = Math.sin(u * 34 + Math.sin(u * 9) * 2) * 0.0022 * Math.sin(u * Math.PI);
       sleeve.push(new THREE.Vector2(0.066 - 0.03 * u + 0.008 * Math.sin(u * 2.6) + folds, -len * (1 - u) - 0.012));
@@ -95,7 +105,7 @@ function buildArms() {
     const grip = new THREE.Object3D(); // where the rein runs through the fist
     grip.position.set(-0.018 * side, 0.096, 0.012);
     arm.add(grip);
-    return { arm, grip, side, rest: arm.position.clone() };
+    return { arm, grip, side, rest: arm.position.clone(), turn: arm.quaternion.clone() };
   });
   return { group, arms };
 }
@@ -125,6 +135,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   camera.updateProjectionMatrix();
   const { group: hands, arms } = buildArms();
   camera.add(hands);
+  const held = createHeld(camera, arms);
 
   const listeners = new AbortController();
   const input = createInput(dom, listeners.signal);
@@ -132,6 +143,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   const visQuat = new THREE.Quaternion(), tgtQuat = new THREE.Quaternion(), basis = new THREE.Matrix4();
   const flip = new THREE.Quaternion().setFromAxisAngle(Y, Math.PI); // camera looks down -z, horse faces +z
   const q = new THREE.Quaternion(), right = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const bob = new THREE.Vector3();
   const grips: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
   let first = true;
 
@@ -146,6 +158,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     const jump = body.surf !== null && performance.now() - state.jumpAt < JUMP_BUFFER;
     if (jump) state.jumpAt = -Infinity;
     state.yaw = 0;
+    if (state.pitch > state.maxPitch) state.pitch = Math.max(state.maxPitch, state.pitch - 3 * dt);
     body.step(dt, { throttle, turn, sprint, jump });
     const v = speed(), sc = body.H;
     const ph = horse.animate(dt, Math.min(v, EASE_SPEED), body.surf !== null), k = clamp(v / 8, 0, 1);
@@ -171,16 +184,35 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
       camera.updateProjectionMatrix();
     }
-    for (const { arm, rest, side } of arms) {
+    for (const { arm, rest, turn: restTurn, side } of arms) {
       arm.position.set(rest.x, rest.y + Math.sin(ph + 0.7 + side * 0.2) * 0.018 * k, rest.z + Math.cos(ph + 0.7) * 0.022 * k);
+      arm.quaternion.copy(restTurn);
     }
+    const reins = held.update(dt, bob.set(0, Math.sin(ph + 0.7) * 0.012 * k, Math.cos(ph + 0.7) * 0.012 * k));
     camera.updateMatrixWorld(true);
     arms.forEach(({ grip }, i) => grip.getWorldPosition(grips[i]!));
+    if (reins === 'left') grips[1].copy(grips[0]);
+    // knotted on the neck while both hands are on the bow
+    else if (reins === 'neck') grips.forEach((g, i) => rig.localToWorld(g.set(i ? -0.05 : 0.05, 0.74, 0.46).multiplyScalar(sc)));
     horse.dress(v, grips);
+  }
+
+  function hold(weapon: WeaponDef | null) {
+    held.hold(weapon);
+    input.state.maxPitch = weapon?.ranged ? AIM_UP : LOOK_UP;
+  }
+
+  function attack() {
+    const { state } = input;
+    if (!state.attack && performance.now() - state.attackAt > CLICK_BUFFER) return null;
+    const muzzle = held.attack();
+    if (muzzle) state.attackAt = -Infinity;
+    return muzzle;
   }
 
   function dispose() {
     listeners.abort();
+    held.dispose();
     if (input.locked()) document.exitPointerLock();
     horse.dispose();
     rig.removeFromParent();
@@ -196,5 +228,5 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (ownsCamera) camera.removeFromParent();
   }
 
-  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, update, dispose };
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, hold, attack, update, dispose };
 }
