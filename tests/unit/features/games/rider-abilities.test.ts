@@ -104,7 +104,16 @@ describe('rider ability moves', () => {
     expect(b.s).toBe(TOP_SPEED);
     b.dash(0, 0); // another horse
     b.step(DT, idle);
-    expect(b.s).toBeLessThan(TOP_SPEED);
+    expect(b.s).toBeLessThanOrEqual(14);
+  });
+
+  it('keeps a charge with upward speed from a wall under the cap', () => {
+    const b = horse('bukk');
+    b.dash(TOP_SPEED, 6);
+    b.step(DT, { ...idle, jump: true });
+    b.vel.y = 66; // what running up a wall leaves
+    b.step(DT, idle);
+    expect(b.vel.length()).toBeLessThanOrEqual(TOP_SPEED);
   });
 
   it('charges up a wall it runs into', () => {

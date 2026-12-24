@@ -198,8 +198,8 @@ export class RiderGame {
     if (!this.#player || tryBuy(this.#save, horse) === 'poor') return;
     this.#abilities.stop(); // it belongs to the horse just left
     this.#trail.clear();
-    this.#player.dash(0, 0);
     this.#horseChanged();
+    this.#player.dash(0, 0); // after the change, so the speed falls to what the new horse can do
     this.#saved({ hint: '' });
   }
 

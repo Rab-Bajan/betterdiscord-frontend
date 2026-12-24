@@ -352,6 +352,11 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxG
   function dash(speed: number, seconds: number) {
     dashSpeed = Math.min(TOP_SPEED, speed);
     dashLeft = seconds;
+    if (speed) return;
+    // Cancelled for another horse: the speed goes with it.
+    const top = b.stats.maxSpeed * b.boost.speed, flat = Math.hypot(b.vel.x, b.vel.z);
+    b.s = Math.min(b.s, top);
+    if (flat > top) { b.vel.x *= top / flat; b.vel.z *= top / flat; }
   }
 
   const topSpeed = (inp: BodyInput) => Math.min(TOP_SPEED, b.stats.maxSpeed * b.boost.speed * (inp.sprint ? 1.4 : 1));
@@ -405,7 +410,10 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxG
       airHold -= dt;
       if (b.flying && wings) beat(dt, inp, wings);
       const wallGravity = airHold > 0;
-      if (dashSpeed && !b.flying && !wallGravity) b.vel.set(b.fwd.x * dashSpeed, b.vel.y, b.fwd.z * dashSpeed);
+      if (dashSpeed && !b.flying && !wallGravity) {
+        b.vel.set(b.fwd.x * dashSpeed, b.vel.y, b.fwd.z * dashSpeed);
+        if (b.vel.y > 0) b.vel.clampLength(0, TOP_SPEED); // leaving a wall keeps its upward speed
+      }
       if (!b.flying) b.vel.addScaledVector(wallGravity ? holdUp : Y, -G * dt);
       const n = Math.min(60, Math.max(1, Math.ceil((b.vel.length() * dt) / STEP)));
       for (let i = 0; i < n && !b.surf; i++) air(dt / n);
