@@ -17,6 +17,7 @@ import { buyGear, canShoveCars, carPay, gearBoost } from './gear';
 import type { GearId } from './gear';
 import { buyIngredient, cook, eat, mealBoost } from './kitchen';
 import type { IngredientId, Meal, Recipe } from './kitchen';
+import { REFILL, buyNitro, createNitro, nitroBoost, type NitroPart } from './nitro';
 import { WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
 import type { RiderSave } from './shop';
 import { createWeapons, inSplash } from './weapons';
@@ -31,6 +32,8 @@ export interface RiderState extends RiderSave {
   kmh: number;
   /** 0..1 in steps of 0.02, for flying. */
   stamina: number;
+  /** 0..1 in steps of 0.02, what is left in the tank. */
+  nitroLevel: number;
   /** Multiplier of the running combo, 0 when none. */
   combo: number;
   /** Grows with every hit, to restart HUD animations. */
@@ -42,7 +45,7 @@ export interface RiderState extends RiderSave {
   stats: RiderStats | null;
 }
 
-export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, stamina: 1, nitroLevel: 1, combo: 0, hits: 0, hint: '', quality: 'high', stats: null });
 
 export interface RiderStats { fps: number; calls: number; triangles: number }
 
@@ -82,6 +85,7 @@ export class RiderGame {
   #player: Player | null = null;
   #weapons: ReturnType<typeof createWeapons> | null = null;
   #save = loadSave();
+  #nitro = createNitro(this.#save.nitro);
   #boost = NO_BOOST;
   #listeners = new Set<() => void>();
   #floaters: { el: HTMLElement; at: THREE.Vector3; lift: number; t: number }[] = [];
@@ -136,7 +140,7 @@ export class RiderGame {
         pos: plane.pos, half: PLANE_HALF, fuse: PLANE_FUSE,
         get rot() { return plane.rot; },
         get live() { return plane.state === 'flying'; },
-        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos); },
+        hit: (push, pay) => { plane.knock(push); this.#reward(pay + PLANE_BONUS, plane.pos, REFILL.plane); },
       }));
       this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list));
       player.hold(this.#heldWeapon());
@@ -201,6 +205,10 @@ export class RiderGame {
     return this.#state.kitchen.meal;
   }
 
+  buyNitro(part: NitroPart): void {
+    if (buyNitro(this.#save, part)) this.#saved({ hint: '' });
+  }
+
   setQuality(quality: RiderQuality): void {
     try { localStorage.setItem(RIDER_QUALITY_KEY, quality); } catch { /* storage full or disabled */ }
     this.#set({ quality });
@@ -259,6 +267,7 @@ export class RiderGame {
       // one source per line
       gearBoost(this.#save.gear[this.#save.current]),
       mealBoost(this.#save.kitchen),
+      this.#nitro.active ? nitroBoost(this.#save.nitro) : {},
     );
     this.#player?.setBoost(this.#boost);
   }
@@ -383,6 +392,11 @@ export class RiderGame {
       this.#time += dt; // game time, so a pause does not eat the combo window
       peds.update(dt);
       this.#eat(dt);
+      const burning = this.#nitro.active;
+      if (this.#nitro.update(dt, player.wantsNitro()) !== burning) {
+        player.setNitro(!burning);
+        this.#refreshBoost();
+      }
       player.update(dt);
       this.#world?.cars.update(dt, player.pos);
       this.#planes?.update(dt, player.pos);
@@ -394,7 +408,10 @@ export class RiderGame {
       const kmh = Math.round(player.speed() * 3.6);
       const combo = this.#time - this.#lastHit > COMBO_SECONDS * this.#boost.combo ? 0 : this.#state.combo;
       const stamina = Math.round(player.stamina() * 50) / 50;
-      if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina) this.#set({ kmh, combo, stamina });
+      const nitroLevel = Math.round(this.#nitro.level * 50) / 50;
+      if (kmh !== this.#state.kmh || combo !== this.#state.combo || stamina !== this.#state.stamina || nitroLevel !== this.#state.nitroLevel) {
+        this.#set({ kmh, combo, stamina, nitroLevel });
+      }
     }
     this.#updateFloaters(dt);
     if (this.#state.stats) this.#updateStats();
@@ -437,7 +454,7 @@ export class RiderGame {
       ...peds.list.map((ped): Target => ({
         pos: ped.pos, half: PED_HALF, rot: 0,
         get live() { return ped.alive; },
-        hit: (push, pay) => { ped.knock(push); this.#reward(pay, ped.pos); },
+        hit: (push, pay) => { ped.knock(push); this.#reward(pay, ped.pos, REFILL.ped); },
       })),
       ...cars.map((car): Target => ({
         pos: car.pos, half: CAR_HALF,
@@ -460,7 +477,7 @@ export class RiderGame {
       return false;
     }
     this.#world!.cars.knock(car, this.#player!.pos, vel);
-    this.#reward(pay * carPay(gear[current]), car.pos);
+    this.#reward(pay * carPay(gear[current]), car.pos, REFILL.car);
     return true;
   }
 
@@ -476,7 +493,7 @@ export class RiderGame {
       const dz = player.pos.z - ped.pos.z;
       if (Math.abs(player.pos.y - ped.pos.y) > 3 || Math.hypot(dx, dz) >= ped.radius + reach) continue;
       ped.knock(player.vel.clone());
-      this.#reward(50 + speed * 12, ped.pos);
+      this.#reward(50 + speed * 12, ped.pos, REFILL.ped);
     }
     for (const plane of inSplash(this.#planeTargets, [], player.pos, reach)) plane.hit(player.vel, 50 + speed * 12); // rammed
     const cars = this.#world?.cars;
@@ -487,8 +504,9 @@ export class RiderGame {
     }
   }
 
-  /** Pays for a hit, growing the combo if the last one was recent. */
-  #reward(base: number, at: THREE.Vector3): void {
+  /** Pays for a hit, growing the combo if the last one was recent, and puts `fuel` seconds of nitro back. */
+  #reward(base: number, at: THREE.Vector3, fuel: number): void {
+    this.#nitro.refill(fuel);
     const combo = this.#time - this.#lastHit <= COMBO_SECONDS * this.#boost.combo ? Math.min(this.#state.combo + 1, 3) : 1;
     this.#lastHit = this.#time;
     const reward = Math.round(base * this.#boost.pay) * combo;

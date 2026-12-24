@@ -3,6 +3,7 @@ import type { GearId, GearLevel } from '../../lib/gear';
 import { WEAPONS, fmt, horseById } from '../../lib/shop';
 import type { WeaponId } from '../../types';
 import type { TabProps } from '../RiderShop';
+import NitroSection from './NitroSection';
 
 function WeaponIcon({ id }: { id: WeaponId }) {
   return (
@@ -120,6 +121,7 @@ export default function GearTab({ state, game }: TabProps) {
           );
         })}
       </div>
+      <NitroSection state={state} game={game} />
     </>
   );
 }

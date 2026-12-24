@@ -6,6 +6,7 @@ import type { Boost } from './boost';
 import type { GearLevels } from './gear';
 import { createHeld, onTop } from './held';
 import { createHorse, grain, limb } from './horse';
+import { createSparks } from './weapons';
 import { createWings } from './wings';
 
 const { clamp } = THREE.MathUtils;
@@ -17,7 +18,7 @@ const CLICK_BUFFER = 150; // ms a click just before the weapon is ready still co
 const LOOK_UP = 0.9, AIM_UP = 1.45; // highest pitch, without and with a ranged weapon
 const DEFAULT_HORSE: HorseDef = { id: 'szinva', name: 'Szinva', price: 0, maxSpeed: 14, accel: 8, jump: 6, color: 0x6b4423, mane: 0x2a1a0e, scale: 1 };
 
-const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space']);
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space', 'KeyQ']);
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof Element && !!t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
@@ -120,6 +121,26 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   const rig = new THREE.Group();
   rig.add(horse.root);
   scene.add(rig);
+  // on the rig, so the flames travel with the horse instead of being left behind it
+  const flames = createSparks(rig);
+  const fire = ['#fff1b8', '#ffb02e', '#ff5a1f'].map((c) => new THREE.Color(c).multiplyScalar(1.6)); // bright enough to bloom
+  let nitro = false;
+
+  function burn(dt: number) {
+    if (nitro) {
+      const sc = body.H;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < dt * 300; i++) {
+          flames.add({
+            p: new THREE.Vector3(side * 0.55, 0.25 + Math.random() * 0.15, 1.5 + Math.random() * 0.2).multiplyScalar(sc),
+            v: new THREE.Vector3(side * Math.random() * 0.6, (Math.random() - 0.3) * 0.8, -3 - Math.random() * 3),
+            color: fire[Math.floor(Math.random() * fire.length)]!, size: 0.2 * sc, life: 0.15 + Math.random() * 0.2, fall: 0, drag: 1,
+          });
+        }
+      }
+    }
+    flames.update(dt);
+  }
 
   function setHorse(def: HorseDef, gear: GearLevels = {}) {
     body.stats = def;
@@ -131,6 +152,9 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   }
   function setBoost(boost: Boost) {
     body.boost = boost;
+  }
+  function setNitro(on: boolean) {
+    nitro = on;
   }
   body.pos.copy(world.spawn);
   setHorse(DEFAULT_HORSE);
@@ -160,7 +184,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   function update(dt: number) {
     const { down, state } = input;
     const sprint = down('ShiftLeft', 'ShiftRight');
-    const throttle = Number(down('KeyW', 'ArrowUp')) - Number(down('KeyS', 'ArrowDown'));
+    const throttle = Number(down('KeyW', 'ArrowUp') || nitro) - Number(down('KeyS', 'ArrowDown'));
     const steer = Number(down('KeyA', 'ArrowLeft')) - Number(down('KeyD', 'ArrowRight'));
     const turn = (steer * dt * 2 * body.boost.turn) / (1 + Math.abs(body.s) / 30) + state.yaw;
     const jump = body.surf !== null && performance.now() - state.jumpAt < JUMP_BUFFER;
@@ -188,7 +212,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     camera.quaternion.copy(visQuat).multiply(flip)
       .multiply(q.setFromAxisAngle(X, state.pitch + Math.cos(ph) * 0.02 * k))
       .multiply(q.setFromAxisAngle(Z, Math.sin(ph + 1) * 0.012 * k));
-    const fov = baseFov + 14 * clamp(v / 30, 0, 1) + (sprint && v > 5 ? 4 : 0);
+    const fov = baseFov + 14 * clamp(v / 30, 0, 1) + (sprint && v > 5 ? 4 : 0) + (nitro ? 10 : 0);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
       camera.updateProjectionMatrix();
@@ -204,6 +228,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     // knotted on the neck while both hands are on the bow
     else if (reins === 'neck') grips.forEach((g, i) => rig.localToWorld(g.set(i ? -0.05 : 0.05, 0.74, 0.46).multiplyScalar(sc)));
     horse.dress(v, grips);
+    burn(dt);
   }
 
   function hold(weapon: WeaponDef | null) {
@@ -224,6 +249,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     held.dispose();
     if (input.locked()) document.exitPointerLock();
     horse.dispose();
+    flames.dispose();
     rig.removeFromParent();
     hands.removeFromParent();
     hands.traverse((o) => {
@@ -237,5 +263,5 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (ownsCamera) camera.removeFromParent();
   }
 
-  return { pos: body.pos, vel: body.vel, up: body.up, speed, stamina: () => body.stamina, setHorse, setBoost, hold, attack, update, dispose };
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, stamina: () => body.stamina, setHorse, setBoost, wantsNitro: () => input.down('KeyQ'), setNitro, hold, attack, update, dispose };
 }

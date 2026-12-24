@@ -64,6 +64,10 @@ export interface Player {
   stamina(): number;
   setHorse(def: HorseDef, gear?: GearLevels): void;
   setBoost(boost: Boost): void;
+  /** The nitro key is held. */
+  wantsNitro(): boolean;
+  /** Shows the nitro burning: flames and a wider view. */
+  setNitro(on: boolean): void;
   /** Takes a weapon in hand, or puts the current one away. */
   hold(weapon: WeaponDef | null): void;
   /** Starts an attack if the rider wants one and the weapon is ready; returns its muzzle or tip in the world. */
