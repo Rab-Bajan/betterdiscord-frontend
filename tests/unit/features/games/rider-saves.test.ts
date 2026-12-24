@@ -1,0 +1,41 @@
+// Saves exactly as each live version wrote them. Every stage that adds to the save adds one here; none may be changed.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { emptySave, loadSave, writeSave, type RiderSave } from '../../../../src/features/games/rider/lib/shop';
+
+const KEY = 'miskolcrider.save.v1';
+const LIVE: { version: string; stored: string; loaded: Partial<RiderSave> }[] = [
+  {
+    version: 'before weapons',
+    stored: '{"money":160000,"owned":["szinva","avas","bukk"],"current":"bukk"}',
+    loaded: { money: 160000, owned: ['szinva', 'avas', 'bukk'], current: 'bukk' },
+  },
+  {
+    version: 'with weapons',
+    stored: '{"money":4800,"owned":["szinva","diosgyor","garadna"],"current":"garadna","weapons":["kopja","tuzijatek"],"weapon":"tuzijatek"}',
+    loaded: { money: 4800, owned: ['szinva', 'diosgyor', 'garadna'], current: 'garadna', weapons: ['kopja', 'tuzijatek'], weapon: 'tuzijatek' },
+  },
+];
+
+let stored: string | null;
+beforeEach(() => {
+  stored = null;
+  vi.stubGlobal('localStorage', { getItem: (k: string) => (k === KEY ? stored : null), setItem: (_: string, v: string) => { stored = v; } });
+});
+
+describe('rider saves of earlier versions', () => {
+  it.each(LIVE)('keeps everything from $version', ({ stored: old, loaded }) => {
+    stored = old;
+    expect(loadSave()).toEqual({ ...emptySave(), ...loaded });
+    writeSave(loadSave());
+    expect(loadSave()).toEqual({ ...emptySave(), ...loaded });
+  });
+
+  it('keeps sections of a newer version when an older one writes', () => {
+    stored = '{"money":5,"owned":["szinva"],"current":"szinva","future":{"a":[1]}}';
+    writeSave({ ...loadSave(), money: 9 });
+    expect(JSON.parse(stored)).toMatchObject({ money: 9, future: { a: [1] } });
+    stored = '{broken';
+    writeSave({ ...emptySave(), money: 9 });
+    expect(loadSave().money).toBe(9);
+  });
+});

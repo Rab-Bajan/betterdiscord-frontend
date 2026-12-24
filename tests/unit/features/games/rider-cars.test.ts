@@ -3,22 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCars } from '../../../../src/features/games/rider/lib/cars';
 import { RiderGame } from '../../../../src/features/games/rider/lib/game';
 import { carGeometry } from '../../../../src/features/games/rider/lib/world/props';
+import { fakePlayer, fakeWorld, mocks, stubBrowser } from './riderFakes';
 
-const mocks = vi.hoisted(() => ({ frame: () => {}, player: null as unknown, world: null as unknown }));
-
-vi.mock('three', async (importOriginal) => ({
-  ...await importOriginal<typeof import('three')>(),
-  Clock: class { getDelta() { return 0.05; } },
-  WebGLRenderer: class {
-    shadowMap = {};
-    domElement = { remove() {}, requestPointerLock: () => undefined };
-    setAnimationLoop(f: () => void) { if (f) mocks.frame = f; }
-    setPixelRatio() {} setSize() {} render() {} dispose() {} forceContextLoss() {}
-  },
-}));
-vi.mock('../../../../src/features/games/rider/lib/world', () => ({ createWorld: () => mocks.world }));
-vi.mock('../../../../src/features/games/rider/lib/peds', () => ({ createPedestrians: () => ({ list: [], update() {}, dispose() {} }) }));
-vi.mock('../../../../src/features/games/rider/lib/player', () => ({ createPlayer: async () => mocks.player }));
+vi.mock('three', async (importOriginal) => (await import('./riderFakes')).threeMock(await importOriginal()));
+vi.mock('../../../../src/features/games/rider/lib/world', async () => (await import('./riderFakes')).worldMock);
+vi.mock('../../../../src/features/games/rider/lib/peds', async () => (await import('./riderFakes')).pedsMock);
+vi.mock('../../../../src/features/games/rider/lib/player', async () => (await import('./riderFakes')).playerMock);
 
 const wallBox = (x0: number, z0: number, x1: number, z1: number) => ({ box: new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 10, z1)) });
 const fleet = (homes: { x: number; z: number; rot: number }[], buildings = [] as ReturnType<typeof wallBox>[]) => {
@@ -69,27 +59,18 @@ describe('rider parked cars', () => {
   });
 
   it('pays from Diósgyőr up, with combo; slower horses get one hint and leave the car', async () => {
-    const el = () => ({ style: {}, remove() {} });
-    let saved = JSON.stringify({ money: 0, owned: ['tapolca', 'diosgyor'], current: 'tapolca' });
-    vi.stubGlobal('localStorage', { getItem: (k: string) => (k.includes('quality') ? 'low' : saved), setItem: (_: string, v: string) => { saved = v; } });
-    vi.stubGlobal('window', { addEventListener() {}, removeEventListener() {}, devicePixelRatio: 1 });
-    vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {}, createElement: el, activeElement: null, pointerLockElement: null });
-    vi.stubGlobal('HTMLElement', class {});
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
-
+    const browser = stubBrowser(RiderGame);
     const cars = fleet([{ x: 0, z: 0, rot: 0 }, { x: 0, z: 20, rot: 0 }]);
     const pos = at(0, 1.1, 0), vel = at(10, 0, 0);
-    mocks.world = { cars, buildings: [], scenery: [], update() {}, dispose() {} };
-    mocks.player = { pos, vel, speed: () => 10, setHorse() {}, hold() {}, attack: () => null, update() {}, dispose() {} };
-    const ride = async () => {
-      const game = new RiderGame({ appendChild() {}, clientWidth: 0, clientHeight: 0 } as unknown as HTMLElement,
-        { appendChild() {}, replaceChildren() {} } as unknown as HTMLElement);
-      await game.start();
+    mocks.world = fakeWorld({ cars });
+    mocks.player = fakePlayer({ pos, vel, speed: () => 10 });
+    const ride = async (horse: string) => {
+      const game = await browser.load({ money: 0, owned: [horse], current: horse });
       game.play();
       return game;
     };
 
-    const slow = await ride();
+    const slow = await ride('tapolca');
     mocks.frame();
     expect(slow.getSnapshot()).toMatchObject({ money: 0, hint: expect.stringContaining('Diósgyőr') });
     expect(cars.list[0]!.parked).toBe(true);
@@ -97,8 +78,7 @@ describe('rider parked cars', () => {
     expect(slow.getSnapshot().hint).toBe('');
     slow.destroy();
 
-    saved = JSON.stringify({ money: 0, owned: ['diosgyor'], current: 'diosgyor' });
-    const fast = await ride();
+    const fast = await ride('diosgyor');
     mocks.frame();
     expect(fast.getSnapshot()).toMatchObject({ money: 620, combo: 1, hint: '' });
     mocks.frame();

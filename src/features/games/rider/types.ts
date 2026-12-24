@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Boost } from './lib/boost';
 
 export interface Building { box: THREE.Box3 }
 export interface Segment { a: THREE.Vector3; b: THREE.Vector3 }
@@ -57,6 +58,7 @@ export interface Player {
   up: THREE.Vector3;
   speed(): number;
   setHorse(def: HorseDef): void;
+  setBoost(boost: Boost): void;
   /** Takes a weapon in hand, or puts the current one away. */
   hold(weapon: WeaponDef | null): void;
   /** Starts an attack if the rider wants one and the weapon is ready; returns its muzzle or tip in the world. */

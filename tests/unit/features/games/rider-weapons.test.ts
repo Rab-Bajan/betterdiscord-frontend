@@ -4,26 +4,16 @@ import { createCars } from '../../../../src/features/games/rider/lib/cars';
 import { RiderGame } from '../../../../src/features/games/rider/lib/game';
 import { createHeld, type Arm } from '../../../../src/features/games/rider/lib/held';
 import { planeRoutes } from '../../../../src/features/games/rider/lib/planes';
-import { WEAPONS } from '../../../../src/features/games/rider/lib/shop';
+import { HORSES, WEAPONS } from '../../../../src/features/games/rider/lib/shop';
 import { createWeapons, inSplash, strike } from '../../../../src/features/games/rider/lib/weapons';
 import { carGeometry } from '../../../../src/features/games/rider/lib/world/props';
 import type { Target, WeaponDef, WeaponId } from '../../../../src/features/games/rider/types';
+import { fakePlayer, fakeWorld, mocks, stubBrowser } from './riderFakes';
 
-const mocks = vi.hoisted(() => ({ frame: () => {}, player: null as unknown, camera: null as unknown, world: null as unknown, peds: [] as unknown[] }));
-
-vi.mock('three', async (importOriginal) => ({
-  ...await importOriginal<typeof import('three')>(),
-  Clock: class { getDelta() { return 0.05; } },
-  WebGLRenderer: class {
-    shadowMap = {};
-    domElement = { remove() {}, requestPointerLock: () => undefined };
-    setAnimationLoop(f: () => void) { if (f) mocks.frame = f; }
-    setPixelRatio() {} setSize() {} render() {} dispose() {} forceContextLoss() {}
-  },
-}));
-vi.mock('../../../../src/features/games/rider/lib/world', () => ({ createWorld: () => mocks.world }));
-vi.mock('../../../../src/features/games/rider/lib/peds', () => ({ createPedestrians: () => ({ list: mocks.peds, update() {}, dispose() {} }) }));
-vi.mock('../../../../src/features/games/rider/lib/player', () => ({ createPlayer: async (_: unknown, camera: unknown) => { mocks.camera = camera; return mocks.player; } }));
+vi.mock('three', async (importOriginal) => (await import('./riderFakes')).threeMock(await importOriginal()));
+vi.mock('../../../../src/features/games/rider/lib/world', async () => (await import('./riderFakes')).worldMock);
+vi.mock('../../../../src/features/games/rider/lib/peds', async () => (await import('./riderFakes')).pedsMock);
+vi.mock('../../../../src/features/games/rider/lib/player', async () => (await import('./riderFakes')).playerMock);
 
 const at = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const wall = (x0: number, z0: number, x1: number, z1: number) => ({ box: new THREE.Box3(at(x0, 0, z0), at(x1, 10, z1)) });
@@ -192,33 +182,19 @@ describe('rider weapons in the game', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('pays for pedestrians and cars in one combo; cars only from Diósgyőr up; keys only while riding outside inputs', async () => {
-    let saved = '', onKey = (_: object) => {};
-    const body = {};
-    vi.stubGlobal('localStorage', { getItem: (k: string) => (k.includes('quality') ? 'low' : saved), setItem: (_: string, v: string) => { saved = v; } });
-    vi.stubGlobal('window', { addEventListener(type: string, f: typeof onKey) { if (type === 'keydown') onKey = f; }, removeEventListener() {}, devicePixelRatio: 1 });
-    vi.stubGlobal('document', { addEventListener() {}, removeEventListener() {}, createElement: () => ({ style: {}, remove() {} }), activeElement: null, pointerLockElement: null, body });
-    vi.stubGlobal('HTMLElement', class {});
-    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
-
+    const { load, press, saved } = stubBrowser(RiderGame);
     const cars = createCars(new THREE.Group(), [[carGeometry(false), [{ x: 0, z: -5, rot: 0 }]]], new THREE.MeshBasicMaterial(), [], 305);
     const ped = { pos: at(0, 0, -5), radius: 0.4, alive: true, knock() { ped.alive = false; } };
     mocks.peds = [ped];
-    mocks.world = { cars, half: 0, buildings: [], scenery: [], update() {}, dispose() {} };
+    mocks.world = fakeWorld({ cars });
     let shoot = false;
     const held: (string | undefined)[] = [];
-    mocks.player = {
-      pos: at(0, 1, 0), vel: at(0, 0, 0), speed: () => 0, setHorse() {}, update() {}, dispose() {},
-      hold: (w: WeaponDef | null) => { held.push(w?.id); },
+    mocks.player = fakePlayer({
+      pos: at(0, 1, 0), vel: at(0, 0, 0),
+      hold: (w) => { held.push(w?.id); },
       attack: () => (shoot ? at(0, 0, 0) : null),
-    };
-    const ride = async (horse: string) => {
-      saved = JSON.stringify({ money: 0, owned: [horse], current: horse, weapons: ['kopja'], weapon: null });
-      const game = new RiderGame({ appendChild() {}, clientWidth: 0, clientHeight: 0, parentElement: { contains: () => false } } as unknown as HTMLElement,
-        { appendChild() {}, replaceChildren() {} } as unknown as HTMLElement);
-      await game.start();
-      return game;
-    };
-    const press = (code: string, target: object = body) => onKey({ code, target });
+    });
+    const ride = (horse: string) => load({ money: 0, owned: [horse], current: horse, weapons: ['kopja'], weapon: null });
     const thrust = () => { shoot = true; mocks.frame(); shoot = false; for (let i = 0; i < 6; i++) mocks.frame(); };
 
     const slow = await ride('tapolca');
@@ -238,7 +214,7 @@ describe('rider weapons in the game', () => {
     expect(cars.list[0]!.parked).toBe(true);
     press('Digit1');
     expect(slow.getSnapshot().weapon).toBeNull();
-    expect(JSON.parse(saved)).toMatchObject({ weapons: ['kopja'], weapon: null });
+    expect(saved()).toMatchObject({ weapons: ['kopja'], weapon: null });
     slow.destroy();
 
     const fast = await ride('diosgyor');
@@ -253,16 +229,31 @@ describe('rider weapons in the game', () => {
     expect(cars.list[0]!.parked).toBe(false);
     fast.destroy();
 
-    mocks.world = { cars, half: 75, buildings: [], scenery: [], update() {}, dispose() {} }; // room for one plane
+    mocks.world = fakeWorld({ cars, half: 75 }); // room for one plane
     const { r, y } = planeRoutes(75, [])[0]!;
     const hunter = await ride('szinva');
     hunter.play();
-    (mocks.camera as THREE.Camera).position.set(r, y + 2, 11); // in front of its nose
+    mocks.camera!.position.set(r, y + 2, 11); // in front of its nose
     press('Digit1');
     thrust();
     expect(hunter.getSnapshot()).toMatchObject({ money: 4800, combo: 1 });
     thrust(); // already falling
     expect(hunter.getSnapshot().money).toBe(4800);
     hunter.destroy();
+  });
+
+  it('stores what is bought and shows it, and nothing when too poor', async () => {
+    const { load, saved } = stubBrowser(RiderGame);
+    mocks.world = fakeWorld({ cars: createCars(new THREE.Group(), [], new THREE.MeshBasicMaterial(), [], 305) });
+    mocks.player = fakePlayer({ pos: at(0, 1, 0), vel: at(0, 0, 0) });
+    const game = await load({ money: 7500 });
+    game.buyWeapon(WEAPONS[1]!);
+    expect(saved()).toEqual({ money: 7500 });
+    game.buyWeapon(WEAPONS[0]!);
+    game.buy(HORSES[1]!);
+    const bought = { money: 500, owned: ['szinva', 'avas'], current: 'avas', weapons: ['kopja'], weapon: 'kopja' };
+    expect(saved()).toEqual(bought);
+    expect(game.getSnapshot()).toMatchObject(bought);
+    game.destroy();
   });
 });

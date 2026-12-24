@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { HorseDef, Player, WeaponDef, World } from '../types';
 import { createBody } from './body';
+import type { Boost } from './boost';
 import { createHeld, onTop } from './held';
 import { createHorse, grain, limb } from './horse';
 
@@ -124,6 +125,9 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     horse.root.position.y = -def.scale;
     horse.setColors(def);
   }
+  function setBoost(boost: Boost) {
+    body.boost = boost;
+  }
   body.pos.copy(world.spawn);
   setHorse(DEFAULT_HORSE);
   body.jolt.set(0, 0, 0);
@@ -154,7 +158,7 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     const sprint = down('ShiftLeft', 'ShiftRight');
     const throttle = Number(down('KeyW', 'ArrowUp')) - Number(down('KeyS', 'ArrowDown'));
     const steer = Number(down('KeyA', 'ArrowLeft')) - Number(down('KeyD', 'ArrowRight'));
-    const turn = (steer * dt * 2) / (1 + Math.abs(body.s) / 30) + state.yaw;
+    const turn = (steer * dt * 2 * body.boost.turn) / (1 + Math.abs(body.s) / 30) + state.yaw;
     const jump = body.surf !== null && performance.now() - state.jumpAt < JUMP_BUFFER;
     if (jump) state.jumpAt = -Infinity;
     state.yaw = 0;
@@ -228,5 +232,5 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
     if (ownsCamera) camera.removeFromParent();
   }
 
-  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, hold, attack, update, dispose };
+  return { pos: body.pos, vel: body.vel, up: body.up, speed, setHorse, setBoost, hold, attack, update, dispose };
 }

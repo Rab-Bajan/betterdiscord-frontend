@@ -42,47 +42,68 @@ export interface RiderSave {
   weapon: WeaponId | null;
 }
 
-// localStorage is user-editable: keep only well-formed values.
-export function loadSave(): RiderSave {
-  let raw: unknown = null;
-  try { raw = JSON.parse(localStorage.getItem(RIDER_SAVE_KEY) ?? 'null'); } catch { /* corrupt or blocked: fresh save */ }
-  const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
-  const stored: unknown[] = Array.isArray(s.owned) ? s.owned : [];
+/** localStorage is user-editable: the parsers keep only well-formed values and never throw. */
+const record = (raw: unknown): Record<string, unknown> => (typeof raw === 'object' && raw !== null ? raw as Record<string, unknown> : {});
+
+function parseHorses(raw: unknown): Pick<RiderSave, 'owned' | 'current'> {
+  const s = record(raw), stored: unknown[] = Array.isArray(s.owned) ? s.owned : [];
   const owned = HORSES.map((h) => h.id).filter((id) => id === DEFAULT_HORSE.id || stored.includes(id));
-  const money = typeof s.money === 'number' && Number.isFinite(s.money) && s.money >= 0 ? Math.floor(s.money) : 0;
-  const current = typeof s.current === 'string' && owned.includes(s.current) ? s.current : DEFAULT_HORSE.id;
-  const armoury: unknown[] = Array.isArray(s.weapons) ? s.weapons : [];
-  const weapons = WEAPONS.map((w) => w.id).filter((id) => armoury.includes(id));
-  return { money, owned, current, weapons, weapon: weapons.find((id) => id === s.weapon) ?? null };
+  return { owned, current: owned.find((id) => id === s.current) ?? DEFAULT_HORSE.id };
 }
 
+function parseWeapons(raw: unknown): Pick<RiderSave, 'weapons' | 'weapon'> {
+  const s = record(raw), stored: unknown[] = Array.isArray(s.weapons) ? s.weapons : [];
+  const weapons = WEAPONS.map((w) => w.id).filter((id) => stored.includes(id));
+  return { weapons, weapon: weapons.find((id) => id === s.weapon) ?? null };
+}
+
+function parseSave(raw: unknown): RiderSave {
+  const { money } = record(raw);
+  return {
+    money: typeof money === 'number' && Number.isFinite(money) && money >= 0 ? Math.floor(money) : 0,
+    ...parseHorses(raw),
+    ...parseWeapons(raw),
+  };
+}
+
+export const emptySave = (): RiderSave => parseSave(null);
+
+function readStored(): unknown {
+  try { return JSON.parse(localStorage.getItem(RIDER_SAVE_KEY) ?? 'null'); } catch { return null; /* corrupt or blocked: fresh save */ }
+}
+
+export const loadSave = (): RiderSave => parseSave(readStored());
+
+/** Merges over what is stored, so an older version keeps the sections it does not know. */
 export function writeSave(save: RiderSave): void {
-  try { localStorage.setItem(RIDER_SAVE_KEY, JSON.stringify(save)); } catch { /* storage full or disabled */ }
+  try { localStorage.setItem(RIDER_SAVE_KEY, JSON.stringify({ ...record(readStored()), ...save })); } catch { /* storage full or disabled */ }
 }
 
-/** Buy or select. Mutates and persists `save` unless the horse is unaffordable. */
-export function tryBuy(save: RiderSave, horse: HorseDef): 'select' | 'buy' | 'poor' {
-  let result: 'select' | 'buy' = 'select';
-  if (!save.owned.includes(horse.id)) {
-    if (save.money < horse.price) return 'poor';
-    save.money -= horse.price;
-    save.owned.push(horse.id);
-    result = 'buy';
+/** Takes the price off the money, or returns false if there is not enough. Like every purchase it leaves saving to the caller. */
+export function spend(save: RiderSave, price: number): boolean {
+  if (save.money < price) return false;
+  save.money -= price;
+  return true;
+}
+
+/** Buy or select. Changes `save` unless the horse is unaffordable. */
+export function tryBuy(save: RiderSave, { id, price }: HorseDef): 'select' | 'buy' | 'poor' {
+  const owned = save.owned.includes(id);
+  if (!owned) {
+    if (!spend(save, price)) return 'poor';
+    save.owned.push(id);
   }
-  save.current = horse.id;
-  writeSave(save);
-  return result;
+  save.current = id;
+  return owned ? 'select' : 'buy';
 }
 
-/** Buy and take in hand; an owned one is only taken in hand. Mutates and persists `save` unless it is unaffordable. */
+/** Buy and take in hand; an owned one is only taken in hand. Changes `save` unless it is unaffordable. */
 export function tryBuyWeapon(save: RiderSave, { id, price }: WeaponDef): 'select' | 'buy' | 'poor' {
   const owned = save.weapons.includes(id);
   if (!owned) {
-    if (save.money < price) return 'poor';
-    save.money -= price;
+    if (!spend(save, price)) return 'poor';
     save.weapons.push(id);
   }
   save.weapon = id;
-  writeSave(save);
   return owned ? 'select' : 'buy';
 }

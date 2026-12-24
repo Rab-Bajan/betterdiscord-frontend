@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { World } from '../types';
+import { NO_BOOST, TOP_SPEED, type Boost } from './boost';
 
 const G = 22; // m/s², gravity while airborne
 const STEP = 0.35; // max substep (m) so sprinting never tunnels through a wall
@@ -43,6 +44,7 @@ export interface Body {
   /** Position pops from face changes; the renderer eases them out. */
   jolt: THREE.Vector3;
   stats: BodyStats;
+  boost: Readonly<Boost>;
   resize(H: number): void;
   step(dt: number, inp: BodyInput): void;
 }
@@ -91,6 +93,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
     s: 0, surf: GROUND, H: 1,
     jolt: new THREE.Vector3(),
     stats: { maxSpeed: 14, accel: 8, jump: 6 },
+    boost: NO_BOOST,
     resize(H) {
       b.H = H;
       if (b.surf) push(b.surf, H);
@@ -309,15 +312,15 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
   }
 
   function step(dt: number, inp: BodyInput) {
-    const { maxSpeed, accel, jump } = b.stats;
+    const { boost } = b, accel = b.stats.accel * boost.accel, jump = b.stats.jump * boost.jump;
     if (inp.turn) b.fwd.applyAxisAngle(b.up, inp.turn);
     if (b.surf) {
-      const top = maxSpeed * (inp.sprint ? 1.4 : 1);
+      const top = Math.min(TOP_SPEED, b.stats.maxSpeed * boost.speed * (inp.sprint ? 1.4 : 1));
       if (inp.throttle > 0) b.s = b.s > top ? Math.max(top, b.s - accel * dt) : Math.min(top, b.s + accel * dt * (b.s < 0 ? 3 : 1));
       else if (inp.throttle < 0) b.s = b.s > 0 ? Math.max(0, b.s - 2.5 * accel * dt) : Math.max(-2.5, b.s - 0.5 * accel * dt);
       else b.s -= Math.sign(b.s) * Math.min(Math.abs(b.s), 0.4 * accel * dt);
       if (inp.jump) leave(jump, b.up.y > 0.9 ? 0 : (2 * jump) / G + 0.1); // a hop off a wall lands back on it
-      else if (b.up.y < 0.5 && Math.abs(b.s) < GRIP_MIN) leave(1, 0);
+      else if (b.up.y < 0.5 && Math.abs(b.s) < GRIP_MIN / boost.grip) leave(1, 0);
       else {
         const n = Math.min(60, Math.ceil((Math.abs(b.s) * dt) / STEP));
         for (let i = 0; i < n && b.surf; i++) slide((b.s * dt) / n, inp.throttle > 0 && b.s > 0);

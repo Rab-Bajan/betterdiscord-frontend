@@ -12,22 +12,18 @@ import type { Planes } from './planes';
 import { createPlayer } from './player';
 import { CAR_HALF } from './cars';
 import type { Car } from './cars';
-import { HORSES, WEAPONS, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
+import { NO_BOOST, mixBoosts } from './boost';
+import { HORSES, WEAPONS, emptySave, fmt, horseById, loadSave, tryBuy, tryBuyWeapon, writeSave } from './shop';
+import type { RiderSave } from './shop';
 import { createWeapons } from './weapons';
-import type { HorseDef, Peds, Player, Target, WeaponDef, WeaponId } from '../types';
+import type { HorseDef, Peds, Player, Target, WeaponDef } from '../types';
 
 export type RiderQuality = 'low' | 'high';
 export type RiderPhase = 'loading' | 'error' | 'ready' | 'playing' | 'paused' | 'shop';
 
-export interface RiderState {
+export interface RiderState extends RiderSave {
   phase: RiderPhase;
   error: string;
-  money: number;
-  owned: readonly string[];
-  current: string;
-  weapons: readonly WeaponId[];
-  /** The one in hand. */
-  weapon: WeaponId | null;
   kmh: number;
   /** Multiplier of the running combo, 0 when none. */
   combo: number;
@@ -37,6 +33,8 @@ export interface RiderState {
   hint: string;
   quality: RiderQuality;
 }
+
+export const initialState = (): RiderState => ({ ...emptySave(), phase: 'loading', error: '', kmh: 0, combo: 0, hits: 0, hint: '', quality: 'high' });
 
 const loadQuality = (): RiderQuality => {
   try { return localStorage.getItem(RIDER_QUALITY_KEY) === 'low' ? 'low' : 'high'; } catch { return 'high'; }
@@ -69,6 +67,7 @@ export class RiderGame {
   #player: Player | null = null;
   #weapons: ReturnType<typeof createWeapons> | null = null;
   #save = loadSave();
+  #boost = NO_BOOST;
   #listeners = new Set<() => void>();
   #floaters: { el: HTMLElement; at: THREE.Vector3; lift: number; t: number }[] = [];
   #projected = new THREE.Vector3();
@@ -84,10 +83,7 @@ export class RiderGame {
   constructor(host: HTMLElement, floaterLayer: HTMLElement) {
     this.#host = host;
     this.#floaterLayer = floaterLayer;
-    this.#state = {
-      phase: 'loading', error: '', money: this.#save.money, owned: [...this.#save.owned],
-      current: this.#save.current, weapons: [...this.#save.weapons], weapon: this.#save.weapon, kmh: 0, combo: 0, hits: 0, hint: '', quality: loadQuality(),
-    };
+    this.#state = { ...initialState(), ...structuredClone(this.#save), quality: loadQuality() };
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
@@ -122,6 +118,7 @@ export class RiderGame {
       this.#weapons = createWeapons(this.#scene, solids, this.#targets(this.#peds, this.#world.cars.list, this.#planes));
       player.hold(this.#heldWeapon());
       player.setHorse(horseById(this.#save.current));
+      this.#refreshBoost();
       player.update(0); // seats the camera, so the start screen shows the ride and not the inside of the saddle
       this.#applyQuality();
       this.#renderer.setAnimationLoop(this.#frame);
@@ -156,7 +153,8 @@ export class RiderGame {
   buy(horse: HorseDef): void {
     if (!this.#player || tryBuy(this.#save, horse) === 'poor') return;
     this.#player.setHorse(horse);
-    this.#set({ money: this.#save.money, owned: [...this.#save.owned], current: this.#save.current, hint: '' });
+    this.#refreshBoost();
+    this.#saved({ hint: '' });
   }
 
   buyWeapon(weapon: WeaponDef): void {
@@ -193,6 +191,20 @@ export class RiderGame {
   #set(patch: Partial<RiderState>): void {
     this.#state = { ...this.#state, ...patch };
     this.#listeners.forEach((l) => l());
+  }
+
+  /** Stores the save after a change and shows it in the state. */
+  #saved(patch: Partial<RiderState>): void {
+    writeSave(this.#save);
+    this.#set({ ...structuredClone(this.#save), ...patch });
+  }
+
+  /** Call when anything a bonus depends on changes. */
+  #refreshBoost(): void {
+    this.#boost = mixBoosts(
+      // one source per line
+    );
+    this.#player?.setBoost(this.#boost);
   }
 
   #unlock(): void {
@@ -235,7 +247,7 @@ export class RiderGame {
 
   #weaponChanged(): void {
     this.#player?.hold(this.#heldWeapon());
-    this.#set({ money: this.#save.money, weapons: [...this.#save.weapons], weapon: this.#save.weapon, hint: '' });
+    this.#saved({ hint: '' });
   }
 
   /** Takes an owned weapon in hand; the one already in hand is put away. */
@@ -245,7 +257,6 @@ export class RiderGame {
       return;
     }
     this.#save.weapon = this.#save.weapon === id ? null : id;
-    writeSave(this.#save);
     this.#weaponChanged();
   }
 
@@ -320,7 +331,7 @@ export class RiderGame {
       this.#weapons?.update(dt, this.#camera, player.vel);
       if (this.#state.hint && this.#time - this.#hintAt > HINT_SECONDS) this.#set({ hint: '' });
       const kmh = Math.round(player.speed() * 3.6);
-      const combo = this.#time - this.#lastHit > COMBO_SECONDS ? 0 : this.#state.combo;
+      const combo = this.#time - this.#lastHit > COMBO_SECONDS * this.#boost.combo ? 0 : this.#state.combo;
       if (kmh !== this.#state.kmh || combo !== this.#state.combo) this.#set({ kmh, combo });
     }
     this.#updateFloaters(dt);
@@ -389,12 +400,11 @@ export class RiderGame {
 
   /** Pays for a hit, growing the combo if the last one was recent. */
   #reward(base: number, at: THREE.Vector3): void {
-    const combo = this.#time - this.#lastHit <= COMBO_SECONDS ? Math.min(this.#state.combo + 1, 3) : 1;
+    const combo = this.#time - this.#lastHit <= COMBO_SECONDS * this.#boost.combo ? Math.min(this.#state.combo + 1, 3) : 1;
     this.#lastHit = this.#time;
-    const reward = Math.round(base) * combo;
+    const reward = Math.round(base * this.#boost.pay) * combo;
     this.#save.money += reward;
-    writeSave(this.#save);
-    this.#set({ money: this.#save.money, combo, hits: this.#state.hits + 1 });
+    this.#saved({ combo, hits: this.#state.hits + 1 });
     this.#addFloater(at, `+${fmt(reward)}`, combo);
   }
 

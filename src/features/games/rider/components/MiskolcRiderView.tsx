@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { RiderGame, type RiderState } from '../lib/game';
+import { RiderGame, initialState } from '../lib/game';
 import RiderHud from './RiderHud';
 import RiderShop from './RiderShop';
 import './rider.css';
 
-const LOADING: RiderState = { phase: 'loading', error: '', money: 0, owned: [], current: 'szinva', weapons: [], weapon: null, kmh: 0, combo: 0, hits: 0, hint: '', quality: 'high' };
+const LOADING = initialState();
 const noSubscribe = () => () => {};
 const loadingSnapshot = () => LOADING;
 
@@ -81,7 +81,7 @@ export default function MiskolcRiderView({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      {phase === 'shop' && <RiderShop state={state} onBuy={(h) => game?.buy(h)} onBuyWeapon={(w) => game?.buyWeapon(w)} onClose={() => game?.closeShop()} />}
+      {phase === 'shop' && game && <RiderShop state={state} game={game} />}
     </div>
   );
 }
