@@ -184,7 +184,8 @@ export async function createPlayer(scene: THREE.Scene, camera: THREE.Perspective
   function update(dt: number) {
     const { down, state } = input;
     const sprint = down('ShiftLeft', 'ShiftRight');
-    const throttle = Number(down('KeyW', 'ArrowUp') || nitro) - Number(down('KeyS', 'ArrowDown'));
+    const back = down('KeyS', 'ArrowDown');
+    const throttle = Number(down('KeyW', 'ArrowUp') || (nitro && !back)) - Number(back);
     const steer = Number(down('KeyA', 'ArrowLeft')) - Number(down('KeyD', 'ArrowRight'));
     const turn = (steer * dt * 2 * body.boost.turn) / (1 + Math.abs(body.s) / 30) + state.yaw;
     const jump = body.surf !== null && performance.now() - state.jumpAt < JUMP_BUFFER;

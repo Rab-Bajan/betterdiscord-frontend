@@ -243,6 +243,8 @@ export class RiderGame {
 
   toggleStats(): void {
     const stats = this.#state.stats ? null : NO_STATS;
+    this.#statsAt = performance.now(); // the counters ran on while it was off
+    this.#statsFrames = 0;
     try { localStorage.setItem(RIDER_STATS_KEY, stats ? '1' : '0'); } catch { /* storage full or disabled */ }
     this.#set({ stats });
   }
@@ -654,7 +656,8 @@ export class RiderGame {
       const behind = p.z > 1;
       f.el.style.opacity = behind ? '0' : String(Math.min(1, (FLOATER_SECONDS - f.t) / 0.5));
       // Kept inside the view: what was just hit is often right under the rider.
-      f.el.style.left = `${THREE.MathUtils.clamp((p.x + 1) / 2, 0.15, 0.85) * w}px`;
+      const half = Math.min(w / 2, (f.el.offsetWidth || 0) / 2); // long texts stay whole on narrow screens
+      f.el.style.left = `${THREE.MathUtils.clamp(((p.x + 1) / 2) * w, Math.max(0.15 * w, half), Math.min(0.85 * w, w - half))}px`;
       f.el.style.top = `${THREE.MathUtils.clamp((1 - p.y) / 2, 0.22, 0.66) * h}px`;
       f.el.style.transform = `translate(-50%,-50%) scale(${1 + Math.max(0, 0.25 - f.t) * 2})`;
       return true;
