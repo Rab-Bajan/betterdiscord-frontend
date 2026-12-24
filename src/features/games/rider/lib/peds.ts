@@ -58,7 +58,6 @@ type PartName = keyof ReturnType<typeof bodyParts>;
 const PAIRED: readonly PartName[] = ['upperArm', 'lowerArm', 'thigh', 'shin', 'shoe'];
 
 interface Walker extends Ped {
-  i: number;
   state: 'walk' | 'fly' | 'lie' | 'gone';
   timer: number; wait: number; fade: number; bounces: number;
   /** Position on the walk graph: segment, distance walked, end it came from, sideways offset. */
@@ -70,21 +69,23 @@ interface Walker extends Ped {
   dress: boolean; longHair: boolean; hat: boolean; backpack: boolean;
   /** Height of the ground or roof below, tracked while knocked over. */
   floor: number;
+  pose: Pose; colors: Record<PartName, THREE.Color>;
   com: THREE.Vector3; vel: THREE.Vector3; angVel: THREE.Vector3;
   q: THREE.Quaternion; qFrom: THREE.Quaternion; qLie: THREE.Quaternion;
 }
 interface Pose { th: number; kL: number; kR: number; sh: number; el: number; abd: number; legAbd: number; twist: number; flail: boolean }
+const restPose = (): Pose => ({ th: 0, kL: 0.1, kR: 0.1, sh: 0, el: -0.3, abd: 0.07, legAbd: 0.02, twist: 0, flail: false });
 
 export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: THREE.Vector3 }, count = 60): Peds {
   const segs = world.sidewalks.map(({ a, b }: Segment) => ({ a, b, len: a.distanceTo(b), dir: b.clone().sub(a).normalize() }));
   if (!segs.length) count = 0;
   // corner graph: for each segment end, the segments that start or end there
-  const near = (p: THREE.Vector3, q: THREE.Vector3): boolean => p.distanceToSquared(q) < 0.25;
-  const links = segs.map((s, i) => [s.a, s.b].map((e) => {
-    const out: [number, 0 | 1][] = [];
-    segs.forEach((o, j) => { if (j !== i) { if (near(e, o.a)) out.push([j, 0]); else if (near(e, o.b)) out.push([j, 1]); } });
-    return out;
+  const corners = new Map<string, [number, 0 | 1][]>(), corner = (p: THREE.Vector3): string => `${Math.round(p.x)},${Math.round(p.z)}`;
+  segs.forEach((s, i) => ([s.a, s.b] as const).forEach((e, end) => {
+    const key = corner(e), ends = corners.get(key);
+    if (ends) ends.push([i, end as 0 | 1]); else corners.set(key, [[i, end as 0 | 1]]);
   }));
+  const links = segs.map((s, i) => [s.a, s.b].map((e) => corners.get(corner(e))!.filter(([j]) => j !== i)));
 
   // dithered fade, so knocked people (and their shadows) dissolve without transparency sorting
   const dither = <T extends THREE.Material>(m: T): T => {
@@ -116,7 +117,7 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
   })) as Record<PartName, { im: THREE.InstancedMesh; fade: THREE.InstancedBufferAttribute }>;
 
   const camPos = world.camPos ?? world.spawn;
-  const tmpV = new THREE.Vector3(), target = new THREE.Vector3(), tmpC = new THREE.Color(), dq = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3();
+  const tmpV = new THREE.Vector3(), target = new THREE.Vector3(), dq = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3();
   const body = new THREE.Matrix4(), chest = new THREE.Matrix4(), head = new THREE.Matrix4(), A = new THREE.Matrix4(), B = new THREE.Matrix4(), local = new THREE.Matrix4();
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0), pivotM = new THREE.Matrix4().makeTranslation(0, -PIVOT, 0);
 
@@ -127,9 +128,10 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
 
   /** Put a walker on a random spot, preferably within [minD, maxD] of `center` and away from where it was. */
   const place = (p: Walker, center: THREE.Vector3, minD: number, maxD: number, awayD = 0): void => {
-    const old = tmpV.copy(p.pos);
+    const old = tmpV.copy(p.pos), close: number[] = [];
+    segs.forEach(({ a, len }, i) => { if (a.distanceTo(center) < maxD + len) close.push(i); });
     for (let k = 0; k < 80; k++) {
-      p.seg = Math.floor(Math.random() * segs.length); p.t = Math.random() * segs[p.seg]!.len;
+      p.seg = close.length ? pick(close) : Math.floor(Math.random() * segs.length); p.t = Math.random() * segs[p.seg]!.len;
       p.from = Math.random() < 0.5 ? 0 : 1; p.lat = rr(-1, 1);
       pointOn(p.seg, p.t, p.from, p.lat, p.pos);
       const d = Math.hypot(p.pos.x - center.x, p.pos.z - center.z);
@@ -150,11 +152,7 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
       pelvis: pants, torso: shirt, head: skin, hairShort: hair, hairLong: hair, hat: pick(SHIRT), skirt: shirt, backpack: pick(PANTS),
       upperArm: bareArms ? skin : shirt, lowerArm: bareArms ? skin : sleeve, thigh: p.dress ? skin : pants, shin: bareLegs ? skin : pants, shoe: shoes,
     };
-    for (const name of Object.keys(parts) as PartName[]) {
-      const { im } = parts[name];
-      for (const k of PAIRED.includes(name) ? [2 * p.i, 2 * p.i + 1] : [p.i]) im.setColorAt(k, tmpC.set(look[name]));
-      im.instanceColor!.needsUpdate = true;
-    }
+    for (const name of Object.keys(parts) as PartName[]) p.colors[name].set(look[name]);
   };
 
   /** Highest surface at (x, z) that is not above `y`. */
@@ -269,40 +267,43 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
     if (p.timer > LIE_SECONDS + FADE_SECONDS) { p.state = 'gone'; p.timer = 0; p.wait = rr(4, 9); }
   };
 
-  const put = (name: PartName, idx: number, m: THREE.Matrix4, fade: number): void => {
+  const put = (name: PartName, idx: number, m: THREE.Matrix4, p: Walker): void => {
     parts[name].im.setMatrixAt(idx, m);
-    parts[name].fade.array[idx] = fade;
+    parts[name].im.setColorAt(idx, p.colors[name]);
+    parts[name].fade.array[idx] = p.fade;
   };
   const joint = (out: THREE.Matrix4, parent: THREE.Matrix4, x: number, y: number, z: number, rz: number, rx: number): THREE.Matrix4 =>
     out.multiplyMatrices(parent, local.makeRotationFromEuler(E.set(rx, 0, rz, 'ZXY')).setPosition(x, y, z));
 
-  const write = (p: Walker, pose: Pose): void => {
-    const { i, fade } = p, show = (on: boolean, m: THREE.Matrix4): THREE.Matrix4 => (on && p.state !== 'gone' ? m : ZERO);
+  /** Writes a walker into slot `i` of the instanced parts. */
+  const write = (p: Walker, i: number): void => {
+    const { pose } = p, show = (on: boolean, m: THREE.Matrix4): THREE.Matrix4 => (on ? m : ZERO);
     body.compose(p.com, p.q, S.set(p.scale * p.build, p.scale, p.scale * p.build)).multiply(pivotM);
     chest.multiplyMatrices(body, local.makeRotationY(pose.twist)); // shoulders turn against the hips
     head.multiplyMatrices(body, local.makeRotationY(p.state === 'walk' ? p.look : 0).setPosition(0, NECK, 0)).multiply(local.makeTranslation(0, -NECK, 0));
-    put('pelvis', i, show(true, body), fade); put('skirt', i, show(p.dress, body), fade);
-    put('torso', i, show(true, chest), fade); put('backpack', i, show(p.backpack, chest), fade);
-    put('head', i, show(true, head), fade); put('hat', i, show(p.hat, head), fade);
-    put('hairShort', i, show(!p.longHair, head), fade); put('hairLong', i, show(p.longHair, head), fade);
+    put('pelvis', i, show(true, body), p); put('skirt', i, show(p.dress, body), p);
+    put('torso', i, show(true, chest), p); put('backpack', i, show(p.backpack, chest), p);
+    put('head', i, show(true, head), p); put('hat', i, show(p.hat, head), p);
+    put('hairShort', i, show(!p.longHair, head), p); put('hairLong', i, show(p.longHair, head), p);
     for (const s of [1, -1]) {
       const k = 2 * i + (s > 0 ? 0 : 1);
       joint(A, chest, s * 0.182, 1.45, 0, s * pose.abd, pose.sh * (pose.flail ? -s : s));
-      put('upperArm', k, show(true, A), fade);
-      put('lowerArm', k, show(true, joint(B, A, 0, -0.28, 0, 0, pose.el)), fade);
+      put('upperArm', k, show(true, A), p);
+      put('lowerArm', k, show(true, joint(B, A, 0, -0.28, 0, 0, pose.el)), p);
       joint(A, body, s * 0.09, 0.92, 0, s * pose.legAbd, pose.th * (pose.flail && s < 0 ? -0.6 : pose.flail ? 1 : s));
-      put('thigh', k, show(true, A), fade);
+      put('thigh', k, show(true, A), p);
       joint(B, A, 0, -0.44, 0, 0, s > 0 ? pose.kL : pose.kR);
-      put('shin', k, show(true, B), fade); put('shoe', k, show(true, B), fade);
+      put('shin', k, show(true, B), p); put('shoe', k, show(true, B), p);
     }
   };
 
-  const list = Array.from({ length: count }, (_, i): Walker => {
+  const list = Array.from({ length: count }, (): Walker => {
     const p: Walker = {
-      i, pos: new THREE.Vector3(), radius: 0.4, alive: true, knock: (v) => knock(p, v),
+      pos: new THREE.Vector3(), radius: 0.4, alive: true, knock: (v) => knock(p, v),
       state: 'walk', timer: 0, wait: 0, fade: 1, bounces: 0, seg: 0, t: 0, from: 0, lat: 0,
       yaw: 0, look: 0, phase: rr(0, 6.3), flail: rr(0, 10), idle: 0, gait: 1, scale: 1, build: 1, speed: 1,
       dress: false, longHair: false, hat: false, backpack: false, floor: 0,
+      pose: restPose(), colors: Object.fromEntries(Object.keys(parts).map((name) => [name, new THREE.Color()])) as Walker['colors'],
       com: new THREE.Vector3(), vel: new THREE.Vector3(), angVel: new THREE.Vector3(),
       q: new THREE.Quaternion(), qFrom: new THREE.Quaternion(), qLie: new THREE.Quaternion(),
     };
@@ -318,7 +319,7 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
     const far = list[frame++ % list.length];
     if (far?.state === 'walk' && far.pos.distanceTo(camPos) > 230) { place(far, camPos, 70, 170); far.fade = 0; }
     for (const p of list) {
-      const pose: Pose = { th: 0, kL: 0.1, kR: 0.1, sh: 0, el: -0.3, abd: 0.07, legAbd: 0.02, twist: 0, flail: false };
+      const pose = p.pose = restPose();
       p.timer += dt;
       if (p.state === 'gone' && p.timer > p.wait) { // respawn near the player, but not where it fell
         dress(p);
@@ -330,11 +331,28 @@ export function createPedestrians(scene: THREE.Scene, world: World & { camPos?: 
         if (p.state === 'fly') fly(p, dt, pose); else if (p.state === 'lie') lie(p, dt, pose);
         p.pos.set(p.com.x, Math.max(p.floor, p.com.y - PIVOT * p.scale), p.com.z);
       }
-      write(p, pose);
     }
-    for (const { im, fade } of Object.values(parts)) { im.instanceMatrix.needsUpdate = true; fade.needsUpdate = true; }
   };
 
   update(0);
-  return { list, update, dispose: () => disposeTree(root) };
+
+  // Only people in view are drawn. Chosen right before rendering, when the camera is where the frame will show it.
+  const before = scene.onBeforeRender, view = new THREE.Frustum(), clip = new THREE.Matrix4(), around = new THREE.Sphere();
+  scene.onBeforeRender = (...args) => {
+    before.apply(scene, args);
+    const camera = args[2];
+    view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let n = 0;
+    for (const p of list) {
+      around.set(p.com, 3 + p.com.y); // wide enough for the shadow, which falls further away the higher they fly
+      if (p.state !== 'gone' && view.intersectsSphere(around)) write(p, n++);
+    }
+    for (const name of Object.keys(parts) as PartName[]) {
+      const { im, fade } = parts[name];
+      im.count = PAIRED.includes(name) ? 2 * n : n;
+      im.instanceMatrix.needsUpdate = fade.needsUpdate = true;
+      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
+  };
+  return { list, update, dispose() { scene.onBeforeRender = before; disposeTree(root); } };
 }

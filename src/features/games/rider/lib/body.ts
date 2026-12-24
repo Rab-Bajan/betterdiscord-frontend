@@ -14,6 +14,8 @@ const FLY_AFTER = 0.2; // s in the air before the wings take over, so a tap stay
 const FLY_EASE = 4; // 1/s, how fast the flying velocity follows the rider
 const CEILING = 120; // m
 const REFILL_SECONDS = 4; // from no stamina to full, on any surface
+const LOOK = 30; // m, how far ahead a surface can matter
+const CELL = 50, MARGIN = 40; // m: grid of nearby boxes; MARGIN is LOOK plus more than one step's travel
 const DASH_FADE = 40; // m/s² back to normal speed after a dash
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
@@ -97,9 +99,21 @@ function insideGrown(box: THREE.Box3, p: THREE.Vector3, g: number) {
   });
 }
 
+/** Looks up the boxes within MARGIN of a spot, in their original order. */
+function boxGrid(all: readonly THREE.Box3[]): (x: number, z: number) => readonly THREE.Box3[] {
+  const cells = new Map<number, THREE.Box3[]>(), at = (v: number) => Math.floor(v / CELL), key = (i: number, k: number) => i * 1e4 + k;
+  for (const box of all) {
+    for (let i = at(box.min.x - MARGIN); i <= at(box.max.x + MARGIN); i++) for (let k = at(box.min.z - MARGIN); k <= at(box.max.z + MARGIN); k++) {
+      const cell = cells.get(key(i, k));
+      if (cell) cell.push(box); else cells.set(key(i, k), [box]);
+    }
+  }
+  return (x, z) => cells.get(key(at(x), at(z))) ?? [];
+}
+
 /** Pure movement core: no DOM, no rendering. Gravity is -up while riding. */
-export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
-  const boxes = world.buildings.map((b) => b.box);
+export function createBody(world: Pick<World, 'buildings' | 'half'>, near = boxGrid(world.buildings.map((b) => b.box))): Body {
+  let boxes: readonly THREE.Box3[] = []; // those around the body, looked up once per step
   let airHold = 0; // seconds of wall gravity left after a hop off a wall
   let airTime = 0; // seconds since it left a surface
   let dashSpeed = 0, dashLeft = 0; // m/s, 0 when not dashing; seconds
@@ -150,7 +164,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
   function cast(o: THREE.Vector3, d: THREE.Vector3, reach: number): Hit | null {
     let best: Hit | null = null;
     const consider = (h: Hit | null) => {
-      if (!h) return;
+      if (!h || h.t > LOOK) return;
       const t = h.t - reach / Math.max(-d.getComponent(h.a) * h.s, 1e-3);
       if (!best || t < best.t) best = { ...h, t };
     };
@@ -370,6 +384,7 @@ export function createBody(world: Pick<World, 'buildings' | 'half'>): Body {
 
   function step(dt: number, inp: BodyInput) {
     const { boost } = b, jump = b.stats.jump * boost.jump;
+    boxes = near(b.pos.x, b.pos.z);
     if (dashSpeed) tickDash(dt, inp);
     if (inp.turn) b.fwd.applyAxisAngle(b.up, inp.turn);
     if (b.surf) {

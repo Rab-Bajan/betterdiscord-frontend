@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBody } from '../../../../src/features/games/rider/lib/body';
 import { createPedestrians } from '../../../../src/features/games/rider/lib/peds';
+import { planeRoutes } from '../../../../src/features/games/rider/lib/planes';
 import { createWorld } from '../../../../src/features/games/rider/lib/world';
 import type { World } from '../../../../src/features/games/rider/types';
 
@@ -51,21 +53,34 @@ describe('rider world and pedestrians', () => {
     expect(session()).toBe(session());
   }, 20_000);
 
-  it('hides far props and balconies but never buildings, and brings them back on approach', () => {
+  it('hides props, balconies and buildings beyond their distance, and brings them back on approach', () => {
     const scene = new THREE.Scene(), world = createWorld(scene), box = new THREE.Box3();
-    const meshes: THREE.Mesh[] = [];
-    scene.traverse((o) => { if (o instanceof THREE.Mesh && o.frustumCulled) meshes.push(o); });
-    const far = (m: THREE.Mesh) => box.setFromObject(m).distanceToPoint(world.camPos);
-    const hidden = () => meshes.filter((m) => !m.visible);
+    const list = (visible: boolean) => {
+      const out: THREE.Mesh[] = [];
+      scene.traverse((o) => { if (o instanceof THREE.Mesh && o.frustumCulled && o.visible === visible) out.push(o); });
+      return out;
+    };
+    const far = (m: THREE.Mesh) => {
+      box.setFromObject(m);
+      box.min.y = -Infinity; box.max.y = Infinity; // along the ground
+      return box.distanceToPoint(world.camPos);
+    };
+    const hidden = () => list(false);
     for (const [high, limit, view] of [[true, 300, 900], [false, 180, 450]] as const) {
       expect(world.setDetail(high)).toBe(view);
       expect((scene.fog as THREE.Fog).far).toBe(view); // cut off only where the fog is solid
-      for (const x of [-290, 0, 290]) {
+      for (const x of [-890, 0, 890]) {
         world.camPos.set(x, 3, x);
         world.update(0.016);
         expect(hidden().length).toBeGreaterThan(5);
-        for (const m of meshes) if (far(m) < limit) expect(m.visible).toBe(true);
         for (const m of hidden()) expect(far(m)).toBeGreaterThanOrEqual(limit);
+        // what is still drawn beyond the props' distance is a building, road or hill
+        for (const m of list(true)) {
+          const d = far(m);
+          if (d < limit) continue;
+          expect(m).not.toBeInstanceOf(THREE.InstancedMesh);
+          expect(d).toBeLessThan(view);
+        }
       }
     }
     world.camPos.set(0, 3, 0);
@@ -74,9 +89,103 @@ describe('rider world and pedestrians', () => {
     world.camPos.y = 118; // flying straight up changes nothing below
     world.update(0.016);
     expect(hidden()).toEqual(onStreet);
-    // every kind of building shell and the TV tower stay: only the balcony material is ever hidden
-    const kinds = new Set(meshes.filter((m) => !(m instanceof THREE.InstancedMesh) && !m.visible).map((m) => m.material));
-    expect(kinds.size).toBe(1);
+    world.dispose();
+  }, 20_000);
+
+  it('builds balconies one cell a frame around the rider, frees them behind, and rebuilds them alike', () => {
+    const scene = new THREE.Scene(), world = createWorld(scene), root = scene.getObjectByName('rider-world')!;
+    const base = new Set(root.children), tiles = () => root.children.filter((o): o is THREE.Mesh => !base.has(o));
+    const shapes = () => new Map(tiles().map(({ geometry: g }) => {
+      g.computeBoundingBox();
+      return [g.boundingBox!.getCenter(new THREE.Vector3()).toArray().join(), g.getAttribute('position').count];
+    }));
+    world.setDetail(true);
+    const start = shapes(), seen = new Set<THREE.Mesh>();
+    let live = 0, most = 0, freed = 0;
+    const track = () => {
+      const now = tiles();
+      for (const m of now) if (!seen.has(m)) { seen.add(m); m.geometry.addEventListener('dispose', () => { freed++; }); }
+      live = now.length;
+      most = Math.max(most, live);
+    };
+    track();
+    const go = (x: number, z: number) => {
+      const before = seen.size;
+      world.camPos.set(x, 3, z);
+      world.update(1 / 60);
+      track();
+      expect(seen.size - before).toBeLessThanOrEqual(1);
+    };
+    for (let s = 0; s <= 890; s += 1.25) go(s, 37); // 75 m/s
+    for (let s = 37; s <= 890; s += 1.25) go(890, s);
+    expect(live).toBeLessThan(start.size); // the far corner has fewer neighbours
+    for (let s = 890; s >= 0; s -= 1.25) go(s, Math.max(s, 37));
+    expect(seen.size).toBeGreaterThan(start.size * 2);
+    expect(freed).toBe(seen.size - live);
+    expect(most).toBeLessThan(start.size * 2);
+    const again = shapes();
+    for (const [at, n] of start) expect(again.get(at)).toBe(n);
+    world.dispose();
+    expect(freed).toBe(seen.size);
+  }, 30_000);
+
+  it('keeps every pedestrian near a rider in the far corner, and draws only those in view', () => {
+    const scene = new THREE.Scene(), world = createWorld(scene), peds = createPedestrians(scene, world, 60);
+    world.camPos.set(890, 2, 890);
+    for (let i = 0; i < 200; i++) peds.update(1 / 60);
+    for (const { pos } of peds.list) {
+      expect(pos.distanceTo(world.camPos)).toBeLessThan(231);
+      expect(Math.max(Math.abs(pos.x), Math.abs(pos.z))).toBeLessThan(world.half);
+    }
+    const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.1, 900), dir = new THREE.Vector3();
+    const parts = scene.getObjectByName('rider-peds')!.children as THREE.InstancedMesh[];
+    const drawn = (yaw: number) => {
+      camera.position.set(890, 2, 890);
+      camera.rotation.set(0, yaw, 0);
+      camera.updateMatrixWorld();
+      scene.onBeforeRender(...([null, scene, camera, null] as unknown as Parameters<typeof scene.onBeforeRender>));
+      return Math.min(...parts.map((m) => m.count));
+    };
+    expect(drawn(-Math.PI * 0.75)).toBeLessThan(10); // out of the map
+    const n = drawn(Math.PI / 4), ahead = peds.list.filter(({ pos }) => camera.getWorldDirection(dir).angleTo(pos.clone().sub(camera.position)) < 0.6).length;
+    expect(ahead).toBeGreaterThan(10);
+    expect(n).toBeGreaterThanOrEqual(ahead);
+    peds.dispose(); world.dispose();
+  }, 20_000);
+
+  it('rides exactly the same with the nearby boxes as with all of them, and never into a building', () => {
+    const world = createWorld(new THREE.Scene()), boxes = world.buildings.map((b) => b.box);
+    expect(boxes.length).toBeGreaterThan(700);
+    let seed = 5, high = 0;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 24; n++) {
+      const a = createBody(world), b = createBody(world, () => boxes), flies = n % 2 > 0;
+      const x = Math.round((rnd() - 0.5) * 22) * 75, z = (rnd() - 0.5) * 1700, yaw = rnd() * 6.3;
+      for (const body of [a, b]) {
+        body.pos.set(x, 1, z);
+        body.fwd.set(Math.sin(yaw), 0, Math.cos(yaw));
+        body.stats = { maxSpeed: 46, accel: 20, jump: 9, wings: { climb: 9, seconds: 8 } };
+      }
+      let turn = 0;
+      for (let i = 0; i < 1200; i++) {
+        if (i % 40 === 0) turn = (rnd() - 0.5) * 3;
+        const inp = { throttle: 1, turn: turn / 60, sprint: true, jump: rnd() < 0.02, fly: flies && i % 400 < 200 };
+        if (i === 500) { a.launch(40); b.launch(40); }
+        if (i === 700) { a.dash(75, 2); b.dash(75, 2); }
+        a.step(1 / 60, inp); b.step(1 / 60, inp);
+        if (!a.pos.equals(b.pos) || !a.fwd.equals(b.fwd)) expect.fail(`ride ${n} differs at step ${i}: ${a.pos.toArray()} / ${b.pos.toArray()}`);
+        if (boxes.some((box) => box.containsPoint(a.pos))) expect.fail(`ride ${n} is inside a building at step ${i}`);
+        high = Math.max(high, a.pos.y);
+      }
+    }
+    expect(high).toBeGreaterThan(20); // it did climb
+    world.dispose();
+  }, 60_000);
+
+  it('keeps every plane below the flying ceiling and within a rocket of the street', () => {
+    const world = createWorld(new THREE.Scene()), routes = planeRoutes(world.half, [...world.buildings, ...world.scenery]);
+    expect(routes).toHaveLength(12);
+    for (const { y } of routes) expect(y).toBeLessThan(110);
     world.dispose();
   }, 20_000);
 

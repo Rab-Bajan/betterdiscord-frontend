@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createCars } from './cars';
 import type { Cars } from './cars';
-import { box, cellGeos, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
+import { box, byCell, cellGeos, disposeTree, flat, newGeo, quad, scatter, toGeometry, wall, WHITE } from './world/geometry';
 import type { Geo, Placement, V3 } from './world/geometry';
 import { benchGeometry, carGeometry, lampGeometry, signalGeometry, treeGeometry } from './world/props';
 import { blockRng, createRng } from './world/rng';
@@ -13,14 +13,17 @@ import type { World } from '../types';
 
 // Road centre lines every STEP on both axes; the ring road at +-HALF bounds the playable area, filler blocks
 // continue out to +-OUTER so the city does not end at the edge.
-const STEP = 75, HALF = 300, OUTER = 600, ROAD_W = 10, WALK_W = 4;
+const STEP = 75, HALF = 900, OUTER = 1200, ROAD_W = 10, WALK_W = 4;
 const WALK_MID = ROAD_W / 2 + WALK_W / 2; // sidewalk centre line offset from the road centre
+const GROUND = 3800; // side of the grass: reaches full fog from every corner of the map
 const PARK = 3.95; // parked car offset from the road centre
 
-// Draw distances. Shells (buildings, roads) end in full fog; balconies, props and trees fade out much earlier.
+// Draw distances along the ground. Shells (buildings, roads) end in full fog; balconies, props and trees fade out much earlier.
 const SHELL_FAR = { high: 900, low: 450 }, DETAIL_FAR = { high: 300, low: 180 };
 // What has few triangles gets larger cells, to keep the draw calls down.
 const SHELL_CELL = 400, LIGHT_CELL = 200;
+// Balcony cells are built this far (m) before they come into range, and freed this far behind it.
+const TILE_AHEAD = 60, TILE_KEEP = 150;
 
 const TINTS = ['#ffffff', '#ffffff', '#ffffff', '#f7f1e6', '#ffe7a8', '#ffdcbc', '#dff0c4', '#d5e4f2', '#f8d3c4', '#f1db92'];
 const BALCONIES = ['#6d8fb0', '#c98a4a', '#8aa36f', '#e7e3da', '#b9b1a2', '#b5655a', '#d9b25a'];
@@ -55,7 +58,7 @@ function layoutBlock({ rand, rr, pick }: Rng, x0: number, z0: number, x1: number
   return out;
 }
 
-function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THREE.IUniform<number>) {
+function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THREE.IUniform<number>, shellFar: THREE.IUniform<number>) {
   const std = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const off = (f: number): THREE.MeshStandardMaterialParameters => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
   // Buildings cast with their sunny side; by default three.js uses the far side, and the sun then catches the
@@ -79,20 +82,27 @@ function createMaterials(rng: Rng, time: THREE.IUniform<number>, detailFar: THRE
     leaf: std({ ...leafTextures(rng), vertexColors: true, roughness: 0.8, alphaTest: 0.4, side: THREE.DoubleSide }),
   };
   // the same map sampled at a much larger scale hides the 5 m grass tiling
+  // Fog by distance, not by depth: things then stay equally hazy while the camera turns, and the cut below is round too.
+  const roundFog = (sh: THREE.WebGLProgramParametersWithUniforms): void => {
+    sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'vFogDepth = length(mvPosition.xyz);');
+  };
   mats.grass.onBeforeCompile = (sh) => {
+    roundFog(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.35 + 4.0 * texture2D(map, vMapUv * 0.037).g;');
   };
-  const tower3d = { shaft: mats.detail.clone(), deck: mats.prop.clone() }; // a landmark: never fades
+  const tower3d = { shaft: mats.detail.clone(), deck: mats.prop.clone() }; // a landmark: fades with the buildings
   // Dithered over the last fifth of the distance, so hiding a cell beyond it is never seen. Measured along the ground:
   // height must not count, or the trees and cars below would vanish while flying up.
-  const fade = (sh: THREE.WebGLProgramParametersWithUniforms): void => {
-    sh.uniforms.detailFar = detailFar;
-    sh.fragmentShader = 'uniform float detailFar;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
-      '#include <clipping_planes_fragment>\nif (length(vViewPosition - dot(vViewPosition, viewMatrix[1].xyz) * viewMatrix[1].xyz) > detailFar * (0.8 + 0.2 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))))) discard;');
+  const fade = (far: THREE.IUniform<number>) => (sh: THREE.WebGLProgramParametersWithUniforms): void => {
+    roundFog(sh);
+    sh.uniforms.drawFar = far;
+    sh.fragmentShader = 'uniform float drawFar;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\nif (length(vViewPosition - dot(vViewPosition, viewMatrix[1].xyz) * viewMatrix[1].xyz) > drawFar * (0.8 + 0.2 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))))) discard;');
   };
-  mats.detail.onBeforeCompile = mats.prop.onBeforeCompile = mats.car.onBeforeCompile = fade;
+  for (const m of [mats.detail, mats.prop, mats.car]) m.onBeforeCompile = fade(detailFar);
+  for (const m of [mats.slab, mats.tower, mats.renovated, mats.ground, mats.gable, mats.roof, mats.asphalt, mats.walk, mats.curb, mats.mark, mats.rock, tower3d.shaft, tower3d.deck]) m.onBeforeCompile = fade(shellFar);
   mats.leaf.onBeforeCompile = (sh) => {
-    fade(sh);
+    fade(detailFar)(sh);
     // leaves keep the crown normal on both sides: three.js would flip it on the back and blacken half of them
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
     sh.uniforms.time = time;
@@ -167,7 +177,8 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   root.name = 'rider-world';
   scene.add(root);
   const spawn = new THREE.Vector3(0, 0, STEP / 2), buildings: World['buildings'] = [], scenery: World['buildings'] = [], sidewalks: World['sidewalks'] = [];
-  const sky = createSky(scene, root, spawn, rng), time = { value: 0 }, detailFar = { value: DETAIL_FAR.high }, mats = createMaterials(rng, time, detailFar);
+  const sky = createSky(scene, root, spawn, rng), time = { value: 0 }, detailFar = { value: DETAIL_FAR.high }, shellFar = { value: SHELL_FAR.high };
+  const mats = createMaterials(rng, time, detailFar, shellFar);
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, cast = true): THREE.Mesh => {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = cast; m.receiveShadow = true;
@@ -183,12 +194,13 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
 
   // --- ground, roads, markings
   // Split into tiles: depth interpolation across kilometre-long triangles lets the grass bleed through the road.
-  const groundGeo = new THREE.PlaneGeometry(3200, 3200, 64, 64).rotateX(-Math.PI / 2), guv = groundGeo.getAttribute('uv');
-  for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) * 640, guv.getY(i) * 640);
+  const groundGeo = new THREE.PlaneGeometry(GROUND, GROUND, GROUND / 50, GROUND / 50).rotateX(-Math.PI / 2), guv = groundGeo.getAttribute('uv');
+  for (let i = 0; i < guv.count; i++) guv.setXY(i, (guv.getX(i) * GROUND) / 5, (guv.getY(i) * GROUND) / 5);
   mesh(groundGeo, mats.grass, false);
 
   const roads: number[] = [], hw = ROAD_W / 2;
-  const shells = cellGeos<'slab' | 'tower' | 'renovated' | 'ground' | 'gable' | 'roof' | 'asphalt' | 'mark' | 'walk' | 'curb'>(SHELL_CELL), details = cellGeos<'detail'>();
+  const shells = cellGeos<'slab' | 'tower' | 'renovated' | 'ground' | 'gable' | 'roof' | 'asphalt' | 'mark' | 'walk' | 'curb'>(SHELL_CELL);
+  const detailed: { x: number; z: number; box: THREE.Box3; add(g: Geo): void }[] = [];
   const paint = new THREE.Color('#e4e4de'), patch = new THREE.Color('#3a3937'), iron = new THREE.Color('#2b2826');
   const lamps: Placement[] = [], cars: Placement[] = [], estates: Placement[] = [], benches: Placement[] = [], signals: Placement[] = [];
   for (let c = -OUTER; c <= OUTER; c += STEP) roads.push(c);
@@ -250,7 +262,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     (r.rand() < 0.22 ? poplars : trees).push({ x, y, z, rot: r.rand() * 6.3, s: r.rr(0.75, 1.35), sy: r.rr(0.9, 1.15), color: leafTint(r) });
   };
   const tileU = TILE_BAYS * BAY_W, tileV = TILE_FLOORS * FLOOR_H;
-  const build = (d: BuildingDef, r: Rng): void => {
+  const build = (d: BuildingDef, r: Rng, own: () => Rng): void => {
     const { x0, x1, z0, z1 } = d, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, top = d.floors * FLOOR_H, h = top + 0.9;
     const isTower = d.kind === 'tower', tint = new THREE.Color(r.pick(TINTS)), shop = r.rand() < 0.4;
     const facadeG = shells.at(isTower ? 'tower' : r.rand() < 0.4 ? 'renovated' : 'slab', cx, cz), groundG = shells.at('ground', cx, cz), gabG = shells.at('gable', cx, cz);
@@ -265,12 +277,14 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     flat(shells.at('roof', cx, cz), x0, z0, x1, z1, h, 8);
     solid(x0, 0, z0, x1, h, z1, d.playable ? buildings : scenery);
     if (!d.playable) return;
-    const detailG = details.at('detail', cx, cz);
-    addDetails(detailG, r, d, faces, shop);
-    if (isTower) { // lift housing: big enough to be a solid, rideable box
-      box(detailG, cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5, tint);
-      solid(cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5);
-    }
+    if (isTower) solid(cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5); // lift housing: big enough to be rideable
+    detailed.push({
+      x: cx, z: cz, box: new THREE.Box3(new THREE.Vector3(x0 - 1, -Infinity, z0 - 1), new THREE.Vector3(x1 + 1, Infinity, z1 + 1)),
+      add(g) {
+        addDetails(g, own(), d, faces, shop);
+        if (isTower) box(g, cx - 2.5, h, cz - 2.5, cx + 2.5, h + 2.6, cz + 2.5, tint);
+      },
+    });
   };
   const tx = STEP * 1.5, tz = -STEP * 1.5, MH = 12, MS = 22; // hill block
   const ring = (x0: number, z0: number, x1: number, z1: number, y: number, w: number, g: Geo, s: number): void => {
@@ -301,7 +315,7 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
     const zx0 = bx0 + WALK_W + 2, zx1 = bx1 - WALK_W - 2, zz0 = bz0 + WALK_W + 2, zz1 = bz1 - WALK_W - 2;
     const isHill = rx < tx && tx < rx + STEP && rz < tz && tz < rz + STEP;
     const own = isHill ? [] : layoutBlock(r, zx0, zz0, zx1, zz1, playable);
-    for (const d of own) build(d, r);
+    own.forEach((d, k) => build(d, r, () => blockRng(rx / STEP, rz / STEP, 4 + k)));
     const blocked = (x: number, z: number, m: number): boolean => own.some((d) => x > d.x0 - m && x < d.x1 + m && z > d.z0 - m && z < d.z1 + m)
       || (isHill && Math.abs(x - tx) < MS + 2 && Math.abs(z - tz) < MS + 2);
     const nTrees = (own.length || isHill ? 10 : 26) * (playable ? 1 : 0.3);
@@ -316,7 +330,6 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   }
 
   for (const { kind, geo } of shells.all()) mesh(toGeometry(geo), mats[kind], !['asphalt', 'mark', 'walk', 'curb'].includes(kind));
-  for (const { geo } of details.all()) mesh(toGeometry(geo), mats.detail);
 
   // --- Avas-style hill with the TV / lookout tower
   const rockG = newGeo(), hillTopG = newGeo(), x0 = tx - MS, x1 = tx + MS, z0 = tz - MS, z1 = tz + MS;
@@ -361,22 +374,44 @@ export function createWorld(scene: THREE.Scene): World & { camPos: THREE.Vector3
   scatter(root, benchGeometry(), mats.prop, benches, LIGHT_CELL);
   scatter(root, signalGeometry(), mats.prop, signals, LIGHT_CELL);
 
-  // Balconies, props and trees: hidden cell by cell beyond their distance. Shells are cut by the camera's far plane.
-  const near = root.children.filter((o): o is THREE.Mesh => o instanceof THREE.InstancedMesh || (o instanceof THREE.Mesh && o.material === mats.detail))
-    .map((m) => {
-      const b = new THREE.Box3().setFromObject(m);
-      b.min.y = -Infinity; b.max.y = Infinity; // distance along the ground, like the fade
-      return { m, box: b };
-    });
-  const cull = (): void => { for (const { m, box: b } of near) m.visible = b.distanceToPoint(sky.camPos) < detailFar.value; };
+  // Hidden cell by cell beyond their distance, where the shader has faded them out completely.
+  const cells = root.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.frustumCulled && o.geometry !== groundGeo).map((m) => {
+    const b = new THREE.Box3().setFromObject(m);
+    b.min.y = -Infinity; b.max.y = Infinity; // distance along the ground, like the fade
+    return { m, box: b, far: m instanceof THREE.InstancedMesh ? detailFar : shellFar };
+  });
+  // Balconies are too much geometry for the whole map: they exist only around the camera.
+  const tiles = byCell(detailed, (d) => d).map((items) => ({ items, box: items.reduce((b, d) => b.union(d.box), new THREE.Box3()), mesh: null as THREE.Mesh | null }));
+  /** Shows what is in range, frees far balconies and builds the nearest missing ones. Returns whether it built any. */
+  const cull = (): boolean => {
+    for (const { m, box: b, far } of cells) m.visible = b.distanceToPoint(sky.camPos) < far.value;
+    let next: (typeof tiles)[number] | null = null, nearest = detailFar.value + TILE_AHEAD;
+    for (const t of tiles) {
+      const d = t.box.distanceToPoint(sky.camPos);
+      if (!t.mesh) {
+        if (d < nearest) { nearest = d; next = t; }
+      } else if (d > detailFar.value + TILE_KEEP) {
+        t.mesh.removeFromParent();
+        t.mesh.geometry.dispose();
+        t.mesh = null;
+      } else t.mesh.visible = d < detailFar.value;
+    }
+    if (!next) return false;
+    const g = newGeo();
+    for (const d of next.items) d.add(g);
+    next.mesh = mesh(toGeometry(g), mats.detail);
+    next.mesh.visible = nearest < detailFar.value;
+    return true;
+  };
 
   return {
     buildings, half: HALF, spawn, sidewalks, camPos: sky.camPos, cars: parked, scenery,
     setDetail(high) {
       const level = high ? 'high' : 'low';
       detailFar.value = DETAIL_FAR[level];
+      shellFar.value = SHELL_FAR[level];
       sky.setFog(SHELL_FAR[level], high);
-      cull();
+      while (cull());
       return SHELL_FAR[level];
     },
     update(dt) { sky.update(dt); time.value += dt; cull(); },
