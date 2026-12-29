@@ -18,7 +18,7 @@ function Gauge({ label, value, text, warn }: { label: string; value: number; tex
   );
 }
 
-/** The cockpit (98): speedometer, fuel, water temperature, bed, damage, lever hint and the bouncing mirror frame (F.10). */
+/** The cockpit (98): speedometer, fuel, water temperature, bed, damage and lever hint. */
 export default function VehicleDash({ hud }: { hud: SweepersVehicleHud }) {
   const d = hud.dash;
   if (!d) {
@@ -26,13 +26,8 @@ export default function VehicleDash({ hud }: { hud: SweepersVehicleHud }) {
       <div className="absolute left-1/2 top-[62%] -translate-x-1/2 z-20 rounded-md px-3 py-1 text-xs font-bold pointer-events-none" style={{ ...panel, color: T.text }}>{hud.prompt}</div>
     ) : null;
   }
-  // the mirror frame bounces with the speed (no reflection: a second scene render would double the draws)
-  const bounce = Math.min(3, d.kmh / 15);
   return (
     <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none flex flex-col items-center gap-2 pb-24" style={{ fontFamily: T.font, color: T.text }} aria-label="Műszerfal">
-      {!d.manual && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 w-40 h-10 rounded-md" style={{ border: '3px solid #1c1c1c', background: 'linear-gradient(180deg, #8fa6bf, #4c5a6a)', transform: `translate(-50%, ${bounce * Math.sin(d.kmh)}px)` }} aria-hidden="true" />
-      )}
       {d.tipHint && <div className="rounded-md px-3 py-1 text-xs font-bold" style={panel}>{d.tipHint}</div>}
       <div className="rounded-xl px-4 py-2 flex items-end gap-4" style={panel}>
         <div className="text-center">

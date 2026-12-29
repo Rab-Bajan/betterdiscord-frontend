@@ -577,7 +577,7 @@ function SweepersBody() {
       <Field label="Grafikai minőség" terms={SWEEPERS_QUALITY_OPTIONS.map((o) => o.label)}>
         <Segmented label="Grafikai minőség" options={SWEEPERS_QUALITY_OPTIONS} value={quality}
           onChange={(q) => { saveSweepersQuality(q); setQuality(q); flash(); }} />
-        <p className="text-[11px] text-fg-faint mt-2">A változás a következő játékindítástól érvényes.</p>
+        <p className="text-[11px] text-fg-faint mt-2">A Magas és az Ultra filmes utófeldolgozást (árnyékolás, fénynyalábok, ragyogás), felhős eget és élő várost kapcsol be, erős gépet kíván. A változás a következő játékindítástól érvényes.</p>
       </Field>
       {VOLUME_KEYS.filter((k) => shown(VOLUME_LABELS[k])).map((k) => (
         <Slider key={k} label={VOLUME_LABELS[k]} value={s[k]} onChange={(v) => patch({ [k]: v })} />

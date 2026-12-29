@@ -3,7 +3,7 @@
 // játékosra együtt); a kéz (7) nem mutat kelléket. Árnyékot nem vet.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder } from '../world/geometryKit';
+import { detailOn, PartsBuilder } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { toolPbr } from './ToolRig';
 import type { PlayerAnimState } from '../../types';
@@ -24,9 +24,9 @@ export function propFamily(tool: number): PropFamily | null {
 /** Broom size per tier (the WC brush is tiny, the road broom wide). */
 const BROOM_SCALE: readonly number[] = [0.35, 0.8, 1, 1.25];
 
-function familyGeometry(family: PropFamily): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`prop.${family}`, () => {
-    const b = new PartsBuilder(toolPbr);
+function familyGeometry(family: PropFamily, hi = false): THREE.BufferGeometry {
+  return AssetCache.get().geometry(`prop.${family}${hi ? '.hi' : ''}`, () => {
+    const b = new PartsBuilder(toolPbr, { detail: hi });
     switch (family) {
       case 'broom':
         b.cyl(0.015, 0.015, 1.3, 0xa8763e, { y: -1.1, z: -0.35, rx: 0.3 }).box(0.45, 0.1, 0.07, 0xc0262d, { y: -1.12, z: -0.68 });
@@ -67,8 +67,9 @@ export class RemoteToolProps {
   constructor() {
     this.root.name = 'remote-props';
     const meshes = new Map<PropFamily, THREE.InstancedMesh>();
+    const hi = detailOn();
     for (const family of PROP_FAMILIES) {
-      const mesh = new THREE.InstancedMesh(familyGeometry(family), litMaterial(), CAPACITY);
+      const mesh = new THREE.InstancedMesh(familyGeometry(family, hi), litMaterial(hi, false), CAPACITY);
       mesh.name = `remote-props.${family}`;
       mesh.count = 0;
       mesh.visible = false;

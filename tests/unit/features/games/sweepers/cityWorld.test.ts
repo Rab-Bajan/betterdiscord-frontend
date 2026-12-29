@@ -7,6 +7,7 @@ import { groupMeshName } from '../../../../../src/features/games/sweepers/lib/wo
 import { FIGURE_DRAW_CALLS, FIGURE_SHADOW_CASTERS, RemotePlayers } from '../../../../../src/features/games/sweepers/lib/world/RemotePlayers';
 import { SceneEnvironment } from '../../../../../src/features/games/sweepers/lib/world/SceneEnvironment';
 import { WeatherFx } from '../../../../../src/features/games/sweepers/lib/world/WeatherFx';
+import { CityLife } from '../../../../../src/features/games/sweepers/lib/world/ambient/CityLife';
 import { borderSegment, bordersFromHexes, outskirtsBorders, tapedBorder } from '../../../../../src/features/games/sweepers/lib/world/cityLayers';
 import { lampHeads, nearestLamps } from '../../../../../src/features/games/sweepers/lib/world/LightingRig';
 import { districtAt, hexCorner, hexDistance, hexToWorld, worldToHex } from '../../../../../src/features/games/sweepers/lib/world/hexGrid';
@@ -64,6 +65,7 @@ const shadowLights = (scene: THREE.Scene): THREE.Light[] => {
 describe('draw-call budget (spec 11)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    beginQualitySession('medium');
   });
 
   it('the plan worst case (every kind visible at once, 16 remote players, night shadows, Phase C + D + E + F + G + I draws) stays under 400', () => {
@@ -77,6 +79,7 @@ describe('draw-call budget (spec 11)', () => {
   it('counts what three really draws: the real city, debris, tool rig, props and particles shown, 16 players at night', () => {
     // name tags draw on a canvas; node has no DOM
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => null }) });
+    beginQualitySession('high'); // the only tiers that build every planned group (grass)
     const init = realInit();
     const scene = new THREE.Scene();
     const env = new SceneEnvironment(scene);
@@ -91,10 +94,13 @@ describe('draw-call budget (spec 11)', () => {
     const cam = camera(0, 0);
     const debris = new DebrisWorld(() => 0);
     const rig = new ToolRig();
+    // city life: the plan counts its groups always, like the sky
+    const life = new CityLife();
+    life.load(init.layout, () => 0);
     cam.add(rig.root);
-    scene.add(cam, rain.root, debris.root);
+    scene.add(cam, rain.root, debris.root, life.root);
     // worst case: every group of the city has instances in view, tape and rain are on, every debris kind,
-    // every prop family and the particles are drawn
+    // every prop family, the city life and the particles are drawn
     scene.traverse((o) => {
       o.visible = true;
     });
@@ -121,10 +127,11 @@ describe('draw-call budget (spec 11)', () => {
     expect(real.main + real.sun + real.spot).toBeLessThanOrEqual(DRAW_CALL_LIMIT);
     // debris, rig, props and particles cast no shadows
     const phaseC: THREE.Object3D[] = [];
-    for (const root of [debris.root, rig.root, remotes.props.root]) root.traverse((o) => {
+    for (const root of [debris.root, rig.root, remotes.props.root, life.root]) root.traverse((o) => {
       if (o.castShadow) phaseC.push(o);
     });
     expect(phaseC).toEqual([]);
+    life.dispose();
     debris.dispose();
     rig.dispose();
     remotes.dispose();
@@ -147,9 +154,11 @@ describe('draw-call budget (spec 11)', () => {
     const rain = new WeatherFx();
     const debris = new DebrisWorld(() => 0);
     const rig = new ToolRig();
+    const life = new CityLife();
+    life.load(init.layout, () => 0);
     const cam = camera(0, 0);
     cam.add(rig.root);
-    scene.add(cam, rain.root, debris.root);
+    scene.add(cam, rain.root, debris.root, life.root);
     const materials = new Set<THREE.Material>();
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh || o instanceof THREE.Line || o instanceof THREE.Points || o instanceof THREE.Sprite)) return;
@@ -161,6 +170,7 @@ describe('draw-call budget (spec 11)', () => {
     expect(twoPass).toEqual([]);
     // the one transparent double-sided material of the city is among them, so the check is not vacuous
     expect([...materials].some((m) => m.transparent && m.side === THREE.DoubleSide)).toBe(true);
+    life.dispose();
     debris.dispose();
     rig.dispose();
     remotes.dispose();

@@ -10,6 +10,7 @@ import {
   X,
   Swords,
   Ghost,
+  Footprints,
   ChevronDown,
   PenTool,
   Code2,
@@ -18,10 +19,12 @@ import {
   Dices,
   Home,
   AtSign,
-  Gamepad2
+  Gamepad2,
+  Radio
 } from 'lucide-react';
 import VoiceChannelItem from './VoiceChannelItem';
 import VoiceConnectedBar from '../../features/voice-room/components/VoiceConnectedBar';
+import RadioMiniPlayer from '../../features/radio/components/RadioMiniPlayer';
 import Avatar from '../../shared/ui/Avatar';
 import type { CurrentUser, VoiceStates } from '../../shared/types';
 import type { TextChannel, VoiceChannel } from '../../features/chat/types';
@@ -56,7 +59,11 @@ interface ChannelSidebarProps {
   phobiaSessions?: RoomSessions;
   isPhobiaActive?: boolean;
   onOpenPhobia?: () => void;
+  isRiderActive?: boolean;
+  onOpenRider?: () => void;
   browserSessions?: RoomSessions;
+  isRadioActive: boolean;
+  onOpenRadio: () => void;
   dmPartners?: DmPartner[];
   activeDmPartnerId?: string | null | undefined;
   onSelectDmPartner?: (partner: DmPartner) => void;
@@ -101,7 +108,11 @@ export default function ChannelSidebar({
   phobiaSessions = {},
   isPhobiaActive = false,
   onOpenPhobia,
+  isRiderActive = false,
+  onOpenRider,
   browserSessions = {},
+  isRadioActive,
+  onOpenRadio,
   dmPartners = [],
   activeDmPartnerId = null,
   onSelectDmPartner,
@@ -194,6 +205,11 @@ export default function ChannelSidebar({
           </div>
         </div>
 
+        <div className={only('server')}>
+          <SectionLabel>Rádió</SectionLabel>
+          <NavRow active={isRadioActive} onClick={onOpenRadio} icon={<GameChip tone="cyan"><Radio className="w-4 h-4" /></GameChip>} label="Földgömb rádió" />
+        </div>
+
         {/* Tevékenységek: only inside a voice room, they open there */}
         {onOpenActivity && (
           <div className={only('server')}>
@@ -215,6 +231,9 @@ export default function ChannelSidebar({
             )}
             {onOpenPhobia && (
               <NavRow active={isPhobiaActive} onClick={onOpenPhobia} icon={<GameChip tone="indigo"><Ghost className="w-4 h-4" /></GameChip>} label="MiskolcPhobia" trailing={anyLive(phobiaSessions) && <LiveChip />} />
+            )}
+            {onOpenRider && (
+              <NavRow active={isRiderActive} onClick={onOpenRider} icon={<GameChip tone="online"><Footprints className="w-4 h-4" /></GameChip>} label="MiskolcRider" />
             )}
             {onOpenActivity && (
               <>
@@ -262,6 +281,8 @@ export default function ChannelSidebar({
           onToggleScreenShare={onToggleScreenShare}
         />
       )}
+
+      <RadioMiniPlayer onOpen={onOpenRadio} />
 
       {/* User bar (desktop); mobile uses the tab bar's Profil */}
       <div className="hidden md:flex px-3 py-3 items-center justify-between gap-1 border-t border-white/[0.06] bg-void/50">

@@ -15,8 +15,10 @@ import ServerNotices from '../features/admin/components/ServerNotices';
 import GameAnalysisView from '../features/games/analysis/components/GameAnalysisView';
 const MiskolcEmpireView = lazy(() => import('../features/games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../features/games/phobia/components/MiskolcPhobiaView'));
+const MiskolcRiderView = lazy(() => import('../features/games/rider/components/MiskolcRiderView'));
+const RadioView = lazy(() => import('../features/radio/components/RadioView'));
 const SettingsPage = lazy(() => import('../features/settings/components/SettingsPage'));
-import { ShieldCheck, MessageSquare, AtSign, Gamepad2, Swords, Ghost, Sparkles } from 'lucide-react';
+import { ShieldCheck, MessageSquare, AtSign, Gamepad2, Swords, Ghost, Sparkles, Footprints, Radio } from 'lucide-react';
 import { useAuth } from '../features/auth/hooks/useAuth';
 import { useServerData } from '../features/chat/hooks/useServerData';
 import { useDirectMessages, dmKeyFor } from '../features/dm/hooks/useDirectMessages';
@@ -28,10 +30,13 @@ import IncomingCallModal from '../features/call/components/IncomingCallModal';
 import CallScreen from '../features/call/components/CallScreen';
 import AudioSettings from '../features/call/components/AudioSettings';
 import CallHistory from '../features/call/components/CallHistory';
+import { radioPlayer } from '../features/radio/lib/radioPlayer';
+import { roomRadio } from '../features/radio/lib/roomRadio';
+import { useStopRadioOnLogout } from '../features/radio/hooks/useStopRadioOnLogout';
 import type { DmPartner } from '../features/dm/types';
 import type { RoomSubView } from '../features/voice-room/types';
 
-type ViewMode = 'chat' | 'voice' | 'analysis' | 'empire' | 'phobia';
+type ViewMode = 'chat' | 'voice' | 'analysis' | 'empire' | 'phobia' | 'rider' | 'radio';
 
 export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('chat');
@@ -77,6 +82,13 @@ export default function App() {
     void voice.joinChannel(id);
   };
   useEffect(() => { if (!call) setCallMinimized(false); }, [call]);
+  // A rádió elhallgat hívás és süketítés közben, utána magától folytatja
+  const hasCall = !!call;
+  useEffect(() => radioPlayer.setSuspended('call', hasCall), [hasCall]);
+  useEffect(() => radioPlayer.setSuspended('deafen', voice.isDeafened), [voice.isDeafened]);
+  useStopRadioOnLogout(socket, auth.isLoggedIn);
+  // Hangszobában a rádió közös: mindenki ugyanazt az adót hallja
+  useEffect(() => (activeVoiceChannel ? roomRadio.join(socket, activeVoiceChannel) : undefined), [activeVoiceChannel]);
   const activities = useRoomActivities(socket, currentUser, activeVoiceChannel);
 
   const viewingChannel = viewMode === 'chat' && !dm.activeDmPartner ? server.activeTextChannel : null;
@@ -104,6 +116,7 @@ export default function App() {
 
   const handleLogout = () => {
     if (activeVoiceChannel) voice.leaveChannel();
+    radioPlayer.stop();
     auth.logout();
   };
 
@@ -141,6 +154,8 @@ export default function App() {
     { id: 'analysis', title: 'Játszma elemzés', icon: <Gamepad2 className="w-5 h-5" />, active: viewMode === 'analysis', onClick: go(() => setViewMode('analysis')) },
     { id: 'empire', title: 'MiskolcEmpire', icon: <Swords className="w-5 h-5" />, tone: 'text-warn', active: viewMode === 'empire', onClick: go(() => setViewMode('empire')) },
     { id: 'phobia', title: 'MiskolcPhobia', icon: <Ghost className="w-5 h-5" />, tone: 'text-accent-indigo', active: viewMode === 'phobia', onClick: go(() => setViewMode('phobia')) },
+    { id: 'rider', title: 'MiskolcRider', icon: <Footprints className="w-5 h-5" />, tone: 'text-online', active: viewMode === 'rider', onClick: go(() => setViewMode('rider')) },
+    { id: 'radio', title: 'Földgömb rádió', icon: <Radio className="w-5 h-5" />, tone: 'text-accent-cyan', active: viewMode === 'radio', onClick: go(() => setViewMode('radio')) },
     ...(activeVoiceChannel ? [{
       id: 'room', title: 'Hangszoba és tevékenységek', icon: <Sparkles className="w-5 h-5" />, tone: 'text-accent-cyan',
       active: viewMode === 'voice', onClick: go(() => setViewMode('voice'))
@@ -218,6 +233,13 @@ export default function App() {
                 closeMobileSidebar();
               }}
               phobiaSessions={activities.phobiaSessions}
+              isRiderActive={viewMode === 'rider'}
+              onOpenRider={() => {
+                setViewMode('rider');
+                closeMobileSidebar();
+              }}
+              isRadioActive={viewMode === 'radio'}
+              onOpenRadio={go(() => setViewMode('radio'))}
               casinoSessions={activities.casinoSessions}
               watchSessions={activities.watchSessions}
               chessSessions={activities.chessSessions}
@@ -259,6 +281,14 @@ export default function App() {
               setPeerSpatial={voice.setPeerSpatial}
               onClose={() => setViewMode(activeVoiceChannel ? 'voice' : 'chat')}
             />
+          </Suspense>
+        ) : viewMode === 'rider' ? (
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>MiskolcRider betöltése...</div>}>
+            <MiskolcRiderView onClose={() => setViewMode('chat')} />
+          </Suspense>
+        ) : viewMode === 'radio' ? (
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>Földgömb rádió betöltése...</div>}>
+            <RadioView inVoiceRoom={!!activeVoiceChannel} onClose={() => setViewMode(activeVoiceChannel ? 'voice' : 'chat')} onOpenMobileSidebar={() => setMobileSidebarOpen(true)} />
           </Suspense>
         ) : viewMode === 'voice' && activeVoiceChannel ? (
           <VoiceRoomView

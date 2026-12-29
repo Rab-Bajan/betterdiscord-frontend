@@ -11,12 +11,12 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { RemotePlayers } from '../world/RemotePlayers';
 import { SweepersAudio } from '../audio/SweepersAudio';
 import { AssetCache } from './AssetCache';
-import { beginQualitySession } from './quality';
+import { beginQualitySession, sessionQuality } from './quality';
 import { WeatherFx } from '../world/WeatherFx';
 import { WORLD_UNIFORMS, resetWorldUniforms } from '../world/materials';
 import { clockLabel, extrapolateClock, lightingAt } from '../world/dayNight';
 import { crossesClean } from '../world/lampState';
-import { drawBudget } from '../world/drawPlan';
+import { POSTFX_DRAW_CALLS, drawBudget } from '../world/drawPlan';
 import { FIGURE_DRAW_CALLS, FIGURE_SHADOW_CASTERS, type RadarPin } from '../world/RemotePlayers';
 import type { WeatherBlend } from '../world/SceneEnvironment';
 import type { PlayerActionPayload, PlayerInputPayload, SweepHitPayload } from '../net/SweepersNet';
@@ -24,6 +24,7 @@ import { ackFor, type HexSnapshot, type InitState, type PlayerAnimState, type Pl
 import { DebrisWorld } from '../debris/DebrisWorld';
 import { DEBRIS_DRAW_CALLS } from '../debris/DebrisRenderer';
 import { PARTICLE_DRAW_CALLS } from '../debris/DebrisParticles';
+import { CityLife } from '../world/ambient/CityLife';
 import { detectorInterval, forwardOf, nearestBuriedCopper, predictUse, type UsePrediction } from '../debris/regions';
 import { ITEM_NAMES, isJackpot } from '../debris/tables';
 import type { CellPaint } from '../debris/ChunkStore';
@@ -535,6 +536,8 @@ export class SweepersGame {
   #security: RoomSecurity = DEFAULT_SECURITY;
   #cleared = 0;
   readonly #fireworks = new Fireworks();
+  /** Traffic, walkers, street furniture, weather particles, cleaning FX (medium+; nothing on low). */
+  readonly #life = new CityLife();
   /** Remote short ids in a vehicle seat, refilled every frame. */
   readonly #seated = new Set<number>();
   readonly #euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -572,7 +575,7 @@ export class SweepersGame {
       this.#rain = new WeatherFx();
       this.#debris = new DebrisWorld((x, z) => this.#world.groundAt(x, z));
       controls.camera.add(this.#rig.root);
-      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root, this.#fireworks.root);
+      this.#scene.add(controls.camera, this.#rain.root, this.#debris.root, this.#logi.root, this.#econ.root, this.#vehRender.root, this.#robotRender.root, this.#fireworks.root, this.#life.root);
       resetWorldUniforms();
 
       this.input.attach(window, canvas);
@@ -630,6 +633,7 @@ export class SweepersGame {
     this.#cancelSelectRetry();
     this.#debris.reset(); // the server streams the interest disc again; the mask keeps what it shows
     this.#world.load(state.layout, state.hexes, state.unlockedDistricts);
+    this.#life.load(state.layout, (x, z) => this.#world.groundAt(x, z));
     this.#tools.reset(state.personal, now);
     this.#applyLogisticsInit(state.logistics, state.serverTime);
     this.#applyEconomyInit(state.economy);
@@ -1213,6 +1217,7 @@ export class SweepersGame {
     this.#vehRender.dispose();
     this.#robotRender.dispose();
     this.#fireworks.dispose();
+    this.#life.dispose();
     this.#rig.dispose();
     this.#world.dispose();
     this.#env.dispose();
@@ -1293,6 +1298,7 @@ export class SweepersGame {
     const camera = this.#controls.camera;
     this.#world.update({ camera, timeSec: this.#elapsed, now, night: 1 - light.daylight, lampsOn: light.lampsOn, flood: this.#floodPower() });
     this.#rain.update(this.#elapsed, camera.position, raining);
+    this.#life.update(serverNow, dt, camera.position, this.#weatherBlend, [this.#body, ...this.#remotes.pins()]);
     return light.lampsOn;
   }
 
@@ -1382,12 +1388,14 @@ export class SweepersGame {
       const heavy = this.#weather.kind === 'drizzle' || hex?.district === 3 || s === 'wet' || s === 'mud' || s === 'grease';
       this.audio.sfx(heavy ? 'sfx_broom_gravel' : 'sfx_broom_scratch_asphalt');
       if (prediction.cells.length > 0) this.#debris.particles.puff({ x: head.x, y: this.#world.groundAt(head.x, head.z) + 0.05, z: head.z }, Math.min(14, 4 + prediction.cells.length));
+      this.#life.fx?.dust({ x: head.x, y: this.#world.groundAt(head.x, head.z) + 0.05, z: head.z }, 6);
       return;
     }
     const nozzle = { x: x + f.x * 0.9, y: ground + 0.35, z: z + f.z * 0.9 };
     if (tool === 4) {
       this.audio.sfx('sfx_leaf_blower_2t');
       if (!alt) this.#debris.particles.blow(nozzle, f, spec.reach, 10);
+      if (!alt) this.#life.fx?.dust({ x: nozzle.x + f.x * spec.reach * 0.7, y: ground + 0.1, z: nozzle.z + f.z * spec.reach * 0.7 }, 8);
     } else if (tool === 5) {
       this.audio.sfx('sfx_vacuum_hum_loop');
       if (alt) {
@@ -1399,6 +1407,7 @@ export class SweepersGame {
         return p ? { x: p.x, y: this.#world.groundAt(p.x, p.z) + 0.03, z: p.z } : nozzle;
       });
       this.#debris.particles.pull(sources, nozzle);
+      this.#life.fx?.pickup(sources, nozzle);
     } else if (tool === HAND_TOOL && alt) {
       this.audio.sfx('sfx_can_crunch');
     }
@@ -1724,6 +1733,7 @@ export class SweepersGame {
       }
     }
     this.#vehRender.update(poses, own?.id ?? null, this.#body.x, this.#body.z, this.#elapsed);
+    this.#life.vehicles(poses, dt);
     const row = own ? this.#vehicles.rows.get(own.id) : undefined;
     const t = row ? VEHICLE_TYPES[row.type] : undefined;
     const drive = this.#drive;
@@ -2349,7 +2359,7 @@ export class SweepersGame {
     const info = this.#renderer.renderer.info;
     const plan = this.#world.plan;
     const players = this.#remotes.count;
-    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS, players * FIGURE_SHADOW_CASTERS) : null;
+    const budget = plan ? drawBudget(plan, players * FIGURE_DRAW_CALLS + PHASE_C_DRAW_CALLS + PHASE_D_DRAW_CALLS + PHASE_E_DRAW_CALLS + PHASE_F_DRAW_CALLS + PHASE_G_DRAW_CALLS + PHASE_I_DRAW_CALLS + (sessionQuality().postFx ? POSTFX_DRAW_CALLS : 0), players * FIGURE_SHADOW_CASTERS) : null;
     const lod = this.#world.lodStats;
     this.#cb.onDebug({
       fps: this.#fps,

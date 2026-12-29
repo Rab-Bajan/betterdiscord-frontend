@@ -3,7 +3,8 @@
 // Semmi sem vet árnyékot; a vásznak 2D kontextus nélkül (tesztek) üresek maradnak.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { detailOn, PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { ATLAS } from '../world/detailTextures';
 import { litMaterial } from '../world/materials';
 import { CRANE, wearsOut } from '../logistics/tables';
 import { LED_CELLS, ledCells } from './format';
@@ -47,8 +48,14 @@ function instanced(name: string, geometry: THREE.BufferGeometry, material: THREE
   return mesh;
 }
 
-function carGeometry(): THREE.BufferGeometry {
-  const b = new PartsBuilder();
+function carGeometry(hi = false): THREE.BufferGeometry {
+  const b = new PartsBuilder(undefined, { detail: hi });
+  if (hi) {
+    // chrome bumpers, a fictional plate front and back, lamp lenses
+    for (const z of [-2.23, 2.23]) b.box(1.84, 0.12, 0.08, 0xb8bcc2, { y: 0.4, z, pbr: 'chrome' });
+    for (const [z, ry] of [[2.28, 0], [-2.28, Math.PI]] as const) b.add(new THREE.PlaneGeometry(0.52, 0.11), 0xffffff, { y: 0.4, z, ry, uv: ATLAS.plate(3), pbr: 'plastic' });
+    for (const sx of [-0.65, 0.65]) b.box(0.3, 0.08, 0.03, 0x9a2a1a, { x: sx, y: 0.75, z: -2.21, pbr: 'glass' });
+  }
   b.box(1.8, 0.7, 4.4, 0x111114, { y: 0.55, pbr: 'paint' }).box(1.6, 0.55, 2.2, 0x1a1c22, { y: 1.15, z: -0.2, pbr: 'glass' });
   for (const [x, z] of [[-0.85, 1.4], [0.85, 1.4], [-0.85, -1.4], [0.85, -1.4]]) b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2), 0x050505, { x, y: 0.33, z, pbr: 'rubber' });
   b.box(1.5, 0.12, 0.05, 0xf2f2f2, { y: 0.6, z: 2.21 });
@@ -93,7 +100,8 @@ export class EconomyRenderer {
     this.ticker = new THREE.Mesh(AssetCache.get().geometry('economy.tickerQuad', () => new THREE.PlaneGeometry(4, 0.4)), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     this.ticker.name = 'economy.ticker';
     this.ticker.visible = false;
-    this.car = new THREE.Mesh(AssetCache.get().geometry('economy.car', carGeometry), litMaterial());
+    const hi = detailOn();
+    this.car = new THREE.Mesh(AssetCache.get().geometry(`economy.car${hi ? '.hi' : ''}`, () => carGeometry(hi)), litMaterial(hi));
     this.car.name = 'economy.car';
     this.car.visible = false;
     this.smoke = instanced('economy.smoke', AssetCache.get().geometry('economy.puff', () => new THREE.IcosahedronGeometry(0.35, 0)),

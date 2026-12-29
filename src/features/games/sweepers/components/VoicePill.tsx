@@ -10,7 +10,7 @@ export interface SweepersVoiceControls {
   readonly onDisconnect: () => void;
 }
 
-/** Floating voice controls kept reachable while the game covers the screen; the gear opens the audio settings (H.5). */
+/** Floating voice controls (bottom right, clear of the hotbar) kept reachable while the game covers the screen; the gear opens the audio settings (H.5). */
 export default function VoicePill({ isMuted, isDeafened, onToggleMute, onToggleDeafen, onDisconnect, onSettings }: SweepersVoiceControls & { readonly onSettings?: () => void }) {
   const button = (active: boolean) => ({
     background: active ? 'rgba(233, 75, 100, 0.2)' : T.bg3,
@@ -18,7 +18,7 @@ export default function VoicePill({ isMuted, isDeafened, onToggleMute, onToggleD
   });
   return (
     <div
-      className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 rounded-full px-2 py-1.5 shadow-xl"
+      className="absolute bottom-4 right-4 z-50 flex items-center gap-1.5 rounded-full px-2 py-1.5 shadow-xl"
       style={{ background: 'rgba(16, 19, 41, 0.9)', border: `1px solid ${T.border}`, backdropFilter: 'blur(6px)' }}
     >
       <button type="button" onClick={onToggleMute} title={isMuted ? 'Mikrofon be' : 'Némítás'} aria-label={isMuted ? 'Mikrofon be' : 'Némítás'} className="p-2 rounded-full" style={button(isMuted)}>

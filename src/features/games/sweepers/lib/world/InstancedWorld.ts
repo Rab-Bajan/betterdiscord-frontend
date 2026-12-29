@@ -3,9 +3,9 @@
 // egy InstancedMesh; a láthatóak mátrixait átrendezéskor tömören a puffer elejére másoljuk.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { hashId } from './geometryKit';
-import { ledMaterial, litMaterial, nightGlowMaterial, panelMaterial, rustMaterial } from './materials';
-import { LOD_MID_M, LOD_NEAR_M, archetypeOf, type DrawPlan, type InstancedGroup, type Tier } from './drawPlan';
+import { detailOn, hashId } from './geometryKit';
+import { foliageMaterial, ledMaterial, litMaterial, nightGlowMaterial, panelMaterial, rustMaterial } from './materials';
+import { LOD_MID_DETAIL_M, LOD_MID_M, LOD_NEAR_M, archetypeOf, type DrawPlan, type InstancedGroup, type Tier } from './drawPlan';
 import type { Archetype, Dims, LocalPlace, MaterialId, PartSpec } from './archetypes';
 import type { BuildingKind, LayoutBuilding, LayoutProp, PropKind } from '../../worldTypes';
 
@@ -13,11 +13,13 @@ const MID_CULL_MARGIN = 12;
 const REBUCKET_MOVE_M = 0.75;
 const REBUCKET_TURN_COS = Math.cos((2 * Math.PI) / 180);
 
-export function materialFor(id: MaterialId): THREE.Material {
+/** `detail`: the near tier's high/ultra variant (its geometry samples the atlas and the texture layers). */
+export function materialFor(id: MaterialId, detail = false): THREE.Material {
   switch (id) {
-    case 'lit': return litMaterial();
-    case 'rust': return rustMaterial();
-    case 'panel': return panelMaterial();
+    case 'lit': return litMaterial(detail);
+    case 'rust': return rustMaterial(detail);
+    case 'panel': return panelMaterial(detail);
+    case 'foliage': return foliageMaterial(detail);
     case 'glow': return nightGlowMaterial();
     case 'led': return ledMaterial();
   }
@@ -79,6 +81,7 @@ export class InstancedWorld {
   readonly #dir = new THREE.Vector3();
   readonly #sphere = new THREE.Sphere();
   #dirty = true;
+  readonly #midM = detailOn() ? LOD_MID_DETAIL_M : LOD_MID_M;
   readonly stats: InstancedWorldStats = { near: 0, mid: 0, far: 0, culled: 0 };
   /** InstancedMesh count actually created (tests compare it with the plan). */
   readonly meshes: THREE.InstancedMesh[] = [];
@@ -114,13 +117,19 @@ export class InstancedWorld {
     });
 
     const cache = AssetCache.get();
+    // high/ultra: the near tier swaps in the detail geometry + material (same mesh count, so no extra draws)
+    const hi = detailOn();
     for (const group of this.#groups) {
       group.archetype.parts.forEach((spec, partIndex) => {
         const geometry = cache.geometry(`arch.${group.kind}.${spec.id}`, spec.geometry);
-        const material = materialFor(spec.material);
+        // the LED face keeps its own UVs (it samples the 7-segment texture, not the atlas)
+        const partHi = hi && spec.material !== 'led';
+        const nearGeometry = partHi ? cache.geometry(`arch.${group.kind}.${spec.id}.hi`, () => spec.detail(group.archetype.nominal)) : geometry;
         const capacity = Math.max(1, group.instances.reduce((sum, inst) => sum + (inst.parts[partIndex]?.length ?? 0) / 16, 0));
         const make = (tier: Tier): THREE.InstancedMesh => {
-          const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+          // trees keep their leaves in the mid tier: the plain crown is three smooth balls
+          const fine = partHi && (tier === 'near' || spec.material === 'foliage');
+          const mesh = new THREE.InstancedMesh(fine ? nearGeometry : geometry, materialFor(spec.material, fine), capacity);
           mesh.name = `${group.kind}.${spec.id}.${tier}`;
           mesh.count = 0;
           mesh.visible = false;
@@ -238,7 +247,7 @@ export class InstancedWorld {
         let tier: Tier | null;
         // near casters stay even when off-screen, their shadows fall into view
         if (dist <= LOD_NEAR_M) tier = 'near';
-        else if (dist <= LOD_MID_M) tier = this.#visible(inst, MID_CULL_MARGIN) ? 'mid' : null;
+        else if (dist <= this.#midM) tier = this.#visible(inst, MID_CULL_MARGIN) ? 'mid' : null;
         else tier = inst.impostor && this.#visible(inst, 0) ? 'far' : null;
         inst.tier = tier;
         if (tier === null) stats.culled += 1;

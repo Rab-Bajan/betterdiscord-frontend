@@ -56,7 +56,8 @@ export type RoadKind = (typeof ROAD_KINDS)[number];
 export const SURFACE_KINDS = ['wet', 'mud', 'grease', 'acid'] as const;
 export type SurfaceKind = (typeof SURFACE_KINDS)[number];
 
-export const WEATHER_KINDS = ['clear', 'smog', 'drizzle'] as const;
+// snow is visual only (no gameplay check reads it); older clients parse it as unknown and keep clear
+export const WEATHER_KINDS = ['clear', 'smog', 'drizzle', 'snow'] as const;
 export type WeatherKind = (typeof WEATHER_KINDS)[number];
 
 export const DISTRICT_COUNT = 6;

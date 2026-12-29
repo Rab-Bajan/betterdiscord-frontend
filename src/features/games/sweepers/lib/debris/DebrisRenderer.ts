@@ -5,7 +5,7 @@
 // A törmelék nem vet árnyékot.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { detailOn, PartsBuilder, uploadInstances } from '../world/geometryKit';
 import { litMaterial, rustMaterial } from '../world/materials';
 import { CHUNK_M, ITEM_KINDS, chunkCentre, type ItemKind } from './tables';
 import type { ChunkStore } from './ChunkStore';
@@ -41,9 +41,22 @@ export function kickPose(anim: KickAnim, now: number): { x: number; z: number; y
 }
 
 /** Unit geometry of a kind (its origin sits on the ground). */
-function kindGeometry(kind: ItemKind): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`debris.${kind}`, () => {
-    const b = new PartsBuilder();
+/** Crushed drink can, lying on its side (lathe along x, flattened, dented in the middle). */
+const CAN_PROFILE: readonly (readonly [number, number])[] = [[0, -0.06], [0.029, -0.06], [0.033, -0.052], [0.033, -0.018], [0.022, 0], [0.034, 0.02], [0.032, 0.05], [0.027, 0.06], [0, 0.06]];
+/** Glass bottle profile (base to neck), lying on its side. */
+const BOTTLE_PROFILE: readonly (readonly [number, number])[] = [[0, 0], [0.03, 0], [0.032, 0.01], [0.032, 0.13], [0.014, 0.18], [0.012, 0.23], [0.014, 0.235], [0, 0.235]];
+
+function kindGeometry(kind: ItemKind, hi = false): THREE.BufferGeometry {
+  return AssetCache.get().geometry(`debris.${kind}${hi ? '.hi' : ''}`, () => {
+    const b = new PartsBuilder(undefined, { detail: hi });
+    if (hi && kind === 'can') {
+      return b.lathe(CAN_PROFILE, 0xb3262e, { y: 0.042, rz: Math.PI / 2, sx: 0.7, pbr: 'paint' }, 8)
+        .cyl(0.03, 0.03, 0.006, 0xc9ced6, { x: 0.06, y: 0.042, rz: Math.PI / 2, sx: 0.7, pbr: 'steel' }, 6).build();
+    }
+    if (hi && kind === 'pile') {
+      // a litter mound with a bottle lying on top
+      b.lathe(BOTTLE_PROFILE, 0x2f6b3a, { x: -0.12, y: 0.3, z: 0.1, rz: Math.PI / 2 - 0.25, ry: 0.6, pbr: 'glass' }, 7);
+    }
     switch (kind) {
       case 'can':
         b.add(new THREE.CylinderGeometry(0.033, 0.033, 0.12, 10), 0xc9ced6, { y: 0.033, rz: Math.PI / 2, pbr: 'steel' })
@@ -128,9 +141,12 @@ export class DebrisRenderer {
     this.#ground = ground;
     this.root.name = 'debris';
     const meshes = new Map<ItemKind, THREE.InstancedMesh>();
+    const hi = detailOn();
     for (const kind of ITEM_KINDS) {
-      const material = kind === 'iron' ? rustMaterial() : litMaterial();
-      const mesh = new THREE.InstancedMesh(kindGeometry(kind), material, MAX_DEBRIS_INSTANCES);
+      // detail only where it pays at thousands of instances: crushed cans, litter piles, iron (texture only)
+      const kindHi = hi && (kind === 'can' || kind === 'pile' || kind === 'iron');
+      const material = kind === 'iron' ? rustMaterial(kindHi, false) : litMaterial(kindHi, false);
+      const mesh = new THREE.InstancedMesh(kindGeometry(kind, kindHi), material, MAX_DEBRIS_INSTANCES);
       mesh.name = `debris.${kind}`;
       mesh.count = 0;
       mesh.frustumCulled = false; // culled per chunk

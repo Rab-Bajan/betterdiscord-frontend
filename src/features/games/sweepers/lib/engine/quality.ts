@@ -18,13 +18,29 @@ export interface QualityPreset {
   readonly envSize: number;
   /** Per-vertex roughness / metalness / wear and the procedural bump. */
   readonly pbr: boolean;
+  /** HDR EffectComposer (GTAO, bloom, grade); off = today's direct render. */
+  readonly postFx: boolean;
+  /** Sky clouds: lite = one cheap 2D fbm layer, full = layered fbm with lit edges. */
+  readonly clouds: 'off' | 'lite' | 'full';
+  /** Volumetric light shafts + height fog pass (needs postFx). */
+  readonly volumetric: boolean;
+  /** Screen-space reflections (needs postFx). */
+  readonly ssr: boolean;
+  /** Near-tier detail geometry and material atlases (lane B). */
+  readonly detail: boolean;
+  /** Ambient city life: traffic, pedestrians, street dressing (lane C). */
+  readonly life: 'off' | 'lite' | 'full';
 }
 
 export const QUALITY_PRESETS: Readonly<Record<SweepersQuality, QualityPreset>> = {
-  low: { label: 'Alacsony', pixelRatio: 2, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: false, envSize: 0, pbr: false },
-  medium: { label: 'Közepes', pixelRatio: 1.5, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: true, envSize: 128, pbr: true },
-  high: { label: 'Magas', pixelRatio: 2, sunShadow: 2048, lampShadow: 1024, floodShadow: 1024, envMap: true, envSize: 256, pbr: true },
-  ultra: { label: 'Ultra', pixelRatio: 2, sunShadow: 4096, lampShadow: 1024, floodShadow: 2048, envMap: true, envSize: 256, pbr: true }
+  low: { label: 'Alacsony', pixelRatio: 2, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: false, envSize: 0, pbr: false,
+    postFx: false, clouds: 'off', volumetric: false, ssr: false, detail: false, life: 'off' },
+  medium: { label: 'Közepes', pixelRatio: 1.5, sunShadow: 2048, lampShadow: 512, floodShadow: 1024, envMap: true, envSize: 128, pbr: true,
+    postFx: false, clouds: 'lite', volumetric: false, ssr: false, detail: false, life: 'lite' },
+  high: { label: 'Magas', pixelRatio: 2, sunShadow: 2048, lampShadow: 1024, floodShadow: 1024, envMap: true, envSize: 256, pbr: true,
+    postFx: true, clouds: 'full', volumetric: true, ssr: false, detail: true, life: 'full' },
+  ultra: { label: 'Ultra', pixelRatio: 2, sunShadow: 4096, lampShadow: 1024, floodShadow: 2048, envMap: true, envSize: 256, pbr: true,
+    postFx: true, clouds: 'full', volumetric: true, ssr: true, detail: true, life: 'full' }
 };
 
 export const DEFAULT_SWEEPERS_QUALITY: SweepersQuality = 'low';

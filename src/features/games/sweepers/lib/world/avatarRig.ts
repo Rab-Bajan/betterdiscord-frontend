@@ -2,7 +2,7 @@
 // csíkokkal, bakancs, simlis sapka; AnimationMixer alsó / felső test klipekkel (I.7, nincs .glb).
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { PartsBuilder, type PbrPreset } from './geometryKit';
+import { detailOn, PartsBuilder, type PbrPreset } from './geometryKit';
 import { litMaterial } from './materials';
 import { SPRINT_SPEED, WALK_SPEED } from '../movement/MovementModel';
 import type { PlayerAnimState } from '../../types';
@@ -84,11 +84,14 @@ const AVATAR_PBR = new Map<number, PbrPreset>([[DENIM, 'cloth'], [SHIRT, 'cloth'
 const avatarPbr = (color: number): PbrPreset => AVATAR_PBR.get(color) ?? 'default';
 
 /** Every part is rigid on one bone (skinWeight 1): one merged geometry, one draw call, one shadow caster. */
-export function avatarGeometry(capHex: number): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`fig.rig.${capHex.toString(16)}`, () => {
+export function avatarGeometry(capHex: number, hi = false): THREE.BufferGeometry {
+  return AssetCache.get().geometry(`fig.rig.${capHex.toString(16)}${hi ? '.hi' : ''}`, () => {
     const parts: THREE.BufferGeometry[] = [];
+    // high/ultra limbs are capsules (rounded joints) instead of cylinders; base at y, like `cyl`
+    const limb = (b: PartsBuilder, r0: number, r1: number, h: number, color: number, x: number, y: number): PartsBuilder =>
+      hi ? b.add(new THREE.CapsuleGeometry((r0 + r1) / 2, h - r0 - r1, 2, 8), color, { x, y: y + h / 2 }) : b.cyl(r0, r1, h, color, { x, y });
     const bone = (name: BoneName, build: (b: PartsBuilder) => PartsBuilder): void => {
-      const g = build(new PartsBuilder(avatarPbr)).build();
+      const g = build(new PartsBuilder(avatarPbr, { detail: hi })).build();
       const n = g.getAttribute('position').count;
       const idx = new Uint16Array(n * 4);
       const w = new Float32Array(n * 4);
@@ -107,17 +110,46 @@ export function avatarGeometry(capHex: number): THREE.BufferGeometry {
       .box(0.425, 0.04, 0.255, STRIPE, { y: 1.24 })
       .box(0.425, 0.04, 0.255, STRIPE, { y: 1.38 })
       .box(0.14, 0.12, 0.02, DENIM, { y: 1.27, z: -0.13 })); // the overall bib under the open vest
-    bone('head', (b) => b
-      .sphere(0.13, SKIN, { y: 1.67 }, 14, 10)
-      .add(new THREE.SphereGeometry(0.14, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.71 })
-      .box(0.2, 0.025, 0.13, PEAK, { y: 1.715, z: -0.15 }));
+    bone('head', (b) => {
+      // explicit sphere geometry: the detail builder's ×1.6 sphere refinement would triple the head (16 figures × 4 passes)
+      b.add(new THREE.SphereGeometry(0.13, hi ? 12 : 14, 10), SKIN, { y: 1.67 })
+        .add(new THREE.SphereGeometry(0.14, hi ? 10 : 14, hi ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), capHex, { y: 1.71 });
+      if (!hi) return b.box(0.2, 0.025, 0.13, PEAK, { y: 1.715, z: -0.15 });
+      // curved cap brim, a button on top, ears and a nose
+      b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.018, 16, 1, false, Math.PI / 2, Math.PI), PEAK, { y: 1.712, z: -0.1, sz: 0.75, rx: -0.12 });
+      b.add(new THREE.SphereGeometry(0.018, 6, 4), capHex, { y: 1.85 });
+      for (const sx of [-1, 1]) b.add(new THREE.SphereGeometry(0.03, 8, 6), SKIN, { x: sx * 0.128, y: 1.66, sz: 0.6 });
+      return b.box(0.03, 0.045, 0.04, SKIN, { y: 1.65, z: -0.13 });
+    });
+    if (hi) {
+      // dungaree straps over the shoulders and a vest pocket
+      bone('chest', (b) => {
+        for (const sx of [-1, 1]) b.box(0.05, 0.3, 0.012, DENIM, { x: sx * 0.09, y: 1.33, z: -0.131 });
+        return b.box(0.09, 0.07, 0.012, VEST, { x: 0.12, y: 1.3, z: -0.131 });
+      });
+    }
     for (const side of ['L', 'R'] as const) {
       const x = side === 'L' ? -0.25 : 0.25;
-      bone(`upperArm${side}`, (b) => b.cyl(0.055, 0.06, 0.28, SHIRT, { x, y: 1.16 }));
-      bone(`forearm${side}`, (b) => b.cyl(0.05, 0.055, 0.24, SHIRT, { x, y: 0.92 }).sphere(0.055, SKIN, { x, y: 0.88 }));
+      bone(`upperArm${side}`, (b) => limb(b, 0.055, 0.06, 0.28, SHIRT, x, 1.16));
+      bone(`forearm${side}`, (b) => {
+        limb(b, 0.05, 0.055, 0.24, SHIRT, x, 0.92);
+        if (!hi) return b.sphere(0.055, SKIN, { x, y: 0.88 });
+        // a work-gloved hand: palm block, fingers, thumb
+        return b.box(0.05, 0.09, 0.085, 0x6b5a3a, { x, y: 0.86, pbr: 'cloth' })
+          .box(0.045, 0.06, 0.075, 0x6b5a3a, { x, y: 0.79, z: -0.005, pbr: 'cloth' })
+          .box(0.03, 0.05, 0.03, 0x6b5a3a, { x: x + (side === 'L' ? 0.03 : -0.03), y: 0.86, z: -0.05, rx: 0.4, pbr: 'cloth' });
+      });
       const lx = side === 'L' ? -0.11 : 0.11;
-      bone(`thigh${side}`, (b) => b.cyl(0.07, 0.08, 0.42, DENIM, { x: lx, y: 0.5 }));
-      bone(`shin${side}`, (b) => b.cyl(0.062, 0.07, 0.4, DENIM, { x: lx, y: 0.1 }).box(0.13, 0.11, 0.24, BOOT, { x: lx, y: 0.055, z: -0.04 }));
+      bone(`thigh${side}`, (b) => limb(b, 0.07, 0.08, 0.42, DENIM, lx, 0.5));
+      bone(`shin${side}`, (b) => {
+        limb(b, 0.062, 0.07, 0.4, DENIM, lx, 0.1);
+        if (!hi) return b.box(0.13, 0.11, 0.24, BOOT, { x: lx, y: 0.055, z: -0.04 });
+        // rubber boot: shaft, rounded toe cap, a thicker sole with a heel
+        return b.box(0.13, 0.16, 0.15, BOOT, { x: lx, y: 0.11, z: 0.0 })
+          .add(new THREE.SphereGeometry(0.068, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), BOOT, { x: lx, y: 0.025, z: -0.09, sz: 1.3 })
+          .box(0.14, 0.03, 0.27, 0x0a0a0a, { x: lx, y: 0.015, z: -0.04 })
+          .box(0.13, 0.03, 0.07, 0x0a0a0a, { x: lx, y: 0.04, z: 0.06 });
+      });
     }
     const out = mergeSkinned(parts);
     for (const p of parts) p.dispose();
@@ -126,7 +158,7 @@ export function avatarGeometry(capHex: number): THREE.BufferGeometry {
 }
 
 function mergeSkinned(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const names = ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight'] as const;
+  const names = ['position', 'normal', 'uv', 'color', 'pbr', 'skinIndex', 'skinWeight'] as const;
   const total = parts.reduce((s, p) => s + p.getAttribute('position').count, 0);
   const out = new THREE.BufferGeometry();
   for (const name of names) {
@@ -245,7 +277,8 @@ export class AvatarRig {
         bones[BONE[parent]]?.add(bone);
       }
     });
-    this.mesh = new THREE.SkinnedMesh(avatarGeometry(capHex), litMaterial());
+    const hi = detailOn();
+    this.mesh = new THREE.SkinnedMesh(avatarGeometry(capHex, hi), litMaterial(hi));
     const root = bones[0];
     if (root) this.mesh.add(root);
     this.mesh.bind(new THREE.Skeleton(bones));

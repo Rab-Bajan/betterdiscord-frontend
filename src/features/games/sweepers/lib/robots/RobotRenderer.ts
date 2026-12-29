@@ -3,7 +3,7 @@
 // izzása. Új dinamikus fény nincs; semmi sem vet árnyékot.
 import * as THREE from 'three';
 import { AssetCache } from '../engine/AssetCache';
-import { machinePbr, PartsBuilder, uploadInstances } from '../world/geometryKit';
+import { detailOn, machinePbr, PartsBuilder, uploadInstances } from '../world/geometryKit';
 import { litMaterial } from '../world/materials';
 import { ROBOT_TYPES, T_JOZSI } from './tables';
 import type { Robot } from '../../robotTypes';
@@ -31,9 +31,44 @@ const BRUSHES: readonly (readonly [number, number, number])[][] = [
 /** Beacon spot on the roof per type. */
 const BEACON_Y = [0.22, 0.75, 2.05];
 
-function bodyGeometry(type: number): THREE.BufferGeometry {
-  return AssetCache.get().geometry(`robot.body.${type}`, () => {
-    const b = new PartsBuilder(machinePbr);
+/** High/ultra extras: sensor domes and lidar, rubber bumpers, bristle tufts under the brushes, cab glass. */
+function robotDetail(b: PartsBuilder, type: number): void {
+  for (const [bx, bz, br] of BRUSHES[type] ?? []) {
+    const n = Math.round(br * 60);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      b.box(0.01, 0.06, br * 0.35, 0x2a2622, { x: bx + Math.cos(a) * br * 0.8, y: 0.03, z: bz + Math.sin(a) * br * 0.8, ry: -a, rx: 0.4, pbr: 'plastic' });
+    }
+  }
+  switch (type) {
+    case 0:
+      b.add(new THREE.SphereGeometry(0.08, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x1a2330, { y: 0.2, z: -0.08, pbr: 'glass' });
+      b.cyl(0.05, 0.05, 0.04, 0x3a3e45, { y: 0.2, z: 0.12 }, 16);
+      b.add(new THREE.TorusGeometry(0.355, 0.025, 6, 32, Math.PI), 0x1c1c1c, { y: 0.1, rx: Math.PI / 2, rz: Math.PI, pbr: 'rubber' });
+      break;
+    case 1:
+      b.add(new THREE.SphereGeometry(0.07, 16, 8), 0x1a2330, { y: 0.84, z: -0.5, pbr: 'glass' });
+      b.box(0.16, 0.06, 0.06, 0x3a3e45, { y: 0.84, z: -0.5 });
+      for (const sx of [-1, 1]) b.box(0.03, 0.04, 1.1, 0x8a8f96, { x: sx * 0.46, y: 0.64, pbr: 'galvanised' });
+      b.box(0.9, 0.08, 0.05, 0x1c1c1c, { y: 0.35, z: -0.58, pbr: 'rubber' });
+      break;
+    default:
+      for (const sx of [-1, 1]) {
+        b.box(0.02, 0.45, 0.7, 0x9fc5e8, { x: sx * 0.705, y: 1.35, z: -0.8 });
+        b.box(0.2, 0.03, 0.03, 0x1c1c1c, { x: sx * 0.8, y: 1.45, z: -1.25 });
+        b.box(0.05, 0.14, 0.1, 0x1c1c1c, { x: sx * 0.9, y: 1.45, z: -1.25 });
+      }
+      b.box(1.0, 0.18, 0.04, 0x1c1c1c, { y: 0.75, z: -1.32 });
+      for (let i = 0; i < 4; i++) b.box(0.9, 0.02, 0.05, 0x8a8f96, { y: 0.69 + i * 0.04, z: -1.33, pbr: 'chrome' });
+      b.box(1.52, 0.02, 0.02, 0x2a2a2a, { y: 1.15, z: 0.6 }); // hopper door seam
+      b.cyl(0.12, 0.14, 0.08, 0x3a3e45, { y: 1.65, z: -0.8 }, 12);
+      break;
+  }
+}
+
+function bodyGeometry(type: number, hi = false): THREE.BufferGeometry {
+  return AssetCache.get().geometry(`robot.body.${type}${hi ? '.hi' : ''}`, () => {
+    const b = new PartsBuilder(machinePbr, { detail: hi });
     switch (type) {
       case 0: // Béla: a low disc robot with a bumper
         b.cyl(0.35, 0.35, 0.12, 0x2f6fd6, { y: 0.1 }, 16).cyl(0.3, 0.3, 0.04, 0x1c1c1c, { y: 0.18 }, 16).box(0.5, 0.06, 0.06, 0x8a8f96, { y: 0.08, z: -0.33 });
@@ -48,6 +83,7 @@ function bodyGeometry(type: number): THREE.BufferGeometry {
           .box(1.5, 1.2, 1.5, 0xe07a1f, { y: 1.15, z: 0.6 }).box(1.6, 0.08, 0.3, 0xf2c230, { y: 0.6, z: 1.35 });
         break;
     }
+    if (hi) robotDetail(b, type);
     return b.build();
   });
 }
@@ -84,7 +120,8 @@ export class RobotRenderer {
 
   constructor() {
     this.root.name = 'robots';
-    this.bodies = ROBOT_TYPES.map((t, type) => instanced(`robot.body.${type}`, bodyGeometry(type), litMaterial(), t.cap));
+    const hi = detailOn();
+    this.bodies = ROBOT_TYPES.map((t, type) => instanced(`robot.body.${type}`, bodyGeometry(type, hi), litMaterial(hi), t.cap));
     this.parts = instanced('robot.parts', partGeometry(), partMaterial(), MAX_PARTS);
     this.root.add(...this.bodies, this.parts);
   }
