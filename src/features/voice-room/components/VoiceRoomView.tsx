@@ -13,6 +13,8 @@ const GameView = lazy(() => import('../../games/arena/components/GameView'));
 const MiskolcEmpireView = lazy(() => import('../../games/empire/components/MiskolcEmpireView'));
 const MiskolcPhobiaView = lazy(() => import('../../games/phobia/components/MiskolcPhobiaView'));
 const MiskolcSweepersView = lazy(() => import('../../games/sweepers/components/MiskolcSweepersView'));
+// A pptx-olvasó is csak megnyitáskor
+const SlidesView = lazy(() => import('../../activities/slides/components/SlidesView'));
 import RoomTopBar from './RoomTopBar';
 import RoomControlBar from './RoomControlBar';
 import ActivityBanners from './ActivityBanners';
@@ -240,6 +242,12 @@ export default function VoiceRoomView({
             onLocalChange={activities.applyLocalCodeChange}
             onClose={backToStage}
           />
+        );
+      case 'slides':
+        return (
+          <Suspense fallback={<div className="flex-1 flex items-center justify-center text-sm" style={{ color: 'rgb(var(--text-muted))' }}>Diák betöltése...</div>}>
+            <SlidesView key={roomId} channelId={roomId} socket={socket} participants={participants} onClose={backToStage} />
+          </Suspense>
         );
       case 'whiteboard':
         return (

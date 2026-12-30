@@ -20,7 +20,8 @@ import {
   Home,
   AtSign,
   Gamepad2,
-  Radio
+  Radio,
+  Presentation
 } from 'lucide-react';
 import VoiceChannelItem from './VoiceChannelItem';
 import VoiceConnectedBar from '../../features/voice-room/components/VoiceConnectedBar';
@@ -218,6 +219,7 @@ export default function ChannelSidebar({
               <ActivityTile onClick={() => onOpenActivity('whiteboard')} icon={<PenTool className="w-5 h-5 text-accent-cyan" />} label="Rajztábla" />
               <ActivityTile onClick={() => onOpenActivity('code')} icon={<Code2 className="w-5 h-5 text-accent-blue" />} label="Kód" />
               <ActivityTile onClick={() => onOpenActivity('watch')} icon={<Tv className="w-5 h-5 text-accent-indigo" />} label="Watch" live={roomLive(watchSessions)} />
+              <ActivityTile onClick={() => onOpenActivity('slides')} icon={<Presentation className="w-5 h-5 text-warn" />} label="Diák" />
             </div>
           </div>
         )}

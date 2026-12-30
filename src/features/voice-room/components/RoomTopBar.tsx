@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow, Maximize } from 'lucide-react';
+import { Volume2, Minimize2, Tv, Paintbrush, LayoutGrid, Code2, Globe, Gamepad2, Presentation, Menu, ChevronDown, SignalHigh, SignalMedium, SignalLow, Maximize } from 'lucide-react';
 import { Button, IconButton } from '../../../shared/ui/controls';
 import type { VoiceChannel } from '../../chat/types';
 import type { RoomSubView } from '../types';
@@ -150,6 +150,7 @@ export default function RoomTopBar({
     { view: 'browser', label: 'Böngésző', icon: <Globe className="w-4 h-4" />, live: browserActive },
     { view: 'whiteboard', label: 'Közös Paint', icon: <Paintbrush className="w-4 h-4" />, badge: whiteboardCount },
     { view: 'code', label: 'Kód Editor', icon: <Code2 className="w-4 h-4" /> },
+    { view: 'slides', label: 'Diák', icon: <Presentation className="w-4 h-4" /> },
     { view: 'casino', label: '3D Kaszinó', icon: emoji('🎰'), live: casinoActive },
     { view: 'watch', label: 'YouTube', icon: emoji('🔴'), live: watchActive },
     { view: 'chess', label: 'Sakk', icon: emoji('♟️'), live: chessActive },
